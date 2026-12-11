@@ -219,6 +219,11 @@ fun HiddenSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
         key(tick) {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 AmpSection(vm) { tick++; vm.settingsChanged(true) }
+                vm.state.value.forecast?.let { f ->
+                    Section("Aktuelle Vorhersage")
+                    Text("Quellen: ${f.sources.ifBlank { "–" }}", color = wn.muted, fontSize = 12.sp)
+                    Text("Sicherheit: ${f.confidence} % · Schwelle ${"%.2f".format(java.util.Locale.GERMANY, f.threshold)} mm/h", color = wn.muted, fontSize = 12.sp)
+                }
                 Text("Geöffnet mit 5x Tippen aufs Zahnrad.", color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 16.dp))
             }
         }

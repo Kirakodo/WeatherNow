@@ -34,7 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
-- v0.2.8 (2026-12-11): Ort-Wähler: „Mein Standort“ mit LIVE-Kennzeichen und aktueller Adresse, gespeicherte Orte nur noch als einfache Auswahl.
+- v0.2.8 (2026-12-11): Ort-Wähler: „Mein Standort“ mit LIVE-Kennzeichen und aktueller Adresse, gespeicherte Orte nur noch als einfache Auswahl. Weniger Technik-Angaben unter der Vorhersage (Quellen jetzt im Experten-Menü).
 - v0.2.7 (2026-12-11): Prüft auch bei geschlossener App zuverlässig im Hintergrund (Regen-Push und Update-Hinweis): fragt einmal nach Ausnahme von der Akku-Optimierung, optional Standort „Immer zulassen“. AMP-Server 1.2.0 aktualisiert sich selbst im Hintergrund (Schalter in AMP, Standard an).
 - v0.2.6 (2026-12-11): AMP-Server-Einstellung ins versteckte Experten-Menü verschoben (5x schnell aufs Zahnrad tippen).
 - v0.2.5 (2026-12-11): Update-Hinweis in der App (Banner auf „Jetzt“, Einstellungen → App-Update) und Push bei neuer Version. Neue Push-Meldungen, einzeln in den Einstellungen schaltbar: Beginn (mit Countdown), Ende, Starkregen-Warnung, Regenpause, Tages-Info am Morgen (6–9 Uhr). Für Smartwatch optimiert (kurzer Titel, Ring-Bild mit Minuten, verschwinden von selbst). Test-Benachrichtigung und eigene Android-Kanäle für Ton/Vibration.

@@ -125,7 +125,7 @@ fun sendDaily(c: Context, name: String, f: Forecast, id: Int) {
         c, id, Notifications.Kind.DAILY,
         title = if (s == null) "Heute früh trocken" else f.headline(),
         shortText = (if (s == null) "kein ${f.kind} bis ${f.timeAt(120)}" else "ab ${f.timeAt(s)} ${intensityLabel(f.peakMmh)}") + temp,
-        longText = "$name: ${f.headline()}$temp. ${f.confidence} % sicher." + if (f.sources.isNotBlank()) " Quellen: ${f.sources}." else "",
+        longText = "$name: ${f.headline()}$temp. ${f.confidence} % sicher.",
         ringText = if (s == null) "☀" else "$s", ringProgress = if (s == null) 1f else 1f - s / 120f,
         ringColor = if (s == null) C_DRY else if (f.isSnow) C_SNOW else C_RAIN,
         expireAtMillis = System.currentTimeMillis() + 3 * 3600_000L,

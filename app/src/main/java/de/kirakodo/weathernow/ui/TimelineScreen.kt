@@ -43,7 +43,7 @@ fun TimelineScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onSha
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(title, color = wn.ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 36.sp)
             Text(
-                "Zeitstrahl · minutengenau · Stand ${f.timeAt(0)} · ${f.confidence} % sicher" + if (f.sources.isNotBlank()) "\nAus: ${f.sources}" else "",
+                "Zeitstrahl · minutengenau · Stand ${f.timeAt(0)} · ${f.confidence} % sicher",
                 color = wn.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp),
             )
         }
