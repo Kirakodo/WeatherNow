@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">WeatherNow</string>
+    <string name="widget_name">WeatherNow Regen</string>
+    <string name="widget_desc">Zeigt, wann Regen oder Schnee beginnt und endet.</string>
+</resources>

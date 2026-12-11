@@ -2,24 +2,34 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: Konzeptphase – noch kein Release.
+> Status: v0.1.0 – erste Testversion.
 
 ## Download
 
 Neueste APK (sobald das erste Release da ist):
 https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 
-## Geplante Features
+## Features (v0.1.0)
 
-- 2-Stunden-Vorschau in 5-Minuten-Schritten für den eigenen Standort
-- Push: „Regen in 15 Min“, „Regen endet in 3 Min“, auch für Schnee
-- Live-Status-Icon und Widget
-- Regenradar mit Zeitleiste und Animation
-- Favoriten mit Push pro Ort
-- KI auf dem Handy verfeinert die Vorhersage minutengenau
+- **Jetzt:** 2-Stunden-Ring, minutengenau: „Regen beginnt in 14 Min“, Beginn / Stärkste / Ende
+- **Zeitstrahl:** Balken in 5-Minuten-Schritten + Liste aller Wechsel (trocken, leicht, mäßig, stark)
+- **Radar:** DWD-Niederschlagsradar auf der Karte, -30 Min bis +2 Std., Play-Animation
+- **Orte:** Suche, Favoriten, Glocke = Push pro Ort
+- **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min), „Regen endet in X Min“, Ruhezeit, Niesel ignorieren
+- **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **Homescreen-Widget**
+- **KI auf dem Handy:** eigene Zugbahn-Hochrechnung der Regenzellen, Umgebungsauswertung, lernt über „Regnet es gerade?“
+- **Design:** Hell / Dunkel / Automatisch
+- Datenquelle: Deutscher Wetterdienst (Radar RV, 1 km, 5 Min) über die Bright-Sky-API
+
+## Installation
+
+1. Auf dem Handy den Download-Link oben öffnen
+2. Installation aus unbekannten Quellen erlauben, wenn gefragt
+3. App öffnen, Standort und Benachrichtigungen erlauben
 
 Details: [docs/KONZEPT.md](docs/KONZEPT.md)
 
 ## Änderungen
 
+- v0.1.0 (2026-12-11): Erste Testversion mit allen Seiten, Push, Live-Icon, Widget und Handy-KI.
 - 2026-12-11: Konzept und Design-Entwürfe erstellt.

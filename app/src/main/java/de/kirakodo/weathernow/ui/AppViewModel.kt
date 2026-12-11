@@ -1,0 +1,111 @@
+package de.kirakodo.weathernow.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.glance.appwidget.updateAll
+import de.kirakodo.weathernow.Notifications
+import de.kirakodo.weathernow.data.Forecast
+import de.kirakodo.weathernow.data.Learning
+import de.kirakodo.weathernow.data.LocationHelper
+import de.kirakodo.weathernow.data.Place
+import de.kirakodo.weathernow.data.Prefs
+import de.kirakodo.weathernow.data.RadarRepository
+import de.kirakodo.weathernow.data.ThemeMode
+import de.kirakodo.weathernow.widget.RainWidget
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class UiState(
+    val places: List<Place> = emptyList(),
+    val selected: Place? = null,
+    val forecast: Forecast? = null,
+    val forecasts: Map<String, Forecast> = emptyMap(),
+    val loading: Boolean = false,
+    val error: String? = null,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val settingsVersion: Int = 0,
+    val feedbackThanks: Boolean = false,
+)
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    val prefs = Prefs(app)
+    private val _state = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = _state.asStateFlow()
+    private var loadJob: Job? = null
+
+    init {
+        reloadPlaces()
+        val cached = prefs.places.associate { it.id to prefs.loadForecast(it.id) }.filterValues { it != null }.mapValues { it.value!! }
+        _state.update { it.copy(theme = prefs.themeMode, forecasts = cached, forecast = cached[prefs.selectedPlaceId]) }
+        viewModelScope.launch {
+            while (true) {
+                refresh()
+                delay(60_000) // jede Minute neu berechnen, solange die App offen ist
+            }
+        }
+    }
+
+    private fun reloadPlaces() = _state.update { it.copy(places = prefs.places, selected = prefs.selectedPlace()) }
+
+    fun refresh(gps: Boolean = true) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null) }
+            val ctx = getApplication<Application>()
+            if (gps) runCatching { LocationHelper.refreshGps(ctx, prefs) }
+            reloadPlaces()
+            val place = prefs.selectedPlace()
+            val result = runCatching { RadarRepository.forecast(place, prefs) }
+            result.onSuccess { f ->
+                _state.update { it.copy(forecast = f, forecasts = it.forecasts + (f.placeId to f), loading = false) }
+                if (prefs.liveStatus) Notifications.live(ctx, place, f)
+                runCatching { RainWidget().updateAll(ctx) }
+            }.onFailure { e ->
+                _state.update { it.copy(loading = false, error = "Keine Verbindung zum Wetterdienst (${e.message ?: "Fehler"})") }
+            }
+            // Favoriten im Hintergrund nachladen (für die Orte-Liste)
+            for (p in prefs.places.filter { it.id != place.id }) {
+                runCatching { RadarRepository.forecast(p, prefs) }.onSuccess { f ->
+                    _state.update { it.copy(forecasts = it.forecasts + (f.placeId to f)) }
+                }
+            }
+        }
+    }
+
+    fun select(p: Place) {
+        prefs.selectedPlaceId = p.id
+        reloadPlaces()
+        _state.update { it.copy(forecast = it.forecasts[p.id]) }
+        refresh(gps = p.isGps)
+    }
+
+    fun addPlace(p: Place) { prefs.updatePlace(p.copy(notify = true)); select(p) }
+    fun removePlace(p: Place) {
+        prefs.removePlace(p.id)
+        if (prefs.selectedPlaceId == p.id) prefs.selectedPlaceId = Place.GPS_ID
+        reloadPlaces()
+    }
+    fun toggleNotify(p: Place) { prefs.updatePlace(p.copy(notify = !p.notify)); reloadPlaces() }
+
+    fun setTheme(t: ThemeMode) { prefs.themeMode = t; _state.update { it.copy(theme = t) } }
+    fun settingsChanged(recompute: Boolean = false) {
+        _state.update { it.copy(settingsVersion = it.settingsVersion + 1) }
+        val ctx = getApplication<Application>()
+        if (!prefs.liveStatus) Notifications.cancelLive(ctx)
+        if (recompute) refresh(gps = false)
+    }
+
+    fun feedback(raining: Boolean) {
+        val f = _state.value.forecast ?: return
+        Learning.feedback(prefs, f, raining)
+        _state.update { it.copy(feedbackThanks = true) }
+        refresh(gps = false)
+        viewModelScope.launch { delay(4000); _state.update { it.copy(feedbackThanks = false) } }
+    }
+}

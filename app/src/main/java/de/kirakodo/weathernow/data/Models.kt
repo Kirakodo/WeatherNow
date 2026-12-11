@@ -1,0 +1,146 @@
+package de.kirakodo.weathernow.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Ein gespeicherter Ort. id "gps" ist immer "Mein Standort". */
+data class Place(
+    val id: String,
+    val name: String,
+    val subtitle: String,
+    val lat: Double,
+    val lon: Double,
+    val notify: Boolean,
+) {
+    val isGps get() = id == GPS_ID
+
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id).put("name", name).put("subtitle", subtitle)
+        .put("lat", lat).put("lon", lon).put("notify", notify)
+
+    companion object {
+        const val GPS_ID = "gps"
+        fun fromJson(o: JSONObject) = Place(
+            o.getString("id"), o.getString("name"), o.optString("subtitle"),
+            o.getDouble("lat"), o.getDouble("lon"), o.optBoolean("notify", false),
+        )
+        fun listToJson(list: List<Place>): String = JSONArray().apply { list.forEach { put(it.toJson()) } }.toString()
+        fun listFromJson(s: String?): List<Place> {
+            if (s.isNullOrBlank()) return emptyList()
+            val a = JSONArray(s)
+            return (0 until a.length()).map { fromJson(a.getJSONObject(it)) }
+        }
+    }
+}
+
+/**
+ * Vorhersage für einen Ort: Niederschlag pro Minute (mm/h) für die nächsten 120 Minuten.
+ * Index 0 = jetzt.
+ */
+data class Forecast(
+    val placeId: String,
+    val createdAtMillis: Long,
+    val minutes: FloatArray,
+    val isSnow: Boolean,
+    val temperature: Double?,
+    val confidence: Int,
+    val threshold: Float,
+) {
+    val raining get() = minutes[0] >= threshold
+
+    /** Minute (ab jetzt), in der Niederschlag beginnt, oder null. */
+    val startMin: Int? get() = if (raining) 0 else minutes.indexOfFirst { it >= threshold }.takeIf { it >= 0 }
+
+    /** Minute, ab der es wieder trocken ist (nach dem ersten Schauer), oder null wenn es länger anhält. */
+    val endMin: Int?
+        get() {
+            val s = startMin ?: return null
+            for (i in s until minutes.size) if (minutes[i] < threshold) return i
+            return null
+        }
+
+    val peakMin: Int?
+        get() {
+            val s = startMin ?: return null
+            val e = endMin ?: minutes.size
+            var best = s
+            for (i in s until e) if (minutes[i] > minutes[best]) best = i
+            return best
+        }
+
+    val peakMmh: Float get() = peakMin?.let { minutes[it] } ?: 0f
+
+    /** mm Niederschlag bis zum Ende des ersten Schauers. */
+    val totalMm: Float
+        get() {
+            val s = startMin ?: return 0f
+            val e = endMin ?: minutes.size
+            var sum = 0f
+            for (i in s until e) sum += minutes[i] / 60f
+            return sum
+        }
+
+    val kind get() = if (isSnow) "Schnee" else "Regen"
+
+    /** Kurzer Haupttext, z. B. "Regen beginnt in 14 Min". */
+    fun headline(): String {
+        val s = startMin
+        return when {
+            s == null -> "Kein ${kind} in den nächsten 2 Std."
+            raining -> endMin?.let { "$kind endet in ${fmtMin(it)}" } ?: "$kind hält an"
+            else -> "$kind beginnt in ${fmtMin(s)}"
+        }
+    }
+
+    /** Zahl + Einheit für Ring, Widget und Status-Icon. */
+    fun bigNumber(): Pair<String, String> {
+        val s = startMin
+        return when {
+            s == null -> "0" to "mm"
+            raining -> (endMin?.toString() ?: "120+") to "Min"
+            else -> s.toString() to "Min"
+        }
+    }
+
+    fun ringLabel(): String = when {
+        startMin == null -> "Kein $kind"
+        raining -> if (endMin != null) "$kind endet in" else "$kind hält an"
+        else -> "$kind beginnt in"
+    }
+
+    fun toJson(): JSONObject = JSONObject()
+        .put("placeId", placeId).put("created", createdAtMillis)
+        .put("minutes", JSONArray().apply { minutes.forEach { put(it.toDouble()) } })
+        .put("snow", isSnow).put("temp", temperature ?: JSONObject.NULL)
+        .put("conf", confidence).put("thr", threshold.toDouble())
+
+    companion object {
+        fun fromJson(o: JSONObject): Forecast {
+            val a = o.getJSONArray("minutes")
+            return Forecast(
+                o.getString("placeId"), o.getLong("created"),
+                FloatArray(a.length()) { a.getDouble(it).toFloat() },
+                o.optBoolean("snow"), if (o.isNull("temp")) null else o.optDouble("temp"),
+                o.optInt("conf", 70), o.optDouble("thr", 0.1).toFloat(),
+            )
+        }
+
+        fun fmtMin(m: Int): String = if (m >= 60) "${m / 60} Std. ${m % 60} Min" else "$m Min"
+    }
+}
+
+fun intensityLabel(mmh: Float): String = when {
+    mmh < 0.1f -> "trocken"
+    mmh < 1f -> "leicht"
+    mmh < 4f -> "mäßig"
+    mmh < 10f -> "stark"
+    else -> "sehr stark"
+}
+
+/** 0 = trocken, 1 leicht, 2 mäßig, 3 stark */
+fun intensityLevel(mmh: Float, thr: Float): Int = when {
+    mmh < thr -> 0
+    mmh < 1f -> 1
+    mmh < 4f -> 2
+    else -> 3
+}

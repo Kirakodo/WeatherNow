@@ -1,0 +1,94 @@
+package de.kirakodo.weathernow.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import org.json.JSONObject
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+class Prefs(context: Context) {
+    private val sp: SharedPreferences = context.applicationContext.getSharedPreferences("wn", Context.MODE_PRIVATE)
+
+    var themeMode: ThemeMode
+        get() = runCatching { ThemeMode.valueOf(sp.getString("theme", "SYSTEM")!!) }.getOrDefault(ThemeMode.SYSTEM)
+        set(v) = sp.edit().putString("theme", v.name).apply()
+
+    var pushEnabled: Boolean
+        get() = sp.getBoolean("push", true)
+        set(v) = sp.edit().putBoolean("push", v).apply()
+
+    var leadMinutes: Int
+        get() = sp.getInt("lead", 15)
+        set(v) = sp.edit().putInt("lead", v).apply()
+
+    var notifyEnd: Boolean
+        get() = sp.getBoolean("notifyEnd", true)
+        set(v) = sp.edit().putBoolean("notifyEnd", v).apply()
+
+    var ignoreDrizzle: Boolean
+        get() = sp.getBoolean("ignoreDrizzle", false)
+        set(v) = sp.edit().putBoolean("ignoreDrizzle", v).apply()
+
+    var quietHours: Boolean
+        get() = sp.getBoolean("quiet", false)
+        set(v) = sp.edit().putBoolean("quiet", v).apply()
+
+    var aiRefine: Boolean
+        get() = sp.getBoolean("ai", true)
+        set(v) = sp.edit().putBoolean("ai", v).apply()
+
+    var liveStatus: Boolean
+        get() = sp.getBoolean("live", false)
+        set(v) = sp.edit().putBoolean("live", v).apply()
+
+    var selectedPlaceId: String
+        get() = sp.getString("selected", Place.GPS_ID)!!
+        set(v) = sp.edit().putString("selected", v).apply()
+
+    var places: List<Place>
+        get() {
+            val list = Place.listFromJson(sp.getString("places", null))
+            return if (list.none { it.isGps }) listOf(defaultGps()) + list else list
+        }
+        set(v) = sp.edit().putString("places", Place.listToJson(v)).apply()
+
+    fun updatePlace(p: Place) {
+        val l = places.toMutableList()
+        val i = l.indexOfFirst { it.id == p.id }
+        if (i >= 0) l[i] = p else l.add(p)
+        places = l
+    }
+
+    fun removePlace(id: String) {
+        if (id == Place.GPS_ID) return
+        places = places.filterNot { it.id == id }
+    }
+
+    fun selectedPlace(): Place = places.firstOrNull { it.id == selectedPlaceId } ?: places.first()
+
+    private fun defaultGps() = Place(Place.GPS_ID, "Mein Standort", "Standort wird ermittelt", 52.52, 13.405, true)
+
+    // ---------- Vorhersage-Cache ----------
+    fun saveForecast(f: Forecast) = sp.edit().putString("fc_${f.placeId}", f.toJson().toString()).apply()
+    fun loadForecast(placeId: String): Forecast? =
+        sp.getString("fc_$placeId", null)?.let { runCatching { Forecast.fromJson(JSONObject(it)) }.getOrNull() }
+
+    // ---------- Benachrichtigungen: nicht doppelt melden ----------
+    fun wasNotified(key: String): Boolean = sp.getStringSet("notified", emptySet())!!.contains(key)
+    fun markNotified(key: String) {
+        val set = sp.getStringSet("notified", emptySet())!!.toMutableSet()
+        set.add(key)
+        // nur die letzten 200 Einträge behalten
+        val trimmed = if (set.size > 200) set.toList().takeLast(200).toSet() else set
+        sp.edit().putStringSet("notified", trimmed).apply()
+    }
+
+    // ---------- KI: pro Ort gelernte Korrektur ----------
+    /** Faktor für die Regenschwelle (lernt aus "Regnet es gerade?"). 1.0 = neutral. */
+    fun thresholdBias(placeId: String): Float = sp.getFloat("bias_$placeId", 1f)
+    fun setThresholdBias(placeId: String, v: Float) = sp.edit().putFloat("bias_$placeId", v.coerceIn(0.3f, 4f)).apply()
+    fun feedbackCount(placeId: String): Int = sp.getInt("fbn_$placeId", 0)
+    fun incFeedback(placeId: String) = sp.edit().putInt("fbn_$placeId", feedbackCount(placeId) + 1).apply()
+    fun hitRate(placeId: String): Float = sp.getFloat("hit_$placeId", 0.8f)
+    fun setHitRate(placeId: String, v: Float) = sp.edit().putFloat("hit_$placeId", v).apply()
+}
