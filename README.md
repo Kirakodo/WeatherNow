@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.2.9 – Testversion.
+> Status: v0.3.0 – Testversion.
 
 ## Download
 
@@ -15,7 +15,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 
 - **Jetzt:** 2-Stunden-Ring, minutengenau: „Regen beginnt in 14 Min“, Beginn / Stärkste / Ende
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten + Liste aller Wechsel (trocken, leicht, mäßig, stark)
-- **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, Karte Dunkel / Satellit / Hell (mit Ortsnamen)
+- **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, weiche Regenflächen mit Farbverlauf (Leicht/Mittel/Stark), Karte Dunkel / Satellit (mit Straßen) / Hell, Ortsnamen, Zoom bis auf Ortsebene
 - **Orte:** Suche mit Adress-Vorschlägen beim Tippen, Favoriten, Glocke = Push pro Ort
 - **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min, Countdown), „Regen endet“, Starkregen-Warnung, Regenpause, Tages-Info am Morgen, Ruhezeit, Niesel ignorieren; sieht auch auf der Smartwatch gut aus
 - **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **6 Homescreen-Widgets**, jedes einzeln einstellbar
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.3.0 (2026-12-11): Neue Radarkarte: weiche, blaue Regenflächen statt Pixel (dunkler Kern bei starkem Regen), größerer Ausschnitt, Zoom bis auf Ortsebene, Straßen auf der Satellitenkarte, hellere Ortsnamen auf der dunklen Karte, Legende als Farbverlauf, Uhrzeiten unter dem Zeitstrahl, Quellenangabe hinter dem „i“.
 - v0.2.9 (2026-12-11): 6 Widgets: Mini (Ring), Ring, Leiste, Info (Beginn/Stärkste/Ende), Zeitstrahl, Orte. Jedes einzeln einstellbar: Ort (auch Live-Standort), Design hell/dunkel/automatisch, Hintergrund-Deckkraft, Farbe, Schriftgröße, Ortsname/Temperatur/Uhrzeit an/aus. Ändern: Widget lange drücken.
 - v0.2.8 (2026-12-11): Ort-Wähler: „Mein Standort“ mit LIVE-Kennzeichen und aktueller Adresse, gespeicherte Orte nur noch als einfache Auswahl. Weniger Technik-Angaben für Nutzer (Quellen jetzt im Experten-Menü, kürzere Danke-Meldung).
 - v0.2.7 (2026-12-11): Prüft auch bei geschlossener App zuverlässig im Hintergrund (Regen-Push und Update-Hinweis): fragt einmal nach Ausnahme von der Akku-Optimierung, optional Standort „Immer zulassen“. AMP-Server 1.2.0 aktualisiert sich selbst im Hintergrund (Schalter in AMP, Standard an).
