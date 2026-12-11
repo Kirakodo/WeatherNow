@@ -18,7 +18,7 @@ Meta.ContainerPolicyReason=
 Meta.Prerequisites=[]
 Meta.ConfigReleaseState=NotSpecified
 Meta.NoCommercialUsage=False
-Meta.ConfigVersion=1
+Meta.ConfigVersion=2
 Meta.AppConfigId=c7d741df-4253-4bc1-b9f4-e77d04fdea2e
 App.DisplayName=WeatherNow-Server
 App.RootDir=./weathernow/
@@ -31,7 +31,7 @@ App.WindowsCommandLineArgs=
 App.CommandLineArgs={{$FullRootDir}}app/server/start.sh
 App.UseLinuxIOREDIR=False
 App.AppSettings={}
-App.EnvironmentVariables={"WN_APP_KEY":"{{AppKey}}","WN_PUBLIC_HOST":"{{PublicHost}}","WN_MAX_FAILS":"{{MaxFails}}","WN_LOCK_MINUTES":"{{LockMinutes}}","WN_LOG_LEVEL":"{{LogLevel}}","WN_PORT":"{{$ServerPort}}"}
+App.EnvironmentVariables={"WN_APP_KEY":"{{AppKey}}","WN_PUBLIC_HOST":"{{PublicHost}}","WN_MAX_FAILS":"{{MaxFails}}","WN_LOCK_MINUTES":"{{LockMinutes}}","WN_LOG_LEVEL":"{{LogLevel}}","WN_PORT":"{{$ServerPort}}","WN_AUTO_UPDATE":"{{AutoUpdate}}","WN_REPO_BRANCH":"{{RepoBranch}}"}
 App.CommandLineParameterFormat=--{0}="{1}"
 App.CommandLineParameterDelimiter= 
 App.ExitMethod=SIGTERM

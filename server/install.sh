@@ -50,7 +50,13 @@ echo "[2/4] Server uebersetzen"
 rm -rf build/classes && mkdir -p build/classes
 "$JAVAC" --release 17 -encoding UTF-8 -d build/classes app/server/src/wn/*.java
 printf 'Main-Class: wn.Main\n' > build/manifest.txt
-"$JBIN/jar" cfm build/server.jar build/manifest.txt -C build/classes .
+"$JBIN/jar" cfm build/server.jar.new build/manifest.txt -C build/classes .
+mv -f build/server.jar.new build/server.jar   # atomar: ein laufender Server liest weiter die alte Datei
+# installierten Stand merken (fuer das Selbst-Update), leer wenn GitHub nicht antwortet
+SHA="$(curl -fsS -m 20 -H 'User-Agent: WeatherNow-Server' "https://api.github.com/repos/Kirakodo/WeatherNow/commits?sha=${WN_REPO_BRANCH:-main}&path=server&per_page=1" 2>/dev/null \
+  | grep -m1 -oE '"sha": *"[0-9a-f]{40}"' | grep -oE '[0-9a-f]{40}' || true)"
+[[ -n "$SHA" ]] && echo "$SHA" > build/server-version.txt
+[[ -n "$SHA" ]] && echo "  Stand ${SHA:0:7}"
 echo "  build/server.jar fertig"
 
 echo "[3/4] Zertifikat"

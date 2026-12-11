@@ -1,13 +1,29 @@
 #!/usr/bin/env bash
 # Startet den WeatherNow-Server (von AMP aufgerufen). Einstellungen kommen als Umgebungsvariablen aus AMP.
-set -euo pipefail
+# Beendet sich der Server mit Code 42 (Selbst-Update), wird er sofort neu gestartet.
+set -uo pipefail
 R="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$R"
-if [[ ! -s build/server.jar ]]; then
-  echo "FEHLER: Server ist noch nicht installiert. Bitte in AMP zuerst 'Update' klicken."
-  exit 1
-fi
-JBIN="$(cat build/java-bin.txt 2>/dev/null || true)"
-JAVA="${JBIN:+$JBIN/}java"
 export WN_DATA="$R/data"
-exec "$JAVA" -Xmx256m -Dfile.encoding=UTF-8 -jar build/server.jar
+exec 3<&0   # Konsole von AMP an den Server weiterreichen
+PID=""
+stop() { [[ -n "$PID" ]] && kill -TERM "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; exit 0; }
+trap stop TERM INT
+while true; do
+  if [[ ! -s build/server.jar ]]; then
+    echo "FEHLER: Server ist noch nicht installiert. Bitte in AMP zuerst 'Update' klicken."
+    exit 1
+  fi
+  JBIN="$(cat build/java-bin.txt 2>/dev/null || true)"
+  "${JBIN:+$JBIN/}java" -Xmx256m -Dfile.encoding=UTF-8 -jar build/server.jar <&3 &
+  PID=$!
+  wait "$PID"
+  CODE=$?
+  # wait kann durch ein Signal unterbrochen werden, dann laeuft stop()
+  if [[ $CODE -eq 42 ]]; then
+    echo "WeatherNow-Server wird mit neuer Version neu gestartet ..."
+    sleep 1
+    continue
+  fi
+  exit $CODE
+done

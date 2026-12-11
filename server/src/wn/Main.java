@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 
 /** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
 public final class Main {
-    static final String VERSION = "1.1.2";
+    static final String VERSION = "1.2.0";
 
     private final Log log;
     private final String appKey;
@@ -41,6 +41,7 @@ public final class Main {
     private final Path data;
     private final Nowcast nowcast;
     private final Learning learning;
+    private final Updater updater;
 
     /** tokenHash -> {device, name, created, lastSeen} */
     private final Map<String, Map<String, Object>> tokens = new ConcurrentHashMap<>();
@@ -63,6 +64,8 @@ public final class Main {
         data = Path.of(env("WN_DATA", "data"));
         learning = new Learning(data.resolve("learning.json"));
         nowcast = new Nowcast(learning, log);
+        Path root = data.toAbsolutePath().getParent();
+        updater = new Updater(log, root == null ? Path.of(".") : root, env("WN_REPO_BRANCH", "main"), !"false".equalsIgnoreCase(env("WN_AUTO_UPDATE", "true")));
     }
 
     private static String env(String k, String def) { String v = System.getenv(k); return v == null || v.isBlank() ? def : v.trim(); }
@@ -86,6 +89,7 @@ public final class Main {
         ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
         timer.scheduleAtFixedRate(this::sweep, 1, 1, TimeUnit.MINUTES);
         timer.scheduleAtFixedRate(() -> { learning.save(); log.info(statusLine()); }, 10, 10, TimeUnit.MINUTES);
+        timer.scheduleWithFixedDelay(() -> { if (updater.check(false)) restartForUpdate(); }, 2, 30, TimeUnit.MINUTES);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> { learning.save(); saveState(); log.info("WeatherNow-Server beendet"); }));
 
         urls = addresses();
@@ -206,7 +210,14 @@ public final class Main {
     }
 
     // ------------------------------------------------------------------ Spieler (Geräte)
+    private void restartForUpdate() {
+        learning.save(); saveState();
+        log.raw("[Update] Neustart mit neuer Version");
+        Runtime.getRuntime().halt(Updater.RESTART_CODE);
+    }
+
     private void seen(String device, String ip) {
+        updater.lastRequest = System.currentTimeMillis();
         Object[] prev = online.put(device, new Object[]{System.currentTimeMillis(), ip});
         if (prev == null) log.raw("[WeatherNow] Geraet verbunden: " + device + " (" + ip + ")");
     }
@@ -237,7 +248,9 @@ public final class Main {
             String cmd = p[0].toLowerCase(), arg = p.length > 1 ? p[1].trim() : "";
             switch (cmd) {
                 case "": break;
-                case "status": log.info("Version " + VERSION + " | " + statusLine()); log.info("Fingerabdruck: " + fingerprint); break;
+                case "status": log.info("Version " + VERSION + " | " + statusLine()); log.info("Fingerabdruck: " + fingerprint);
+                    log.info("Auto-Update: " + (updater.enabled ? "an" : "aus") + ", installiert: " + (updater.installed().isEmpty() ? "?" : updater.installed().substring(0, 7))); break;
+                case "update": new Thread(() -> { if (updater.check(true)) restartForUpdate(); }).start(); break;
                 case "adressen": case "verbinden": case "info": printConnectInfo(); break;
                 case "geraete": case "spieler":
                     if (online.isEmpty()) log.info("Keine Geraete verbunden");
@@ -252,7 +265,7 @@ public final class Main {
                     break;
                 case "entbannen": case "unban": bans.remove(arg); saveState(); log.info(arg + " ist wieder erlaubt"); break;
                 case "stop": case "exit": log.info("Beende …"); System.exit(0); break;
-                case "hilfe": case "help": log.info("Befehle: status, adressen, geraete, kick NAME, ban NAME, entbannen NAME, stop"); break;
+                case "hilfe": case "help": log.info("Befehle: status, adressen, update, geraete, kick NAME, ban NAME, entbannen NAME, stop"); break;
                 default: log.info("Unbekannter Befehl. 'hilfe' zeigt alle Befehle.");
             }
         }

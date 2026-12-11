@@ -46,10 +46,11 @@ Was der Server rechnet:
 Das Zertifikat ist selbst erstellt. Die App merkt es sich beim Verbinden und vertraut danach nur genau diesem Zertifikat.
 
 ## Später
+- **Automatisch aktualisieren** (Standard an, Configuration → WeatherNow → System): Der Server sieht alle 30 Min bei GitHub nach, installiert Updates im Hintergrund (nur wenn gerade keine Anfrage läuft) und startet kurz neu. Konsole: `[Update] …`. Befehl `update` prüft sofort. Einmalig nötig: nach diesem Update in AMP **Fetch** (Configuration → Instance Deployment), dann **Update** und **Start**, damit der Schalter erscheint und der Neustart nach Updates klappt.
 - **Neue Version**: in AMP nur **Update**, dann **Start**. Kein erneutes Fetch, Instanz nie neu anlegen. Zertifikat, Anmeldungen und Gelerntes bleiben.
 - **Spieler**-Liste in AMP: zeigt verbundene Handys (Name = Handymodell). Rechts auf einen Eintrag → **Kick** (muss sich neu verbinden) oder **Ban** (gesperrt bis `entbannen NAME`).
 - **Konsole**: jede Anfrage erscheint als `Anfrage von NAME: Vorhersage lat,lon`. Alle 10 Min. eine Statuszeile.
-  Befehle: `status`, `adressen`, `geraete`, `kick NAME`, `ban NAME`, `entbannen NAME`, `hilfe`, `stop`.
+  Befehle: `status`, `adressen`, `update`, `geraete`, `kick NAME`, `ban NAME`, `entbannen NAME`, `hilfe`, `stop`.
 - Falscher Schlüssel: nach 10 Fehlversuchen wird die Adresse 15 Min. gesperrt (einstellbar).
 - Neues Zertifikat erzwingen: Ordner `weathernow/data/tls` löschen, **Update**, **Start**, in der App **Trennen** und neu **Verbinden**.
 

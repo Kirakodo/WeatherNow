@@ -53,6 +53,22 @@
         "Suffix": "Minuten"
     },
     {
+        "DisplayName": "Automatisch aktualisieren",
+        "Category": "WeatherNow",
+        "Subcategory": "System:settings:2",
+        "Description": "Der Server sieht alle 30 Minuten selbst nach Updates und installiert sie im Hintergrund (nur wenn gerade keine Anfrage laeuft). Danach startet er kurz neu.",
+        "Keywords": "autoupdate,update",
+        "FieldName": "AutoUpdate",
+        "InputType": "checkbox",
+        "ParamFieldName": "AutoUpdate",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "true",
+        "EnumValues": {
+            "False": "false",
+            "True": "true"
+        }
+    },
+    {
         "DisplayName": "Konsolen-Ausgabe",
         "Category": "WeatherNow",
         "Subcategory": "System:settings:2",
