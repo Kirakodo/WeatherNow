@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
@@ -44,7 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
+fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear: () -> Unit = {}) {
     val wn = LocalWn.current
     val p = vm.prefs
     var tick by remember { mutableIntStateOf(0) } // erzwingt Neuzeichnen nach Änderungen
@@ -52,9 +53,10 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
     fun changed(recompute: Boolean = false) { tick++; vm.settingsChanged(recompute) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Row(Modifier.padding(start = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück", tint = wn.ink) }
-            Text("Einstellungen", color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Einstellungen", color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            IconButton(onClick = onGear) { Icon(androidx.compose.material.icons.Icons.Filled.Settings, null, tint = wn.muted) }
         }
         key(tick) {
             Column(Modifier.padding(horizontal = 20.dp)) {
@@ -89,8 +91,6 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
                 Section("Genauigkeit & Anzeige")
                 SwitchRow("KI-Verfeinerung", "rechnet auf dem Handy nach, lernt für deinen Ort", p.aiRefine) { p.aiRefine = it; changed(true) }
                 SwitchRow("Live-Status in Statusleiste", "Icon mit Minuten bis Regen", p.liveStatus) { p.liveStatus = it; changed(true) }
-
-                AmpSection(vm) { changed(true) }
 
                 Section("App-Update")
                 SwitchRow("Bei neuer Version melden", "Push, sobald ein Update da ist", p.pushUpdate) { p.pushUpdate = it; changed() }
@@ -197,4 +197,23 @@ private fun AmpSection(vm: AppViewModel, onChanged: () -> Unit) {
         ) { Text(if (busy) "Verbinde …" else "Verbinden", color = wn.onAccent) }
     }
     msg?.let { Text(it, color = wn.ink, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
+}
+
+/** Verstecktes Menü (5x aufs Zahnrad): Experten-Einstellungen wie der AMP-Server. */
+@Composable
+fun HiddenSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
+    val wn = LocalWn.current
+    var tick by remember { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(Modifier.padding(start = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück", tint = wn.ink) }
+            Text("Experten-Menü", color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
+        key(tick) {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                AmpSection(vm) { tick++; vm.settingsChanged(true) }
+                Text("Geöffnet mit 5x Tippen aufs Zahnrad.", color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 16.dp))
+            }
+        }
+    }
 }

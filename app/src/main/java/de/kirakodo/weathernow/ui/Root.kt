@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,7 +30,16 @@ fun WeatherNowRoot(vm: AppViewModel, state: UiState) {
     val wn = LocalWn.current
     var tab by rememberSaveable { mutableStateOf(Tab.NOW) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var hidden by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
+    // Verstecktes Menü: 5x schnell auf das Zahnrad tippen (auch das Zahnrad oben in den Einstellungen zählt)
+    val gearTaps = remember { ArrayDeque<Long>() }
+    val gear: () -> Unit = {
+        val now = System.currentTimeMillis()
+        gearTaps.addLast(now)
+        while (gearTaps.isNotEmpty() && now - gearTaps.first() > 4000) gearTaps.removeFirst()
+        if (gearTaps.size >= 5) { gearTaps.clear(); hidden = true; settings = false } else if (!hidden) settings = true
+    }
 
     val share: () -> Unit = {
         val f = state.forecast
@@ -44,21 +54,23 @@ fun WeatherNowRoot(vm: AppViewModel, state: UiState) {
         }
     }
 
-    BackHandler(enabled = settings || tab != Tab.NOW) {
-        if (settings) settings = false else tab = Tab.NOW
+    BackHandler(enabled = hidden || settings || tab != Tab.NOW) {
+        if (hidden) hidden = false else if (settings) settings = false else tab = Tab.NOW
     }
 
     Box(Modifier.fillMaxSize().background(wn.bg).statusBarsPadding().navigationBarsPadding()) {
-        if (settings) {
-            SettingsScreen(vm, state, onBack = { settings = false })
+        if (hidden) {
+            HiddenSettingsScreen(vm, onBack = { hidden = false })
+        } else if (settings) {
+            SettingsScreen(vm, state, onBack = { settings = false }, onGear = gear)
         } else {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
                     when (tab) {
-                        Tab.NOW -> NowScreen(vm, state, onPlaces = { tab = Tab.PLACES }, onShare = share, onSettings = { settings = true })
-                        Tab.TIMELINE -> TimelineScreen(vm, state, onPlaces = { tab = Tab.PLACES }, onShare = share, onSettings = { settings = true })
+                        Tab.NOW -> NowScreen(vm, state, onPlaces = { tab = Tab.PLACES }, onShare = share, onSettings = gear)
+                        Tab.TIMELINE -> TimelineScreen(vm, state, onPlaces = { tab = Tab.PLACES }, onShare = share, onSettings = gear)
                         Tab.RADAR -> RadarScreen(state)
-                        Tab.PLACES -> PlacesScreen(vm, state, onOpen = { tab = Tab.NOW }, onSettings = { settings = true })
+                        Tab.PLACES -> PlacesScreen(vm, state, onOpen = { tab = Tab.NOW }, onSettings = gear)
                     }
                 }
                 BottomNav(tab, { tab = it })

@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 
 /** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
 public final class Main {
-    static final String VERSION = "1.1.1";
+    static final String VERSION = "1.1.2";
 
     private final Log log;
     private final String appKey;
@@ -308,7 +308,7 @@ public final class Main {
         log.raw("Port (AMP): " + port + " TCP  - fuer unterwegs im Router/Firewall freigeben");
         log.raw("Zertifikat-Fingerabdruck SHA-256: " + fingerprint);
         log.raw("So verbindest du die App:");
-        log.raw("  1. WeatherNow oeffnen > Einstellungen > AMP-Server (optional)");
+        log.raw("  1. WeatherNow oeffnen > 5x schnell aufs Zahnrad tippen > Experten-Menue > AMP-Server");
         log.raw("  2. Adresse eintragen: " + urls.get(0)[0] + (urls.size() > 1 ? "  (im WLAN zu Hause geht auch die Heimnetz-Adresse)" : ""));
         log.raw("  3. App-Schluessel eintragen: der aus AMP > Configuration > WeatherNow > App-Schluessel");
         log.raw("  4. 'Verbinden' tippen. Die App zeigt danach 'Zertifikat: " + fingerprint.substring(0, Math.min(23, fingerprint.length())) + "...' - muss hiermit uebereinstimmen.");

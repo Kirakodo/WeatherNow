@@ -38,7 +38,7 @@ Was der Server rechnet:
    - Konsolenbefehl `adressen` zeigt das jederzeit erneut.
 
 ### 5. In der App verbinden
-1. WeatherNow → Einstellungen → **AMP-Server (optional)**.
+1. WeatherNow → **5x schnell auf das Zahnrad tippen** → Experten-Menü → **AMP-Server (optional)**.
 2. **Adresse**: z. B. `https://1.2.3.4:8780` (steht in der Konsole).
 3. **App-Schlüssel**: den aus Schritt 3.
 4. **Verbinden** tippen. Es erscheint „Verbunden“ und die ersten Zeichen des Zertifikats. Die müssen mit dem Fingerabdruck in der Konsole übereinstimmen.
