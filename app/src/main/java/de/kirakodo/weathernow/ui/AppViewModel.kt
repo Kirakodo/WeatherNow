@@ -41,6 +41,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var loadJob: Job? = null
 
     init {
+        // Heimat aus v0.3.6 als Ort „Zuhause“ übernehmen
+        if (prefs.hasHome && prefs.places.none { it.id == de.kirakodo.weathernow.data.Prefs.HOME_ID }) prefs.setHome(prefs.homeLabel, prefs.homeLat, prefs.homeLon)
         reloadPlaces()
         val cached = prefs.places.associate { it.id to prefs.loadForecast(it.id) }.filterValues { it != null }.mapValues { it.value!! }
         _state.update { it.copy(theme = prefs.themeMode, forecasts = cached, forecast = cached[prefs.selectedPlaceId]) }

@@ -266,7 +266,7 @@ private fun HomeSection(vm: AppViewModel) {
             OutlinedButton(onClick = { editing = true; query = "" }) { Text("Ändern", color = wn.ink) }
             androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 8.dp))
             OutlinedButton(onClick = {
-                p.homeLabel = ""; p.homeLat = Double.NaN; p.homeLon = Double.NaN; label = ""; editing = true; vm.settingsChanged(true)
+                p.clearHome(); label = ""; editing = true; vm.settingsChanged(true)
             }) { Text("Entfernen", color = wn.ink) }
         }
     } else {
@@ -275,8 +275,7 @@ private fun HomeSection(vm: AppViewModel) {
         results.take(5).forEach { r ->
             Column(
                 Modifier.fillMaxWidth().clickable {
-                    p.homeLabel = listOf(r.name, r.subtitle).filter { it.isNotBlank() }.joinToString(", ")
-                    p.homeLat = r.lat; p.homeLon = r.lon
+                    p.setHome(listOf(r.name, r.subtitle).filter { it.isNotBlank() }.joinToString(", "), r.lat, r.lon)
                     label = p.homeLabel; editing = false; results = emptyList(); vm.settingsChanged(true)
                 }.padding(vertical = 8.dp),
             ) {

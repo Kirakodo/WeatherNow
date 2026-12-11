@@ -160,7 +160,23 @@ class Prefs(context: Context) {
     fun removePlace(id: String) {
         if (id == Place.GPS_ID) return
         places = places.filterNot { it.id == id }
+        if (id == HOME_ID) { homeLabel = ""; homeLat = Double.NaN; homeLon = Double.NaN }
     }
+
+    /** Heimat-Adresse setzen: erscheint als fester Ort „Zuhause“ gleich nach „Mein Standort“. */
+    fun setHome(label: String, lat: Double, lon: Double) {
+        homeLabel = label; homeLat = lat; homeLon = lon
+        val old = places.firstOrNull { it.id == HOME_ID }
+        val home = Place(HOME_ID, "Zuhause", label, lat, lon, old?.notify ?: true)
+        val l = places.filterNot { it.id == HOME_ID }.toMutableList()
+        val gps = l.indexOfFirst { it.isGps }
+        l.add(if (gps >= 0) gps + 1 else 0, home)
+        places = l
+    }
+
+    fun clearHome() = removePlace(HOME_ID)
+
+    companion object { const val HOME_ID = "home" }
 
     fun selectedPlace(): Place = places.firstOrNull { it.id == selectedPlaceId } ?: places.first()
 

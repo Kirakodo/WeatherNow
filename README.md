@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.3.8 – Testversion.
+> Status: v0.3.9 – Testversion.
 
 ## Download
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.3.9 (2026-12-11): „Zuhause“ erscheint als fester Ort in Orte und im Ort-Wähler (Haus-Symbol). Radar-Seite: Karte schaut nicht mehr unter dem Panel durch, Ort steht im Kopf. Tuya-Regionen brechen sauber um.
 - v0.3.8 (2026-12-11): Akku-Ausnahme wieder da (einmalige Frage „Zulassen“), damit Pushes bei geschlossener App zuverlässig kommen. Test, ob Play Protect damit ruhig bleibt.
 - v0.3.7 (2026-12-11): Update direkt in der App wie bei Jarvis (laden, prüfen, „Aktualisieren“ tippen). Damit Play Protect nicht anschlägt, ist alles wie bei Jarvis aufgebaut: gleiche Berechtigungen, gleiches Ziel-Android, kein Nachladen von Fern-Einstellungen mehr.
 - Server 1.3.1 (2026-12-11): `&format=kira` liefert eine kurze Funkzeile für ThinkKira-Geräte (Wetter-Seite am ThinkKiraGAT).

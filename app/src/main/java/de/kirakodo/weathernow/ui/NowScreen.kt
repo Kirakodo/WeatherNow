@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
@@ -86,7 +87,7 @@ fun TopBar(vm: AppViewModel, state: UiState, onManage: () -> Unit, onShare: (() 
                         },
                         leadingIcon = {
                             Icon(
-                                if (p.isGps) Icons.Filled.LocationOn else Icons.Filled.Star, null,
+                                if (p.isGps) Icons.Filled.LocationOn else if (p.id == de.kirakodo.weathernow.data.Prefs.HOME_ID) Icons.Filled.Home else Icons.Filled.Star, null,
                                 tint = if (sel) wn.accent else wn.muted,
                             )
                         },
