@@ -12,6 +12,9 @@ import java.time.ZoneOffset
  *  - HARMONIE-AROME (KNMI, Niederlande)
  *  - HARMONIE-AROME (DMI, Dänemark)
  *  - AROME (Météo-France)
+ *  - ICON-CH1 (MeteoSwiss, Süddeutschland/Alpen)
+ *  - UKV 2 km (UK Met Office)
+ *  - MET Nordic (MET Norway, Skandinavien)
  * Die Modelle sehen neu entstehende Schauer und schauen weiter voraus, das Radar ist für die nächsten
  * Minuten genauer. Die App mischt beides je nach Vorlaufzeit.
  */
@@ -22,6 +25,9 @@ object WeatherModels {
         "knmi_harmonie_arome_europe" to "KNMI",
         "dmi_harmonie_arome_europe" to "DMI",
         "meteofrance_arome_france_hd" to "Météo-France",
+        "meteoswiss_icon_ch1" to "MeteoSwiss",
+        "ukmo_uk_deterministic_2km" to "UK Met Office",
+        "metno_nordic" to "MET Nordic",
     )
 
     class Result(
@@ -46,7 +52,8 @@ object WeatherModels {
     fun load(lat: Double, lon: Double, now: Instant = Instant.now()): Result? {
         val per = LinkedHashMap<String, FloatArray>()
         var precipSum = 0.0; var snowSum = 0.0; var temp: Double? = null
-        // Jedes Modell einzeln abfragen: fällt eins aus oder deckt den Ort nicht ab, zählen die anderen trotzdem
+        // Jedes Modell einzeln abfragen: fällt eins aus oder deckt den Ort nicht ab, zählen die anderen trotzdem.
+        // Antworten 10 Min. zwischenspeichern (Modelle rechnen nur stündlich neu), spart Abfragen im Hintergrund.
         for (key in MODELS.keys) runCatching {
             val url = String.format(
                 java.util.Locale.ROOT,
@@ -54,7 +61,7 @@ object WeatherModels {
                     "&models=%s&forecast_minutely_15=12&past_minutely_15=1&timezone=UTC",
                 lat, lon, key,
             )
-            val j = JSONObject(RadarRepository.get(url)).getJSONObject("minutely_15")
+            val j = JSONObject(RadarRepository.cachedGet(url, 10 * 60_000L)).getJSONObject("minutely_15")
             val times = j.getJSONArray("time")
             val ends = LongArray(times.length()) { LocalDateTime.parse(times.getString(it)).toEpochSecond(ZoneOffset.UTC) }
             val p = j.optJSONArray("precipitation") ?: j.optJSONArray("precipitation_$key") ?: return@runCatching

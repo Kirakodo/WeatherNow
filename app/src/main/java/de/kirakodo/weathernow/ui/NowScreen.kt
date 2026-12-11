@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
@@ -144,9 +145,23 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
                 InfoCard("Ende", f.endMin?.let { f.timeAt(it) } ?: if (s == null) "–" else "offen", f.endMin?.let { "danach trocken" } ?: "")
             }
             Text(
-                "Stand ${HHMM.format(java.time.Instant.ofEpochMilli(f.createdAtMillis))} · ${f.confidence} % sicher" + (f.temperature?.let { String.format(Locale.GERMANY, " · %.0f °C", it) } ?: ""),
+                "Stand ${HHMM.format(java.time.Instant.ofEpochMilli(f.createdAtMillis))} · ${f.confidence} % sicher" +
+                    (if (f.chance >= 0) " · ${f.kind}risiko ${f.chance} %" else "") +
+                    (f.temperature?.let { String.format(Locale.GERMANY, " · %.0f °C", it) } ?: ""),
                 color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp),
             )
+            if (f.warning.isNotBlank()) {
+                WnCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Warning, null, tint = androidx.compose.ui.graphics.Color(0xFFF5A623))
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("DWD-Warnung", color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(f.warning, color = wn.muted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
         }
 
         state.error?.let { Text(it, color = wn.muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
