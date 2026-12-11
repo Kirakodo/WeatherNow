@@ -39,6 +39,13 @@ object RadarRepository {
         val thr = if (prefs.aiRefine) baseThr * prefs.thresholdBias(place.id) else baseThr
         val minutes = result.first
         var conf = result.second
+        // Optional: stärkere KI-Vorhersage vom eigenen AMP-Server dazumischen (die App braucht ihn nicht).
+        val server = if (prefs.aiRefine) AmpClient.forecast(prefs, place.lat, place.lon) else null
+        if (server != null) {
+            val w = (0.35f + 0.4f * (server.confidence / 100f)).coerceIn(0.35f, 0.75f)
+            for (i in minutes.indices) if (i < server.minutes.size) minutes[i] = (1 - w) * minutes[i] + w * server.minutes[i]
+            conf = ((conf + server.confidence) / 2 + 5).coerceAtMost(98)
+        }
         // Abgleich mit der nächsten Wetterstation: misst sie gerade nichts, ist schwacher Radar-Niederschlag
         // oft nur in der Höhe (kommt nicht am Boden an) -> die nächsten Minuten als trocken werten.
         val stationPrecip = current?.optDouble("precipitation_10")?.takeIf { !it.isNaN() }

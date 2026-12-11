@@ -29,7 +29,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.kirakodo.weathernow.BuildConfigInfo
+import de.kirakodo.weathernow.data.AmpClient
 import de.kirakodo.weathernow.data.ThemeMode
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
@@ -62,6 +74,8 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
                 Section("Genauigkeit & Anzeige")
                 SwitchRow("KI-Verfeinerung", "rechnet auf dem Handy nach, lernt für deinen Ort", p.aiRefine) { p.aiRefine = it; changed(true) }
                 SwitchRow("Live-Status in Statusleiste", "Icon mit Minuten bis Regen", p.liveStatus) { p.liveStatus = it; changed(true) }
+
+                AmpSection(vm) { changed(true) }
 
                 Section("Mehr")
                 LinkRow("Hilfe & Kontakt") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/issues"))) }
@@ -101,4 +115,61 @@ private fun LinkRow(label: String, onClick: () -> Unit) {
         Text(label, color = wn.ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wn.muted)
     }
+}
+
+@Composable
+private fun AmpSection(vm: AppViewModel, onChanged: () -> Unit) {
+    val wn = LocalWn.current
+    val p = vm.prefs
+    val scope = rememberCoroutineScope()
+    var connected by remember { mutableStateOf(AmpClient.configured(p)) }
+    var url by remember { mutableStateOf(p.ampUrl) }
+    var key by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = wn.ink, unfocusedTextColor = wn.ink,
+        focusedBorderColor = wn.accent, unfocusedBorderColor = wn.track,
+        focusedLabelColor = wn.accent, unfocusedLabelColor = wn.muted, cursorColor = wn.accent,
+    )
+
+    Section("AMP-Server (optional)")
+    Text(
+        "Die App rechnet alles selbst. Ein eigener AMP-Server kann zusätzlich eine stärkere KI-Vorhersage liefern. Ist er nicht erreichbar, läuft alles normal weiter.",
+        color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp),
+    )
+    if (connected) {
+        Text("Server: ${p.ampUrl}", color = wn.ink, fontSize = 15.sp)
+        Text("Gerät: ${p.ampDevice}", color = wn.muted, fontSize = 12.sp)
+        Text("Status: ${p.ampStatus.ifBlank { "Verbunden" }}", color = wn.muted, fontSize = 12.sp)
+        Text("Zertifikat: ${p.ampFingerprint.take(23)}…", color = wn.muted, fontSize = 12.sp)
+        OutlinedButton(
+            onClick = {
+                busy = true
+                scope.launch {
+                    withContext(Dispatchers.IO) { AmpClient.disconnect(p) }
+                    busy = false; connected = false; msg = "Getrennt"; onChanged()
+                }
+            },
+            enabled = !busy, modifier = Modifier.padding(top = 10.dp),
+        ) { Text("Trennen", color = wn.ink) }
+    } else {
+        OutlinedTextField(url, { url = it }, label = { Text("Adresse, z. B. https://1.2.3.4:8780") }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(key, { key = it }, label = { Text("App-Schlüssel") }, singleLine = true, colors = colors,
+            visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        Button(
+            onClick = {
+                busy = true; msg = null
+                scope.launch {
+                    val err = withContext(Dispatchers.IO) { AmpClient.connect(p, url, key) }
+                    busy = false
+                    if (err == null) { connected = true; key = ""; msg = "Verbunden"; onChanged() } else msg = err
+                }
+            },
+            enabled = !busy && url.isNotBlank() && key.isNotBlank(),
+            colors = ButtonDefaults.buttonColors(containerColor = wn.accent),
+            modifier = Modifier.padding(top = 10.dp),
+        ) { Text(if (busy) "Verbinde …" else "Verbinden", color = wn.onAccent) }
+    }
+    msg?.let { Text(it, color = wn.ink, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
 }

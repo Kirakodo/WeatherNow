@@ -46,6 +46,23 @@ class Prefs(context: Context) {
         get() = sp.getInt("mapStyle", 0)
         set(v) = sp.edit().putInt("mapStyle", v).apply()
 
+    // ---------- Optionaler AMP-Server ----------
+    var ampUrl: String
+        get() = sp.getString("ampUrl", "")!!
+        set(v) = sp.edit().putString("ampUrl", v).apply()
+    var ampToken: String
+        get() = sp.getString("ampToken", "")!!
+        set(v) = sp.edit().putString("ampToken", v).apply()
+    var ampFingerprint: String
+        get() = sp.getString("ampFp", "")!!
+        set(v) = sp.edit().putString("ampFp", v).apply()
+    var ampDevice: String
+        get() = sp.getString("ampDevice", "")!!
+        set(v) = sp.edit().putString("ampDevice", v).apply()
+    var ampStatus: String
+        get() = sp.getString("ampStatus", "")!!
+        set(v) = sp.edit().putString("ampStatus", v).apply()
+
     var selectedPlaceId: String
         get() = sp.getString("selected", Place.GPS_ID)!!
         set(v) = sp.edit().putString("selected", v).apply()
