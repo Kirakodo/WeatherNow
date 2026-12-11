@@ -2,7 +2,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.1.0 – erste Testversion.
+> Status: v0.1.1 – Testversion.
 
 ## Download
 
@@ -13,7 +13,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 
 - **Jetzt:** 2-Stunden-Ring, minutengenau: „Regen beginnt in 14 Min“, Beginn / Stärkste / Ende
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten + Liste aller Wechsel (trocken, leicht, mäßig, stark)
-- **Radar:** DWD-Niederschlagsradar auf der Karte, -30 Min bis +2 Std., Play-Animation
+- **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, Karte Dunkel / Satellit / Hell
 - **Orte:** Suche, Favoriten, Glocke = Push pro Ort
 - **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min), „Regen endet in X Min“, Ruhezeit, Niesel ignorieren
 - **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **Homescreen-Widget**
@@ -31,5 +31,6 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md)
 
 ## Änderungen
 
+- v0.1.1 (2026-12-11): Radar wieder sichtbar (selbst gezeichnet aus DWD-Daten), Kartenstile Dunkel/Satellit/Hell, weniger Fehlalarme (höhere Schwelle, Abgleich mit Wetterstation, kurze Ausreißer raus), eigener Standort-Punkt, App-Logo als PNG.
 - v0.1.0 (2026-12-11): Erste Testversion mit allen Seiten, Push, Live-Icon, Widget und Handy-KI.
 - 2026-12-11: Konzept und Design-Entwürfe erstellt.
