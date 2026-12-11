@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
@@ -65,13 +67,29 @@ fun TopBar(vm: AppViewModel, state: UiState, onManage: () -> Unit, onShare: (() 
                     val sel = p.id == state.selected?.id
                     androidx.compose.material3.DropdownMenuItem(
                         text = {
-                            Column {
-                                Text(if (p.isGps) "Mein Standort" else p.name, color = if (sel) wn.accent else wn.ink, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
-                                val sub = state.forecasts[p.id]?.headline() ?: p.subtitle
-                                if (sub.isNotBlank()) Text(sub, color = wn.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (p.isGps) {
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Mein Standort", color = if (sel) wn.accent else wn.ink, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            "LIVE", color = wn.onAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(wn.accent).padding(horizontal = 6.dp, vertical = 1.dp),
+                                        )
+                                    }
+                                    if (p.subtitle.isNotBlank()) Text(p.subtitle, color = wn.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            } else {
+                                Text(p.name, color = if (sel) wn.accent else wn.ink, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         },
-                        leadingIcon = { Icon(Icons.Filled.LocationOn, null, tint = if (sel) wn.accent else wn.muted) },
+                        leadingIcon = {
+                            Icon(
+                                if (p.isGps) Icons.Filled.LocationOn else Icons.Filled.Star, null,
+                                tint = if (sel) wn.accent else wn.muted,
+                            )
+                        },
+                        trailingIcon = if (sel) ({ Icon(Icons.Filled.Check, null, tint = wn.accent) }) else null,
                         onClick = { open = false; if (!sel) vm.select(p) },
                     )
                 }
