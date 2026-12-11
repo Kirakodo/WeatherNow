@@ -25,5 +25,7 @@ while true; do
     sleep 1
     continue
   fi
+  # Von AMP beendet (Stop/Neustart: SIGTERM/SIGINT/SIGKILL) gilt als sauberes Ende, nicht als Absturz
+  if [[ $CODE -eq 130 || $CODE -eq 137 || $CODE -eq 143 ]]; then exit 0; fi
   exit $CODE
 done

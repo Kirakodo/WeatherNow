@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
@@ -61,6 +62,12 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
     var results by remember { mutableStateOf<List<Place>>(emptyList()) }
     var editing by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
+    var pickHome by remember { mutableStateOf(false) }
+    val homeId = de.kirakodo.weathernow.data.Prefs.HOME_ID
+    fun setHome(name: String, sub: String, lat: Double, lon: Double) {
+        vm.prefs.setHome(listOf(name, sub).filter { it.isNotBlank() }.joinToString(", "), lat, lon)
+        pickHome = false; vm.settingsChanged(true)
+    }
     val near = state.selected
     // Vorschläge schon beim Tippen (kurz warten, bis die Eingabe ruht)
     LaunchedEffect(query) {
@@ -85,7 +92,7 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
             Icon(Icons.Filled.Search, null, tint = wn.muted, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) Text("Ort suchen…", color = wn.muted, fontSize = 15.sp)
+                if (query.isEmpty()) Text(if (pickHome) "Deine Heimat-Adresse…" else "Ort suchen…", color = if (pickHome) wn.accent else wn.muted, fontSize = 15.sp)
                 BasicTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
                     textStyle = TextStyle(color = wn.ink, fontSize = 15.sp), cursorBrush = SolidColor(wn.accent),
@@ -99,11 +106,12 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
         if (searching && results.isEmpty()) Label("Suche …")
         if (!searching && results.isEmpty() && query.trim().length >= 2) Label("Nichts gefunden")
         if (results.isNotEmpty()) {
-            Label("Vorschläge · antippen zum Hinzufügen")
+            Label(if (pickHome) "Antippen = als Zuhause festlegen" else "Vorschläge · antippen zum Hinzufügen")
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 results.forEach { r ->
                     PlaceRow(r.name, r.subtitle, null, wn.accent, false, null, onClick = {
-                        vm.addPlace(r); query = ""; results = emptyList(); onOpen()
+                        if (pickHome) { setHome(r.name, r.subtitle, r.lat, r.lon); query = ""; results = emptyList() }
+                        else { vm.addPlace(r); query = ""; results = emptyList(); onOpen() }
                     })
                 }
             }
@@ -111,6 +119,13 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
 
         Label("Favoriten · Glocke = Push an/aus")
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.places.none { it.id == homeId }) {
+                PlaceRow(
+                    "Zuhause festlegen", if (pickHome) "Adresse oben eintippen" else "Antippen und Adresse suchen",
+                    Place(homeId, "", "", 0.0, 0.0, false), wn.track, false, null,
+                    onClick = { pickHome = !pickHome },
+                )
+            }
             state.places.forEach { p ->
                 val f = state.forecasts[p.id]
                 val status = f?.headline() ?: "wird geladen…"
@@ -127,7 +142,12 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
                     p, col, p.id == state.selected?.id,
                     trailing = {
                         if (editing && !p.isGps) {
-                            IconButton(onClick = { vm.removePlace(p) }) { Icon(Icons.Filled.Delete, "Löschen", tint = wn.muted) }
+                            Row {
+                                if (p.id != homeId) IconButton(onClick = { setHome(p.name, p.subtitle, p.lat, p.lon); vm.removePlace(p) }) {
+                                    Icon(Icons.Filled.Home, "Als Zuhause festlegen", tint = wn.muted)
+                                }
+                                IconButton(onClick = { vm.removePlace(p) }) { Icon(Icons.Filled.Delete, "Löschen", tint = wn.muted) }
+                            }
                         } else {
                             IconButton(onClick = { vm.toggleNotify(p) }) {
                                 Icon(Icons.Filled.Notifications, "Push für ${p.name}", tint = if (p.notify) wn.accent else wn.muted, modifier = Modifier.alpha(if (p.notify) 1f else .5f))
@@ -163,6 +183,7 @@ private fun PlaceRow(
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (place?.isGps == true) { Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)) }
+                if (place?.id == de.kirakodo.weathernow.data.Prefs.HOME_ID) { Icon(Icons.Filled.Home, null, tint = wn.accent, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)) }
                 Text(name, color = wn.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             Text(sub, color = wn.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
