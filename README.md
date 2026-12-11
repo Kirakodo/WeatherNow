@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.3.5 – Testversion.
+> Status: v0.3.6 – Testversion.
 
 ## Download
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.3.6 (2026-12-11): Heimat-Adresse in den Einstellungen (mit Adress-Vorschlägen). Eigene Tuya-Wetterstation im Experten-Menü verbinden: Temperatur und Regen der Station fließen am Heimatort (bis 3 km) in die Vorhersage ein.
 - v0.3.5 (2026-12-11): Widget-Auswahl zeigt Beispielbilder statt Ladekreis. Radar: kein blauer Schleier mehr, wo kein Regen ist (Störechos unter 0,2 mm/h ausgeblendet), Regen am Rand des Radarbildes weich ausgeblendet statt hart abgeschnitten, Quellen-Hinweis kleiner und ohne Überlappung.
 - v0.3.4 (2026-12-11): Play-Protect-Warnung: Ursache war die Installations-Berechtigung des Updaters (v0.3.0 ohne sie = keine Warnung). Jetzt ohne diese Berechtigung: Die App lädt das Update selbst (kein Browser), installiert wird mit einem Tipp auf die Benachrichtigung „WeatherNow-Update“. Hintergrund-Standort und Akku-Ausnahme sind wieder da.
 - v0.3.3 (2026-12-11): Play-Protect-Warnung behoben: Berechtigungen „Standort im Hintergrund“ und „Akku-Ausnahme anfragen“ entfernt (zusammen mit dem App-Updater hat Play Protect das als schädlich eingestuft). Hintergrund-Prüfung nutzt den zuletzt bekannten Standort; Akku-Optimierung lässt sich weiter in den Einstellungen ausschalten.
