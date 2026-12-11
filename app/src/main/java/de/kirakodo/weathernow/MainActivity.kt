@@ -21,6 +21,12 @@ class MainActivity : ComponentActivity() {
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         vm.refresh()
+        // Einmalig: im Hintergrund ohne Akku-Bremse laufen lassen, damit Push auch bei geschlossener App kommt
+        if (!vm.prefs.askedBattery && !Background.unrestricted(this)) {
+            vm.prefs.askedBattery = true
+            Background.ask(this)
+        }
+        de.kirakodo.weathernow.work.CheckWorker.runNow(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

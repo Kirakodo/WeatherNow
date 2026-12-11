@@ -80,6 +80,13 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                 }
                 SwitchRow("Nieselregen ignorieren", "erst ab 0,5 mm/h melden", p.ignoreDrizzle) { p.ignoreDrizzle = it; changed(true) }
                 SwitchRow("Ruhezeit", "22:00 bis 07:00 keine Meldungen", p.quietHours) { p.quietHours = it; changed() }
+                val bgOk = de.kirakodo.weathernow.Background.unrestricted(ctx)
+                LinkRow(if (bgOk) "Hintergrund-Prüfung: aktiv ✓" else "Hintergrund-Prüfung: Akku-Optimierung ausschalten") {
+                    if (!bgOk) de.kirakodo.weathernow.Background.ask(ctx) else de.kirakodo.weathernow.Background.openAppSettings(ctx)
+                }
+                if (!de.kirakodo.weathernow.Background.backgroundLocation(ctx)) {
+                    LinkRow("Standort auch bei geschlossener App (Standort → „Immer zulassen“)") { de.kirakodo.weathernow.Background.openAppSettings(ctx) }
+                }
                 LinkRow("Test-Benachrichtigung senden (Handy + Uhr)") { de.kirakodo.weathernow.work.sendTest(ctx) }
                 LinkRow("Ton & Vibration je Meldungsart") {
                     ctx.startActivity(

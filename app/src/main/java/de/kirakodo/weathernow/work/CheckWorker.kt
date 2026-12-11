@@ -190,7 +190,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         fun schedule(c: Context) {
             val wm = WorkManager.getInstance(c)
             wm.enqueueUniquePeriodicWork(
-                "wn_periodic", ExistingPeriodicWorkPolicy.KEEP,
+                "wn_periodic", ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<CheckWorker>(15, TimeUnit.MINUTES).setConstraints(net).build(),
             )
             scheduleNext(c)

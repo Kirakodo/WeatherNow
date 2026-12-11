@@ -55,6 +55,10 @@ class Prefs(context: Context) {
     var latestNotes: String
         get() = sp.getString("updNotes", "")!!
         set(v) = sp.edit().putString("updNotes", v).apply()
+    var askedBattery: Boolean
+        get() = sp.getBoolean("askedBattery", false)
+        set(v) = sp.edit().putBoolean("askedBattery", v).apply()
+
     var pushUpdate: Boolean
         get() = sp.getBoolean("pushUpdate", true)
         set(v) = sp.edit().putBoolean("pushUpdate", v).apply()
