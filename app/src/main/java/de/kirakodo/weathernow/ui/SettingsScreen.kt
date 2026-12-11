@@ -61,63 +61,82 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
             IconButton(onClick = onGear) { Icon(androidx.compose.material.icons.Icons.Filled.Settings, null, tint = wn.muted) }
         }
         key(tick) {
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Section("Darstellung")
-                Segmented(listOf(ThemeMode.LIGHT to "Hell", ThemeMode.DARK to "Dunkel", ThemeMode.SYSTEM to "Automatisch"), state.theme) { vm.setTheme(it) }
-
-                Section("Push-Warnungen")
-                SwitchRow("Warnungen", "für Orte mit Glocke", p.pushEnabled) { p.pushEnabled = it; changed() }
-                HorizontalDivider(color = wn.track)
-                Text("Vorwarnzeit", color = wn.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
-                Segmented(listOf(5 to "5", 10 to "10", 15 to "15", 30 to "30 Min"), p.leadMinutes) { p.leadMinutes = it; changed() }
-                Row(Modifier.padding(top = 12.dp)) {}
-                SwitchRow("Regen/Schnee beginnt", "mit Countdown bis zum Beginn", p.pushStart) { p.pushStart = it; changed() }
-                SwitchRow("Bei Ende melden", "wenn es bald trocken wird", p.notifyEnd) { p.notifyEnd = it; changed() }
-                SwitchRow("Starkregen-Warnung", "ab 5 mm/h in der nächsten Stunde", p.pushHeavy) { p.pushHeavy = it; changed() }
-                SwitchRow("Regenpause", "trockene Lücke von mind. 10 Min", p.pushPause) { p.pushPause = it; changed() }
-                SwitchRow("Tages-Info am Morgen", "einmal täglich für den gewählten Ort", p.dailySummary) { p.dailySummary = it; changed() }
-                if (p.dailySummary) {
-                    Segmented(listOf(6 to "6 Uhr", 7 to "7 Uhr", 8 to "8 Uhr", 9 to "9 Uhr"), p.dailyHour) { p.dailyHour = it; changed() }
-                    Row(Modifier.padding(top = 8.dp)) {}
-                }
-                SwitchRow("Nieselregen ignorieren", "erst ab 0,5 mm/h melden", p.ignoreDrizzle) { p.ignoreDrizzle = it; changed(true) }
-                SwitchRow("Ruhezeit", "22:00 bis 07:00 keine Meldungen", p.quietHours) { p.quietHours = it; changed() }
-                val bgOk = de.kirakodo.weathernow.Background.unrestricted(ctx)
-                LinkRow(if (bgOk) "Hintergrund-Prüfung: aktiv ✓" else "Hintergrund-Prüfung: Akku-Optimierung ausschalten") {
-                    if (!bgOk) de.kirakodo.weathernow.Background.ask(ctx) else de.kirakodo.weathernow.Background.openAppSettings(ctx)
-                }
-                LinkRow("Test-Benachrichtigung senden (Handy + Uhr)") { de.kirakodo.weathernow.work.sendTest(ctx) }
-                LinkRow("Ton & Vibration je Meldungsart") {
-                    ctx.startActivity(
-                        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName),
-                    )
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Group("Darstellung") {
+                    Segmented(listOf(ThemeMode.LIGHT to "Hell", ThemeMode.DARK to "Dunkel", ThemeMode.SYSTEM to "Automatisch"), state.theme) { vm.setTheme(it) }
+                    SwitchRow("Live-Status in der Statusleiste", "Minuten bis Regen als Symbol", p.liveStatus) { p.liveStatus = it; changed(true) }
                 }
 
-                Section("Genauigkeit & Anzeige")
-                SwitchRow("KI-Verfeinerung", "genauere Vorhersage für deinen Ort", p.aiRefine) { p.aiRefine = it; changed(true) }
-                SwitchRow("Live-Status in Statusleiste", "Icon mit Minuten bis Regen", p.liveStatus) { p.liveStatus = it; changed(true) }
+                Group("Zuhause") { HomeSection(vm) }
 
-                HomeSection(vm)
-
-                Section("App-Update")
-                SwitchRow("Bei neuer Version melden", "Push, sobald ein Update da ist", p.pushUpdate) { p.pushUpdate = it; changed() }
-                if (state.updateVersion != null) {
-                    LinkRow("Jetzt auf v${state.updateVersion} aktualisieren") {
-                        (ctx as? android.app.Activity)?.let { de.kirakodo.weathernow.AppUpdater.start(it) }
+                Group("Benachrichtigungen") {
+                    SwitchRow("Regen-Warnungen", "für Orte mit Glocke", p.pushEnabled) { p.pushEnabled = it; changed() }
+                    if (p.pushEnabled) {
+                        Text("Vorwarnzeit", color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+                        Segmented(listOf(5 to "5", 10 to "10", 15 to "15", 30 to "30 Min"), p.leadMinutes) { p.leadMinutes = it; changed() }
+                        SwitchRow("Beginn", "mit Countdown", p.pushStart) { p.pushStart = it; changed() }
+                        SwitchRow("Ende", "wenn es bald trocken wird", p.notifyEnd) { p.notifyEnd = it; changed() }
+                        SwitchRow("Starkregen", "ab 5 mm/h", p.pushHeavy) { p.pushHeavy = it; changed() }
+                        SwitchRow("Regenpause", "trockene Lücke ab 10 Min", p.pushPause) { p.pushPause = it; changed() }
+                        SwitchRow("Nieselregen ignorieren", "erst ab 0,5 mm/h", p.ignoreDrizzle) { p.ignoreDrizzle = it; changed(true) }
+                        SwitchRow("Ruhezeit", "22 bis 7 Uhr still", p.quietHours) { p.quietHours = it; changed() }
                     }
-                } else {
-                    LinkRow("Jetzt nach Update suchen (aktuell: v${BuildConfigInfo.versionName(ctx)})") { vm.checkUpdate(true) }
                 }
 
-                Section("Mehr")
-                LinkRow("Hilfe & Kontakt") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/issues"))) }
-                LinkRow("Update-Informationen") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/releases"))) }
-                LinkRow("Datenquelle: Deutscher Wetterdienst (über Bright Sky)") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://brightsky.dev"))) }
-                Text("Version ${BuildConfigInfo.versionName(ctx)}", color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 16.dp))
+                Group("Tages-Info") {
+                    SwitchRow("Morgens kurz informieren", "einmal täglich für den gewählten Ort", p.dailySummary) { p.dailySummary = it; changed() }
+                    if (p.dailySummary) {
+                        Segmented(listOf(6 to "6 Uhr", 7 to "7 Uhr", 8 to "8 Uhr", 9 to "9 Uhr"), p.dailyHour) { p.dailyHour = it; changed() }
+                        Row(Modifier.padding(top = 8.dp)) {}
+                    }
+                }
+
+                Group("Vorhersage") {
+                    SwitchRow("KI-Verfeinerung", "genauer für deine Orte", p.aiRefine) { p.aiRefine = it; changed(true) }
+                }
+
+                Group("Hintergrund & Töne") {
+                    val bgOk = de.kirakodo.weathernow.Background.unrestricted(ctx)
+                    LinkRow(if (bgOk) "Hintergrund-Prüfung aktiv ✓" else "Akku-Optimierung ausschalten") {
+                        if (!bgOk) de.kirakodo.weathernow.Background.ask(ctx) else de.kirakodo.weathernow.Background.openAppSettings(ctx)
+                    }
+                    LinkRow("Ton & Vibration") {
+                        ctx.startActivity(
+                            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+                        )
+                    }
+                    LinkRow("Test-Benachrichtigung senden") { de.kirakodo.weathernow.work.sendTest(ctx) }
+                }
+
+                Group("App") {
+                    SwitchRow("Bei neuer Version melden", null, p.pushUpdate) { p.pushUpdate = it; changed() }
+                    if (state.updateVersion != null) {
+                        LinkRow("Jetzt auf v${state.updateVersion} aktualisieren") {
+                            (ctx as? android.app.Activity)?.let { de.kirakodo.weathernow.AppUpdater.start(it) }
+                        }
+                    } else {
+                        LinkRow("Nach Update suchen") { vm.checkUpdate(true) }
+                    }
+                    LinkRow("Neuigkeiten") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/releases"))) }
+                    LinkRow("Hilfe & Kontakt") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/issues"))) }
+                }
+                Text("WeatherNow ${BuildConfigInfo.versionName(ctx)} · Daten: Deutscher Wetterdienst", color = wn.muted, fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
+}
+
+/** Gruppe mit Überschrift und Karte. */
+@Composable
+private fun Group(title: String, content: @Composable () -> Unit) {
+    val wn = LocalWn.current
+    Text(title, color = wn.accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp))
+    Column(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(wn.surface)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) { content() }
 }
 
 @Composable
@@ -258,7 +277,6 @@ private fun HomeSection(vm: AppViewModel) {
         kotlinx.coroutines.delay(300)
         results = runCatching { de.kirakodo.weathernow.data.LocationHelper.search(ctx, query, p.selectedPlace().lat, p.selectedPlace().lon) }.getOrDefault(emptyList())
     }
-    Section("Zuhause")
     if (!editing && p.hasHome) {
         Text(label, color = wn.ink, fontSize = 15.sp)
         Text("Hier wird deine eigene Wetterstation eingerechnet (falls verbunden).", color = wn.muted, fontSize = 12.sp)
