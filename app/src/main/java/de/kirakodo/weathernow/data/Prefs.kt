@@ -145,15 +145,32 @@ class Prefs(context: Context) {
         if (id == HOME_ID) { homeLabel = ""; homeLat = Double.NaN; homeLon = Double.NaN }
     }
 
-    /** Heimat-Adresse setzen: erscheint als fester Ort „Zuhause“ gleich nach „Mein Standort“. */
-    fun setHome(label: String, lat: Double, lon: Double) {
+    /**
+     * Heimat-Adresse setzen: erscheint als fester Ort gleich nach „Mein Standort“.
+     * Es gibt nur ein Zuhause: ein bisheriges Zuhause wird wieder ein normaler Ort.
+     */
+    fun setHome(label: String, lat: Double, lon: Double, name: String? = null, notify: Boolean? = null) {
         homeLabel = label; homeLat = lat; homeLon = lon
         val old = places.firstOrNull { it.id == HOME_ID }
-        val home = Place(HOME_ID, "Zuhause", label, lat, lon, old?.notify ?: true)
+        val home = Place(HOME_ID, name?.ifBlank { null } ?: old?.name?.ifBlank { null } ?: "Zuhause", label, lat, lon, notify ?: old?.notify ?: true, label)
         val l = places.filterNot { it.id == HOME_ID }.toMutableList()
+        // altes Zuhause an anderer Stelle als normalen Ort behalten
+        if (old != null && (Math.abs(old.lat - lat) > 0.003 || Math.abs(old.lon - lon) > 0.004)) {
+            val id = "p_${"%.5f".format(java.util.Locale.ROOT, old.lat)}_${"%.5f".format(java.util.Locale.ROOT, old.lon)}"
+            if (l.none { it.id == id }) l.add(old.copy(id = id, address = old.addressLine))
+        }
         val gps = l.indexOfFirst { it.isGps }
         l.add(if (gps >= 0) gps + 1 else 0, home)
         places = l
+    }
+
+    /** Zuhause wieder zu einem normalen Ort machen (Name, Adresse und Push bleiben). */
+    fun unsetHome() {
+        val old = places.firstOrNull { it.id == HOME_ID } ?: return
+        val id = "p_${"%.5f".format(java.util.Locale.ROOT, old.lat)}_${"%.5f".format(java.util.Locale.ROOT, old.lon)}"
+        places = places.map { if (it.id == HOME_ID) old.copy(id = id, address = old.addressLine) else it }
+        homeLabel = ""; homeLat = Double.NaN; homeLon = Double.NaN
+        if (selectedPlaceId == HOME_ID) selectedPlaceId = id
     }
 
     fun clearHome() = removePlace(HOME_ID)

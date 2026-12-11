@@ -104,12 +104,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (cached == null || System.currentTimeMillis() - cached.createdAtMillis > 2 * 60_000) refresh(gps = p.isGps)
     }
 
-    fun addPlace(p: Place) {
-        // gleicher Ort schon vorhanden (unter 300 m)? Dann nur auswählen.
-        val dup = prefs.places.firstOrNull { !it.isGps && Math.abs(it.lat - p.lat) < 0.003 && Math.abs(it.lon - p.lon) < 0.004 }
-        if (dup != null) { select(dup); return }
-        prefs.updatePlace(p.copy(notify = true)); select(p)
+    /** Ort speichern (neu oder bearbeitet). asHome = als einziges Zuhause festlegen. */
+    fun savePlace(p: Place, asHome: Boolean) {
+        val wasHome = p.id == Prefs.HOME_ID
+        if (asHome) {
+            if (!wasHome) prefs.removePlace(p.id)
+            prefs.setHome(p.addressLine, p.lat, p.lon, p.name, p.notify)
+            if (prefs.selectedPlaceId == p.id) prefs.selectedPlaceId = Prefs.HOME_ID
+            reloadPlaces(); settingsChanged(true); return
+        }
+        if (wasHome) {
+            prefs.updatePlace(p); prefs.unsetHome(); reloadPlaces(); settingsChanged(true); return
+        }
+        // gleicher Ort schon vorhanden (unter 300 m)? Dann diesen aktualisieren statt doppelt anlegen.
+        val dup = prefs.places.firstOrNull { !it.isGps && it.id != p.id && Math.abs(it.lat - p.lat) < 0.003 && Math.abs(it.lon - p.lon) < 0.004 }
+        val target = if (dup != null && prefs.places.none { it.id == p.id }) p.copy(id = dup.id) else p
+        prefs.updatePlace(target); reloadPlaces()
     }
+
+    /** Gleicher Ort (unter 300 m) schon gespeichert? */
+    fun existingNear(p: Place): Place? =
+        prefs.places.firstOrNull { !it.isGps && Math.abs(it.lat - p.lat) < 0.003 && Math.abs(it.lon - p.lon) < 0.004 }
     fun removePlace(p: Place) {
         prefs.removePlace(p.id)
         if (prefs.selectedPlaceId == p.id) prefs.selectedPlaceId = Place.GPS_ID

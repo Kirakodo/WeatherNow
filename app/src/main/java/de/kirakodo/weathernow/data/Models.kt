@@ -11,18 +11,28 @@ data class Place(
     val lat: Double,
     val lon: Double,
     val notify: Boolean,
+    /** Volle Adresse (Straße, PLZ, Ort), bleibt beim Umbenennen erhalten. */
+    val address: String = "",
 ) {
     val isGps get() = id == GPS_ID
 
+    /** Adresse für die Anzeige; ältere Orte haben nur Name + Region. */
+    val addressLine: String get() = when {
+        isGps -> subtitle
+        address.isNotBlank() -> address
+        else -> listOf(name, subtitle).filter { it.isNotBlank() }.joinToString(", ")
+    }
+
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("subtitle", subtitle)
-        .put("lat", lat).put("lon", lon).put("notify", notify)
+        .put("lat", lat).put("lon", lon).put("notify", notify).put("address", address)
 
     companion object {
         const val GPS_ID = "gps"
         fun fromJson(o: JSONObject) = Place(
             o.getString("id"), o.getString("name"), o.optString("subtitle"),
             o.getDouble("lat"), o.getDouble("lon"), o.optBoolean("notify", false),
+            o.optString("address"),
         )
         fun listToJson(list: List<Place>): String = JSONArray().apply { list.forEach { put(it.toJson()) } }.toString()
         fun listFromJson(s: String?): List<Place> {
