@@ -288,6 +288,7 @@ private fun HomeSection(vm: AppViewModel) {
 }
 
 /** Experten-Menü: eigene Tuya-Wetterstation verbinden. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun TuyaSection(vm: AppViewModel, onChanged: () -> Unit) {
     val wn = LocalWn.current
@@ -307,11 +308,15 @@ private fun TuyaSection(vm: AppViewModel, onChanged: () -> Unit) {
         "Verbindet deine Tuya-Wetterstation über die Tuya-Cloud. Temperatur und Regen deiner Station fließen dann am Heimatort in die Vorhersage ein.",
         color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp),
     )
-    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    ) {
         de.kirakodo.weathernow.data.TuyaClient.REGIONS.forEach { (k, v) ->
             val a = k == region
             Text(
-                v.first, color = if (a) wn.onAccent else wn.ink, fontSize = 12.sp,
+                v.first, color = if (a) wn.onAccent else wn.ink, fontSize = 12.sp, maxLines = 1, softWrap = false,
                 modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
                     .background(if (a) wn.accent else wn.surface).clickable { region = k }.padding(horizontal = 10.dp, vertical = 6.dp),
             )

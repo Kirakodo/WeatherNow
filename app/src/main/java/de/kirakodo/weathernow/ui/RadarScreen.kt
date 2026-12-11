@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -229,8 +230,8 @@ fun RadarScreen(state: UiState) {
         onDispose { map.onPause(); map.onDetach() }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        AndroidView({ map }, Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize().clipToBounds()) {
+        AndroidView({ map }, Modifier.fillMaxSize().clipToBounds())
 
         // Quellen hinter einem kleinen „i“
         Box(
@@ -266,13 +267,20 @@ fun RadarScreen(state: UiState) {
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = wn.radius + 8.dp, topEnd = wn.radius + 8.dp))
-                .background(wn.bg).padding(horizontal = 20.dp, vertical = 14.dp),
+                .background(wn.bg).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
         ) {
             val frames = area?.frames.orEmpty()
             val t = frames.getOrNull(idx)?.time
             val relMin = t?.let { ((it.epochSecond - Instant.now().epochSecond) / 60.0).let { m -> Math.round(m / 5.0) * 5 } } ?: 0
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(if (t != null) "Radar ${HHMM.format(t)} Uhr" else "Radar", color = wn.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (t != null) "Radar ${HHMM.format(t)} Uhr" else "Radar", color = wn.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text(state.selected?.name ?: "", color = wn.muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
                 when {
                     loadError != null -> Text(loadError!!, color = wn.muted, fontSize = 13.sp)
                     area == null -> CircularProgressIndicator(color = wn.accent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -303,7 +311,7 @@ fun RadarScreen(state: UiState) {
                     Text(HHMM.format(ft), color = wn.muted, fontSize = 11.sp)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Leicht", color = wn.muted, fontSize = 11.sp)
                 Text("Mittel", color = wn.muted, fontSize = 11.sp)
                 Text("Stark", color = wn.muted, fontSize = 11.sp)
@@ -315,10 +323,7 @@ fun RadarScreen(state: UiState) {
                     ),
                 ),
             )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(14.dp))
-                Text(state.selected?.name ?: "", color = wn.muted, fontSize = 11.sp)
-            }
+
         }
     }
 }
