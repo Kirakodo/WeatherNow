@@ -85,6 +85,7 @@ Authorization: Bearer wn_...
 - Statt Header geht auch `&token=wn_...` (für kleine Geräte).
 - Statt `lat`/`lon` geht `&ort=Berlin`.
 - `&format=text` liefert eine Zeile, z. B. `Berlin: 6°C, Bedeckt. Regen in 12 Min`.
+- `&format=kira` liefert eine kurze Funkzeile für ThinkKira-Geräte: `W1|zeit|ort|temp|gefühlt|beschreibung|wind|böen|feuchte|min|max|regenrisiko|regen_mm|aufgang|untergang|regentext|balken` (Balken: 24 Zeichen, je 5 Min Regenstufe 0–9).
 - `&format=jarvis` liefert nur die Felder des Jarvis-Widgets (`temp, feel, desc, icon, wind, hum, max, min, rain, place, nowcast`).
 
 **Antwort (JSON):** `ort`, `aktuell` (temp, gefuehlt, feuchte, wind_kmh, boeen_kmh, druck_hpa, beschreibung, icon, station, station_entfernung_km), `heute` (min, max, regenrisiko_prozent, regen_mm, sonnenaufgang, sonnenuntergang), `regen` (jetzt, art, beginnt_in_min/um, endet_in_min/um, staerkste_mm_h, sicherheit_prozent, text, minuten_mm_h[121]), `jarvis`.

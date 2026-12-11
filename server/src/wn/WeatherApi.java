@@ -173,6 +173,40 @@ final class WeatherApi {
         return b.toString();
     }
 
+    /**
+     * Kurzform für LoRa-Geräte (ThinkKira, passt in ein Funkpaket):
+     * W1|zeit|ort|temp|gefuehlt|beschreibung|wind|boeen|feuchte|min|max|regenrisiko|regen_mm|aufgang|untergang|regentext|balken
+     * Balken: 24 Zeichen, je 5 Min die stärkste Regenmenge als Stufe 0–9 (0 = trocken).
+     */
+    static String kira(Map<String, Object> w) {
+        Map<String, Object> a = Json.obj(w.get("aktuell")), h = Json.obj(w.get("heute")), r = Json.obj(w.get("regen")), o = Json.obj(w.get("ort"));
+        StringBuilder b = new StringBuilder("W1|").append(Instant.now().getEpochSecond());
+        f(b, o.get("name"), 20); n(b, a.get("temp")); n(b, a.get("gefuehlt")); f(b, a.get("beschreibung"), 20);
+        n(b, a.get("wind_kmh")); n(b, a.get("boeen_kmh")); n(b, a.get("feuchte")); n(b, h.get("min")); n(b, h.get("max"));
+        n(b, h.get("regenrisiko_prozent")); f(b, h.get("regen_mm"), 6); f(b, h.get("sonnenaufgang"), 5); f(b, h.get("sonnenuntergang"), 5);
+        f(b, r.get("text"), 48);
+        b.append('|');
+        Object mm = r.get("minuten_mm_h");
+        if (mm instanceof float[]) {
+            float[] m = (float[]) mm;
+            double[] lv = {0.1, 0.3, 0.6, 1, 2, 4, 7, 12, 20};
+            for (int i = 0; i < 24; i++) {
+                float p = 0;
+                for (int k = i * 5; k < i * 5 + 5 && k < m.length; k++) p = Math.max(p, m[k]);
+                int s = 0;
+                while (s < lv.length && p >= lv[s]) s++;
+                b.append((char) ('0' + s));
+            }
+        }
+        return b.toString();
+    }
+    private static void f(StringBuilder b, Object v, int max) {
+        String s = v == null ? "" : String.valueOf(v).replace('|', '/').replace('\n', ' ');
+        if (s.length() > max) s = s.substring(0, max);
+        b.append('|').append(s);
+    }
+    private static void n(StringBuilder b, Object v) { b.append('|'); if (v instanceof Number) b.append(Math.round(((Number) v).doubleValue())); }
+
     private static Object first(Object o) { List<Object> l = Json.list(o); return l.isEmpty() ? null : l.get(0); }
     private static Object round(Object o) { return o instanceof Number ? (Object) Math.round(((Number) o).doubleValue()) : null; }
     private static void putNum(Map<String, Object> m, String k, Object v) {
