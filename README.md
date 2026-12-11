@@ -1,51 +1,105 @@
-# WeatherNow
+<p align="center">
+  <img src="docs/images/banner.jpg" alt="WeatherNow: minutengenaue Regen- und Schneewarnung" width="100%">
+</p>
 
-<img src="docs/icon.png" width="96" alt="WeatherNow Logo">
+<h1 align="center">WeatherNow</h1>
 
-Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
+<p align="center">
+  <b>Wann beginnt es, wann hört es auf?</b><br>
+  Android-App für minutengenaue Regen- und Schneewarnungen aus DWD-Radar und Wettermodellen.
+</p>
 
-> Status: v0.3.15 – Testversion.
+<p align="center">
+  <a href="https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk"><img src="https://img.shields.io/badge/Download-WeatherNow.apk-2F6BFF?style=for-the-badge&logo=android&logoColor=white" alt="APK herunterladen"></a>
+  <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
+</p>
 
-## Download
+> **Stand: v0.3.15** – Testversion.
 
-Neueste APK:
-https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
+## Einblick
 
-## Features
+| Jetzt (hell) | Jetzt (dunkel) | Zeitstrahl | Radar |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/jetzt-hell.png" width="200" alt="Startseite hell"> | <img src="docs/images/jetzt-dunkel.png" width="200" alt="Startseite dunkel"> | <img src="docs/images/zeitstrahl.png" width="200" alt="Zeitstrahl"> | <img src="docs/images/radar.jpg" width="200" alt="Radar"> |
+| 2-Stunden-Ring, minutengenau | Design Hell / Dunkel / Automatisch | 5-Minuten-Balken und alle Wechsel | -30 Min bis +2 Std., mit Animation |
 
-- **Jetzt:** 2-Stunden-Ring, minutengenau: „Regen beginnt in 14 Min“, Beginn / Stärkste / Ende
-- **Zeitstrahl:** Balken in 5-Minuten-Schritten + Liste aller Wechsel (trocken, leicht, mäßig, stark)
-- **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, weiche Regenflächen mit Farbverlauf (Leicht/Mittel/Stark), Karte Dunkel / Satellit (mit Straßen) / Hell, Ortsnamen, Zoom bis auf Ortsebene
-- **Orte:** Suche mit Adress-Vorschlägen beim Tippen, Favoriten, Glocke = Push pro Ort
-- **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min, Countdown), „Regen endet“, Starkregen-Warnung, Regenpause, Tages-Info am Morgen, Ruhezeit, Niesel ignorieren; sieht auch auf der Smartwatch gut aus
-- **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **6 Homescreen-Widgets**, jedes einzeln einstellbar
-- **KI auf dem Handy:** eigene Zugbahn-Hochrechnung der Regenzellen, Umgebungsauswertung, lernt über „Regnet es gerade?“
-- **Optionaler AMP-Server:** stärkere KI-Vorhersage vom eigenen Server, App läuft auch ohne ([Anleitung](docs/AMP-SERVER.md))
-- **Design:** Hell / Dunkel / Automatisch
-- Datenquellen: Deutscher Wetterdienst (Radar RV, 1 km, 5 Min, und Wetterstationen) über die Bright-Sky-API, Wettermodelle ICON-D2, HARMONIE-AROME (KNMI, DMI) und AROME (Météo-France) über Open-Meteo
+<sub>Darstellung mit Beispieldaten.</sub>
+
+## Funktionen
+
+**Vorhersage**
+- **Jetzt:** 2-Stunden-Ring: „Regen beginnt in 18 Min“, dazu Beginn, Stärkste und Ende
+- **Zeitstrahl:** Balken in 5-Minuten-Schritten und Liste aller Wechsel (trocken, leicht, mäßig, stark)
+- **Radar:** eigenes Radarbild aus DWD-Daten, Play-Animation, weiche Regenflächen, Karte Dunkel / Satellit / Hell, Zoom bis auf Ortsebene
+- **KI auf dem Handy:** Zugbahn-Hochrechnung der Regenzellen, Abgleich mehrerer Wetterdienste, lernt über „Regnet es gerade?“
+
+**Orte**
+- Suche mit Adress-Vorschlägen beim Tippen, Favoriten, „Zuhause“ und „Mein Standort“ (live)
+- Glocke = Push pro Ort
+
+**Benachrichtigungen**
+
+<img src="docs/images/push.jpg" width="320" align="right" alt="Push-Benachrichtigungen">
+
+- „Regen in X Min“ mit Countdown (Vorwarnzeit 5 / 10 / 15 / 30 Min)
+- „Regen endet“, Starkregen-Warnung, Regenpause
+- Tages-Info am Morgen, Ruhezeit, Niesel ignorieren
+- Live-Status-Icon in der Statusleiste (Zahl im Ring)
+- Sieht auch auf der Smartwatch gut aus
+
+<br clear="right">
+
+## Widgets
+
+Sechs Homescreen-Widgets, jedes einzeln einstellbar (Ort, Design, Deckkraft, Farbe, Schriftgröße). Ändern: Widget lange drücken.
+
+| Info | Zeitstrahl |
+|:---:|:---:|
+| <img src="docs/images/widget-info.png" width="360" alt="Widget Info"> | <img src="docs/images/widget-timeline.png" width="360" alt="Widget Zeitstrahl"> |
+| **Orte** | **Leiste** |
+| <img src="docs/images/widget-places.png" width="360" alt="Widget Orte"> | <img src="docs/images/widget-bar.png" width="360" alt="Widget Leiste"> |
+| **Ring** | **Mini** |
+| <img src="docs/images/widget-ring.png" width="180" alt="Widget Ring"> | <img src="docs/images/widget-small.png" width="100" alt="Widget Mini"> |
 
 ## Installation
 
-1. Auf dem Handy den Download-Link oben öffnen
-2. Installation aus unbekannten Quellen erlauben, wenn gefragt
-3. App öffnen, Standort und Benachrichtigungen erlauben
+1. Auf dem Handy den **Download-Knopf** oben antippen.
+2. Installation aus unbekannten Quellen erlauben, wenn Android fragt.
+3. App öffnen, **Standort** und **Benachrichtigungen** erlauben.
+4. Einmal „Zulassen“ bei der Akku-Frage, damit Warnungen auch bei geschlossener App kommen.
 
-Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](docs/AMP-SERVER.md)
+Updates kommen direkt in der App: Banner „Update verfügbar“ antippen, fertig.
+
+## Datenquellen
+
+- Deutscher Wetterdienst: Radar RV (1 km, alle 5 Min) und Wetterstationen, über die [Bright-Sky-API](https://brightsky.dev)
+- Wettermodelle ICON-D2 (DWD), HARMONIE-AROME (KNMI, DMI) und AROME (Météo-France), über [Open-Meteo](https://open-meteo.com)
+- Karte: Esri
+
+## Optionaler AMP-Server
+
+<img src="assets/amp.png" width="48" align="left" alt="AMP">
+
+Die App läuft komplett ohne Server. Wer will, betreibt einen eigenen AMP-Server für eine stärkere KI-Vorhersage und eine Wetter-API für eigene Geräte (Jarvis, ThinkKira).
+Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md](docs/KONZEPT.md)
+
+<br clear="left">
 
 ## Änderungen
 
 - v0.3.15 (2026-12-11): Update-Hinweis kommt schneller: bei jedem Öffnen der App (höchstens alle 10 Min.) wird nach einer neuen Version gesehen, statt nur alle 3 Stunden.
 - v0.3.14 (2026-12-11): Auswahl-Knöpfe (z. B. „Automatisch“) passen die Schrift an, nichts stößt mehr an den Rand. Orte: Zahnrad und Stift wieder rechts.
 - v0.3.13 (2026-12-11): Tuya-Wetterstation wieder entfernt (Experten-Menü, Vorhersage); gespeicherte Tuya-Zugangsdaten werden vom Handy gelöscht. Heimat-Adresse/„Zuhause“ bleibt.
+
+<details>
+<summary>Ältere Versionen</summary>
+
 - v0.3.12 (2026-12-11): Orte: „Zuhause festlegen“ direkt in der Liste (Adresse suchen) und im Bearbeiten-Modus jeden Ort per Haus-Symbol zu „Zuhause“ machen. AMP-Server: Neustart/Stopp aus AMP gilt nicht mehr als Absturz.
 - v0.3.11 (2026-12-11): Standort auch bei geschlossener App wieder möglich (Einstellungen → Hintergrund & Töne → Standort → „Immer zulassen“), damit Warnungen für „Mein Standort“ unterwegs stimmen.
 - v0.3.10 (2026-12-11): App-Update robuster: klappt die direkte Installation nicht, öffnet der nächste Tipp den normalen Android-Installer mit der bereits geladenen Datei; Fehler werden mit Grund angezeigt; nach dem Update kommt „WeatherNow aktualisiert“.
 - v0.3.9 (2026-12-11): Einstellungen aufgeräumt: Gruppen mit Überschriften (Darstellung, Zuhause, Benachrichtigungen, Tages-Info, Vorhersage, Hintergrund & Töne, App), Unteroptionen nur wenn eingeschaltet. „Zuhause“ erscheint als fester Ort in Orte und im Ort-Wähler (Haus-Symbol). Radar-Seite: Karte schaut nicht mehr unter dem Panel durch, Ort steht im Kopf. Tuya-Regionen brechen sauber um.
 - v0.3.8 (2026-12-11): Akku-Ausnahme wieder da (einmalige Frage „Zulassen“), damit Pushes bei geschlossener App zuverlässig kommen. Test, ob Play Protect damit ruhig bleibt.
 - v0.3.7 (2026-12-11): Update direkt in der App wie bei Jarvis (laden, prüfen, „Aktualisieren“ tippen). Damit Play Protect nicht anschlägt, ist alles wie bei Jarvis aufgebaut: gleiche Berechtigungen, gleiches Ziel-Android, kein Nachladen von Fern-Einstellungen mehr.
-- Server 1.3.1 (2026-12-11): `&format=kira` liefert eine kurze Funkzeile für ThinkKira-Geräte (Wetter-Seite am ThinkKiraGAT).
-- Server 1.4.0 (2026-12-11): Radar-API `/api/v1/radar` (DWD-Radar und -Vorhersage um einen Ort) für Jarvis.
-- Server 1.3.0 (2026-12-11): Wetter-API für eigene Geräte (Jarvis, ThinkKira): echte DWD-Stationswerte, Tageswerte und Regen-Vorhersage je Ort. Token per AMP-Konsole `apitoken neu NAME`, siehe docs/AMP-SERVER.md.
 - v0.3.6 (2026-12-11): Heimat-Adresse in den Einstellungen (mit Adress-Vorschlägen). Eigene Tuya-Wetterstation im Experten-Menü verbinden: Temperatur und Regen der Station fließen am Heimatort (bis 3 km) in die Vorhersage ein.
 - v0.3.5 (2026-12-11): Widget-Auswahl zeigt Beispielbilder statt Ladekreis. Radar: kein blauer Schleier mehr, wo kein Regen ist (Störechos unter 0,2 mm/h ausgeblendet), Regen am Rand des Radarbildes weich ausgeblendet statt hart abgeschnitten, Quellen-Hinweis kleiner und ohne Überlappung.
 - v0.3.4 (2026-12-11): Play-Protect-Warnung: Ursache war die Installations-Berechtigung des Updaters (v0.3.0 ohne sie = keine Warnung). Jetzt ohne diese Berechtigung: Die App lädt das Update selbst (kein Browser), installiert wird mit einem Tipp auf die Benachrichtigung „WeatherNow-Update“. Hintergrund-Standort und Akku-Ausnahme sind wieder da.
@@ -66,3 +120,14 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 - v0.1.1 (2026-12-11): Radar wieder sichtbar (selbst gezeichnet aus DWD-Daten), Kartenstile Dunkel/Satellit/Hell, weniger Fehlalarme (höhere Schwelle, Abgleich mit Wetterstation, kurze Ausreißer raus), eigener Standort-Punkt, App-Logo als PNG.
 - v0.1.0 (2026-12-11): Erste Testversion mit allen Seiten, Push, Live-Icon, Widget und Handy-KI.
 - 2026-12-11: Konzept und Design-Entwürfe erstellt.
+
+</details>
+
+<details>
+<summary>AMP-Server</summary>
+
+- Server 1.3.1 (2026-12-11): `&format=kira` liefert eine kurze Funkzeile für ThinkKira-Geräte (Wetter-Seite am ThinkKiraGAT).
+- Server 1.4.0 (2026-12-11): Radar-API `/api/v1/radar` (DWD-Radar und -Vorhersage um einen Ort) für Jarvis.
+- Server 1.3.0 (2026-12-11): Wetter-API für eigene Geräte (Jarvis, ThinkKira): echte DWD-Stationswerte, Tageswerte und Regen-Vorhersage je Ort. Token per AMP-Konsole `apitoken neu NAME`, siehe docs/AMP-SERVER.md.
+
+</details>
