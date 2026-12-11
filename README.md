@@ -4,14 +4,14 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.1.1 – Testversion. Nächstes Update (mit AMP-Server) in Arbeit.
+> Status: v0.2.0 – Testversion.
 
 ## Download
 
-Neueste APK (sobald das erste Release da ist):
+Neueste APK:
 https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 
-## Features (v0.1.0)
+## Features
 
 - **Jetzt:** 2-Stunden-Ring, minutengenau: „Regen beginnt in 14 Min“, Beginn / Stärkste / Ende
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten + Liste aller Wechsel (trocken, leicht, mäßig, stark)
@@ -20,6 +20,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 - **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min), „Regen endet in X Min“, Ruhezeit, Niesel ignorieren
 - **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **Homescreen-Widget**
 - **KI auf dem Handy:** eigene Zugbahn-Hochrechnung der Regenzellen, Umgebungsauswertung, lernt über „Regnet es gerade?“
+- **Optionaler AMP-Server:** stärkere KI-Vorhersage vom eigenen Server, App läuft auch ohne ([Anleitung](docs/AMP-SERVER.md))
 - **Design:** Hell / Dunkel / Automatisch
 - Datenquelle: Deutscher Wetterdienst (Radar RV, 1 km, 5 Min) über die Bright-Sky-API
 
@@ -29,11 +30,11 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 2. Installation aus unbekannten Quellen erlauben, wenn gefragt
 3. App öffnen, Standort und Benachrichtigungen erlauben
 
-Details: [docs/KONZEPT.md](docs/KONZEPT.md)
+Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](docs/AMP-SERVER.md)
 
 ## Änderungen
 
-- In Arbeit: neues Logo „Radar“, optionaler AMP-Server.
+- v0.2.0 (2026-12-11): neues Logo „Radar“, optionaler AMP-Server (Einstellungen → AMP-Server; Vorlage für AMP im Repo, Anleitung in docs/AMP-SERVER.md).
 - v0.1.1 (2026-12-11): Radar wieder sichtbar (selbst gezeichnet aus DWD-Daten), Kartenstile Dunkel/Satellit/Hell, weniger Fehlalarme (höhere Schwelle, Abgleich mit Wetterstation, kurze Ausreißer raus), eigener Standort-Punkt, App-Logo als PNG.
 - v0.1.0 (2026-12-11): Erste Testversion mit allen Seiten, Push, Live-Icon, Widget und Handy-KI.
 - 2026-12-11: Konzept und Design-Entwürfe erstellt.
