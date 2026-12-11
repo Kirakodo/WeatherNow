@@ -73,10 +73,10 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
     val doSearch = { scope.launch { results = LocationHelper.search(ctx, query, near?.lat, near?.lon) } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Orte", color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            IconButton(onClick = { editing = !editing }) { Icon(Icons.Filled.Edit, "Bearbeiten", tint = if (editing) wn.accent else wn.ink) }
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen", tint = wn.ink) }
+            IconButton(onClick = { editing = !editing }) { Icon(Icons.Filled.Edit, "Bearbeiten", tint = if (editing) wn.accent else wn.ink) }
+            Text("Orte", color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp).weight(1f))
         }
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(wn.surface).padding(horizontal = 16.dp),
