@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 
 /** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
 public final class Main {
-    static final String VERSION = "1.3.1";
+    static final String VERSION = "1.3.2";
 
     private final Log log;
     private final String appKey;
@@ -94,7 +94,17 @@ public final class Main {
         timer.scheduleAtFixedRate(this::sweep, 1, 1, TimeUnit.MINUTES);
         timer.scheduleAtFixedRate(() -> { learning.save(); apiTokens.save(); log.info(statusLine()); }, 10, 10, TimeUnit.MINUTES);
         timer.scheduleWithFixedDelay(() -> { if (updater.check(false)) restartForUpdate(); }, 2, 30, TimeUnit.MINUTES);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> { learning.save(); saveState(); apiTokens.save(); log.info("WeatherNow-Server beendet"); }));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            // Notbremse: haengt das Speichern oder die Konsole (AMP liest nicht mehr), wird hart beendet.
+            Thread guard = new Thread(() -> { try { Thread.sleep(8000); } catch (InterruptedException ignored) {} Runtime.getRuntime().halt(0); });
+            guard.setDaemon(true); guard.start();
+            try { server.stop(0); } catch (Throwable ignored) {}   // Port sofort freigeben
+            try { learning.save(); } catch (Throwable ignored) {}
+            try { saveState(); } catch (Throwable ignored) {}
+            try { apiTokens.save(); } catch (Throwable ignored) {}
+            log.info("WeatherNow-Server beendet");
+        }));
+        watchParent();
 
         urls = addresses();
         log.raw("WeatherNow-Server bereit: " + urls.get(0)[0]);
@@ -300,6 +310,19 @@ public final class Main {
     private String statusLine() {
         return "Status: " + online.size() + " Geraete verbunden, " + tokens.size() + " angemeldet, " + nowcast.requests + " Anfragen, "
             + nowcast.radarLoads + " Radar-Ladungen, " + learning.samples + " Lernproben in " + learning.cells() + " Gebieten";
+    }
+
+    /** Wird das Start-Skript (AMP) beendet oder abgeschossen, beendet sich der Server mit, statt verwaist den Port zu blockieren. */
+    private void watchParent() {
+        ProcessHandle parent = ProcessHandle.current().parent().orElse(null);
+        if (parent == null || parent.pid() <= 1) return;
+        Thread t = new Thread(() -> {
+            while (true) {
+                try { Thread.sleep(3000); } catch (InterruptedException e) { return; }
+                if (!parent.isAlive()) System.exit(0);
+            }
+        }, "parent-watch");
+        t.setDaemon(true); t.start();
     }
 
     // ------------------------------------------------------------------ Konsole

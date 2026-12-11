@@ -7,7 +7,14 @@ cd "$R"
 export WN_DATA="$R/data"
 exec 3<&0   # Konsole von AMP an den Server weiterreichen
 PID=""
-stop() { [[ -n "$PID" ]] && kill -TERM "$PID" 2>/dev/null; wait "$PID" 2>/dev/null; exit 0; }
+stop() {
+  if [[ -n "$PID" ]]; then
+    kill -TERM "$PID" 2>/dev/null
+    for _ in $(seq 1 20); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
+    kill -0 "$PID" 2>/dev/null && kill -KILL "$PID" 2>/dev/null   # haengt er nach 10 s noch: hart beenden
+  fi
+  exit 0
+}
 trap stop TERM INT
 while true; do
   if [[ ! -s build/server.jar ]]; then
