@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.2.8 – Testversion.
+> Status: v0.2.9 – Testversion.
 
 ## Download
 
@@ -18,7 +18,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 - **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, Karte Dunkel / Satellit / Hell (mit Ortsnamen)
 - **Orte:** Suche mit Adress-Vorschlägen beim Tippen, Favoriten, Glocke = Push pro Ort
 - **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min, Countdown), „Regen endet“, Starkregen-Warnung, Regenpause, Tages-Info am Morgen, Ruhezeit, Niesel ignorieren; sieht auch auf der Smartwatch gut aus
-- **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **Homescreen-Widget**
+- **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **6 Homescreen-Widgets**, jedes einzeln einstellbar
 - **KI auf dem Handy:** eigene Zugbahn-Hochrechnung der Regenzellen, Umgebungsauswertung, lernt über „Regnet es gerade?“
 - **Optionaler AMP-Server:** stärkere KI-Vorhersage vom eigenen Server, App läuft auch ohne ([Anleitung](docs/AMP-SERVER.md))
 - **Design:** Hell / Dunkel / Automatisch
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.2.9 (2026-12-11): 6 Widgets: Mini (Ring), Ring, Leiste, Info (Beginn/Stärkste/Ende), Zeitstrahl, Orte. Jedes einzeln einstellbar: Ort (auch Live-Standort), Design hell/dunkel/automatisch, Hintergrund-Deckkraft, Farbe, Schriftgröße, Ortsname/Temperatur/Uhrzeit an/aus. Ändern: Widget lange drücken.
 - v0.2.8 (2026-12-11): Ort-Wähler: „Mein Standort“ mit LIVE-Kennzeichen und aktueller Adresse, gespeicherte Orte nur noch als einfache Auswahl. Weniger Technik-Angaben für Nutzer (Quellen jetzt im Experten-Menü, kürzere Danke-Meldung).
 - v0.2.7 (2026-12-11): Prüft auch bei geschlossener App zuverlässig im Hintergrund (Regen-Push und Update-Hinweis): fragt einmal nach Ausnahme von der Akku-Optimierung, optional Standort „Immer zulassen“. AMP-Server 1.2.0 aktualisiert sich selbst im Hintergrund (Schalter in AMP, Standard an).
 - v0.2.6 (2026-12-11): AMP-Server-Einstellung ins versteckte Experten-Menü verschoben (5x schnell aufs Zahnrad tippen).

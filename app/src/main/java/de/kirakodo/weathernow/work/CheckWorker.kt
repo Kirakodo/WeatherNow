@@ -17,7 +17,6 @@ import de.kirakodo.weathernow.data.LocationHelper
 import de.kirakodo.weathernow.data.Prefs
 import de.kirakodo.weathernow.data.RadarRepository
 import de.kirakodo.weathernow.data.intensityLabel
-import de.kirakodo.weathernow.widget.RainWidget
 import de.kirakodo.weathernow.ui.timeAt
 import java.time.Instant
 import java.time.LocalTime
@@ -154,7 +153,8 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         runCatching { LocationHelper.refreshGps(c, prefs) }
         val places = prefs.places
         val selected = prefs.selectedPlace()
-        val toCheck = (places.filter { it.notify } + selected).distinctBy { it.id }
+        val widgetPlaces = de.kirakodo.weathernow.widget.WidgetConfig.placeIds(c)
+        val toCheck = (places.filter { it.notify || it.id in widgetPlaces } + selected).distinctBy { it.id }
         for (p in toCheck) {
             val f = runCatching { RadarRepository.forecast(p, prefs) }.getOrNull() ?: continue
             if (p.notify && prefs.pushEnabled && !isQuiet(prefs)) maybeNotify(c, prefs, p.name, f)
@@ -163,7 +163,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 if (prefs.liveStatus) Notifications.live(c, p, f) else Notifications.cancelLive(c)
             }
         }
-        runCatching { RainWidget().updateAll(c) }
+        de.kirakodo.weathernow.widget.Widgets.updateAll(c)
         // Neue App-Version? Einmal pro Version melden.
         runCatching {
             val u = de.kirakodo.weathernow.data.UpdateChecker.check(c, prefs)

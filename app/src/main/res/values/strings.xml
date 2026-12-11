@@ -1,5 +1,15 @@
 <resources>
     <string name="app_name">WeatherNow</string>
-    <string name="widget_name">WeatherNow Regen</string>
-    <string name="widget_desc">Zeigt, wann Regen oder Schnee beginnt und endet.</string>
+    <string name="widget_name">WeatherNow Zeitstrahl</string>
+    <string name="widget_small_name">WeatherNow Mini</string>
+    <string name="widget_small_desc">Kleiner Ring mit Minuten bis Regen.</string>
+    <string name="widget_ring_name">WeatherNow Ring</string>
+    <string name="widget_ring_desc">Ring mit Minuten und kurzem Satz.</string>
+    <string name="widget_bar_name">WeatherNow Leiste</string>
+    <string name="widget_bar_desc">Flache Leiste: Satz und 2-Stunden-Balken.</string>
+    <string name="widget_info_name">WeatherNow Info</string>
+    <string name="widget_info_desc">Beginn, stärkste Phase und Ende auf einen Blick.</string>
+    <string name="widget_places_name">WeatherNow Orte</string>
+    <string name="widget_places_desc">Alle deine Orte mit Regen-Status.</string>
+    <string name="widget_desc">Großer Zeitstrahl: wann Regen oder Schnee beginnt und endet.</string>
 </resources>

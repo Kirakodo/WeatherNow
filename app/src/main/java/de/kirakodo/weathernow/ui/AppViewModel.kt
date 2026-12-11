@@ -12,7 +12,6 @@ import de.kirakodo.weathernow.data.Place
 import de.kirakodo.weathernow.data.Prefs
 import de.kirakodo.weathernow.data.RadarRepository
 import de.kirakodo.weathernow.data.ThemeMode
-import de.kirakodo.weathernow.widget.RainWidget
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,7 +67,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             result.onSuccess { f ->
                 _state.update { it.copy(forecast = f, forecasts = it.forecasts + (f.placeId to f), loading = false) }
                 if (prefs.liveStatus) Notifications.live(ctx, place, f)
-                runCatching { RainWidget().updateAll(ctx) }
+                de.kirakodo.weathernow.widget.Widgets.updateAll(ctx)
             }.onFailure { e ->
                 _state.update { it.copy(loading = false, error = "Keine Verbindung zum Wetterdienst (${e.message ?: "Fehler"})") }
             }
