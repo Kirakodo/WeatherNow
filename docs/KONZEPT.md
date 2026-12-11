@@ -47,6 +47,15 @@ Design-Entwürfe: siehe Canvas „WeatherNow Entwürfe“ (Entwurf A Ring, B Zei
 - Einstellungen (Push, Einheiten, Design hell/dunkel, Sprache)
 - Hilfe, Kontakt/Feedback, Update-Informationen, Datenschutz, Impressum
 
+### 8. KI auf dem Handy (maximale Genauigkeit)
+Die DWD-Radarvorhersage bleibt die Basis. Eine KI direkt auf dem Handy verfeinert sie für den genauen Standort:
+- **Eigene Radar-Hochrechnung:** die letzten Radarbilder laden und die Zugbahn der Regenzellen per Bewegungsanalyse (Optical Flow) selbst fortschreiben, minütlich statt nur alle 5 Min.
+- **Korrektur-Modell (TensorFlow Lite, offline):** lernt aus Vergleich „Vorhersage vs. was wirklich kam“ und korrigiert typische Fehler (z. B. Regen verdunstet, bevor er den Boden erreicht; Zellen, die sich auflösen oder verstärken).
+- **Handy-Sensoren:** Luftdruck-Sensor (falls vorhanden) als zusätzliches Signal.
+- **Rückmeldung vom Nutzer:** Knopf „Regnet es gerade?“ Ja/Nein, damit lernt das Modell für den eigenen Ort dazu.
+- **Ergebnis:** Beginn/Ende auf die Minute, mit Sicherheitsangabe (z. B. „Regen in 12 Min, 85 % sicher“).
+- Alles läuft lokal, keine Daten verlassen das Handy.
+
 ## App-Aufbau (Screens)
 
 1. Start / Jetzt-Ansicht

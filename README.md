@@ -16,6 +16,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 - Live-Status-Icon und Widget
 - Regenradar mit Zeitleiste und Animation
 - Favoriten mit Push pro Ort
+- KI auf dem Handy verfeinert die Vorhersage minutengenau
 
 Details: [docs/KONZEPT.md](docs/KONZEPT.md)
 
