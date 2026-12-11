@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppUpdater.onResume(this)
+        vm.checkUpdate(false)   // bei jedem Öffnen (höchstens alle 10 Min.) nach neuer Version sehen
     }
 
     /** Aus der Update-Benachrichtigung geöffnet: Update gleich starten. */

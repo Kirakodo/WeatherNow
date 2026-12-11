@@ -4,7 +4,7 @@ import android.content.Context
 import de.kirakodo.weathernow.BuildConfigInfo
 import org.json.JSONObject
 
-/** Sieht bei GitHub nach, ob es eine neuere App-Version gibt (höchstens alle 3 Stunden). */
+/** Sieht bei GitHub nach, ob es eine neuere App-Version gibt (im Hintergrund alle 3 Std., bei offener App alle 10 Min.). */
 object UpdateChecker {
     const val APK_URL = "https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk"
     const val RELEASES_URL = "https://github.com/Kirakodo/WeatherNow/releases/latest"
@@ -12,9 +12,9 @@ object UpdateChecker {
     class Info(val version: String, val notes: String)
 
     /** Neuere Version oder null. force = Abstand ignorieren. */
-    fun check(c: Context, prefs: Prefs, force: Boolean = false): Info? {
+    fun check(c: Context, prefs: Prefs, force: Boolean = false, maxAgeMs: Long = 3 * 3600_000L): Info? {
         val now = System.currentTimeMillis()
-        if (force || now - prefs.updateCheckedAt > 3 * 3600_000L) {
+        if (force || now - prefs.updateCheckedAt > maxAgeMs || now < prefs.updateCheckedAt) {
             runCatching {
                 val j = JSONObject(RadarRepository.get("https://api.github.com/repos/Kirakodo/WeatherNow/releases/latest"))
                 prefs.latestVersion = j.optString("tag_name").removePrefix("v")
