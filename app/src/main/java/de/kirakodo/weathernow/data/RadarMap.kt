@@ -109,7 +109,7 @@ object RadarMapRepository {
     }
 
     /** Stützpunkte mm/h -> Farbe (ARGB): weiches Hellblau, kräftiges Blau, dunkler Kern. */
-    private val STOPS = floatArrayOf(0.1f, 0.3f, 1f, 3f, 8f, 20f, 50f)
+    private val STOPS = floatArrayOf(0.2f, 0.45f, 1f, 3f, 8f, 20f, 50f)
     private val COLS = arrayOf(
         intArrayOf(0, 120, 205, 255),
         intArrayOf(130, 80, 200, 255),
@@ -160,13 +160,25 @@ object RadarMapRepository {
         for (i in 0 until minOf(mm.size, v.size)) {
             val raw = v[i].toInt() and 0xFFFF
             // 2500+ = Fehlwert/kein Radar
-            mm[i] = if (raw >= 2500) 0f else raw * 0.12f
+            val v0 = if (raw >= 2500) 0f else raw * 0.12f
+            // Störechos/Hauch unter 0,2 mm/h = kein Regen = keine Farbe
+            mm[i] = if (v0 < 0.2f) 0f else v0
         }
         val r = RemoteConfig.radarBlur
         if (r > 0) mm = blur(blur(mm, w, h, r), w, h, r)
         val (stops, cols) = RemoteConfig.radarColors() ?: (STOPS to COLS)
         val logs = FloatArray(stops.size) { kotlin.math.ln(stops[it]) }
-        val px = IntArray(w * h) { color(mm[it], stops, logs, cols) }
+        // Am Rand des Radarbildes weich ausblenden statt hart abschneiden
+        val fade = 24f
+        val px = IntArray(w * h) { i ->
+            val c = color(mm[i], stops, logs, cols)
+            val x = i % w; val y = i / w
+            val d = minOf(minOf(x, w - 1 - x), minOf(y, h - 1 - y)).toFloat()
+            if (c == 0 || d >= fade) c else {
+                val a = ((c ushr 24) * (d / fade)).toInt()
+                (a shl 24) or (c and 0xFFFFFF)
+            }
+        }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 }

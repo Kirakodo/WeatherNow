@@ -239,13 +239,14 @@ fun RadarScreen(state: UiState) {
             contentAlignment = Alignment.Center,
         ) { Text("i", color = wn.accent, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) }
         if (showInfo) {
-            Text(
-                "Radar: Deutscher Wetterdienst\nKarte: © Esri, HERE, Garmin, OpenStreetMap",
-                color = wn.ink, fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 50.dp)
-                    .clip(RoundedCornerShape(12.dp)).background(wn.bg.copy(alpha = .95f))
-                    .clickable { showInfo = false }.padding(horizontal = 12.dp, vertical = 8.dp),
-            )
+            Column(
+                Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 66.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(wn.bg.copy(alpha = .92f))
+                    .clickable { showInfo = false }.padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Text("Radar © DWD", color = wn.muted, fontSize = 10.sp)
+                Text("Karte © Esri, HERE, Garmin, OSM", color = wn.muted, fontSize = 10.sp)
+            }
         }
 
         // Kartenstil umschalten
