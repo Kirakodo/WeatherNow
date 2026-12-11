@@ -14,6 +14,7 @@ import org.json.JSONObject
 object RemoteConfig {
     private const val URL = "https://raw.githubusercontent.com/Kirakodo/WeatherNow/main/config/app.json"
     private const val PREFS = "remote_config"
+    private const val ENABLED = false
 
     class Notice(val id: String, val title: String, val text: String, val url: String?)
 
@@ -28,6 +29,8 @@ object RemoteConfig {
 
     /** Höchstens alle 30 Min. neu laden (force = sofort). Läuft im Hintergrund-Thread. */
     fun refresh(c: Context, force: Boolean = false) {
+        // Abgeschaltet: Nachladen von Einstellungen aus dem Netz + Selbst-Update stuft Play Protect als verdächtig ein.
+        if (!ENABLED) return
         val sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         if (!force && now - sp.getLong("at", 0) < 30 * 60_000L) return

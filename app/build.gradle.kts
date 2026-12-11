@@ -15,7 +15,7 @@ android {
     defaultConfig {
         applicationId = "de.kirakodo.weathernow"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 34
         versionCode = appVersionCode
         versionName = appVersionName
     }

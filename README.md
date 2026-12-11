@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.3.6 – Testversion.
+> Status: v0.3.7 – Testversion.
 
 ## Download
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.3.7 (2026-12-11): Update direkt in der App wie bei Jarvis (laden, prüfen, „Aktualisieren“ tippen). Damit Play Protect nicht anschlägt, ist alles wie bei Jarvis aufgebaut: gleiche Berechtigungen, gleiches Ziel-Android, kein Nachladen von Fern-Einstellungen mehr.
 - Server 1.3.0 (2026-12-11): Wetter-API für eigene Geräte (Jarvis, ThinkKira): echte DWD-Stationswerte, Tageswerte und Regen-Vorhersage je Ort. Token per AMP-Konsole `apitoken neu NAME`, siehe docs/AMP-SERVER.md.
 - v0.3.6 (2026-12-11): Heimat-Adresse in den Einstellungen (mit Adress-Vorschlägen). Eigene Tuya-Wetterstation im Experten-Menü verbinden: Temperatur und Regen der Station fließen am Heimatort (bis 3 km) in die Vorhersage ein.
 - v0.3.5 (2026-12-11): Widget-Auswahl zeigt Beispielbilder statt Ladekreis. Radar: kein blauer Schleier mehr, wo kein Regen ist (Störechos unter 0,2 mm/h ausgeblendet), Regen am Rand des Radarbildes weich ausgeblendet statt hart abgeschnitten, Quellen-Hinweis kleiner und ohne Überlappung.
