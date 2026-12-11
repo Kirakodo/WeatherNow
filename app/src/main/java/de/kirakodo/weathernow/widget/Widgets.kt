@@ -12,7 +12,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
+import androidx.glance.currentState
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -24,7 +27,10 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -71,7 +77,7 @@ private class Look(c: Context, cfg: WidgetConfig) {
     val ink = ColorProvider(Color(inkInt))
     val muted = ColorProvider(Color(if (dark) 0xFFA3AFC2 else 0xFF5B6678))
     val track = Color(if (dark) 0xFF24304A else 0xFFDCE3EE)
-    val accentInt = WidgetConfig.ACCENTS[cfg.accent.coerceIn(0, 4)].toInt()
+    val accentInt = WidgetConfig.ACCENTS[cfg.accent.coerceIn(0, WidgetConfig.ACCENTS.lastIndex)].toInt()
     val accent = ColorProvider(Color(accentInt))
     val scale = if (cfg.textSize == 1) 1.2f else 1f
     fun sp(v: Int): TextUnit = (v * scale).sp
@@ -81,15 +87,19 @@ private class Look(c: Context, cfg: WidgetConfig) {
 abstract class WnWidget(private val kind: WidgetKind) : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
+    override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(0)
-        val cfg = WidgetConfig.load(context, appWidgetId)
-        val prefs = Prefs(context)
-        val place = prefs.places.firstOrNull { it.id == cfg.placeId } ?: prefs.selectedPlace()
-        val f = prefs.loadForecast(place.id)
-        val all = prefs.places.map { it to prefs.loadForecast(it.id) }
-        val look = Look(context, cfg)
         provideContent {
+            // Zähler lesen: ändert er sich (Widgets.updateAll), wird neu gezeichnet und alles frisch geladen.
+            currentState<Preferences>()[REV]
+            val cfg = WidgetConfig.load(context, appWidgetId)
+            val prefs = Prefs(context)
+            val place = prefs.places.firstOrNull { it.id == cfg.placeId } ?: prefs.selectedPlace()
+            val f = prefs.loadForecast(place.id)
+            val all = prefs.places.map { it to prefs.loadForecast(it.id) }
+            val look = Look(context, cfg)
             Box(
                 GlanceModifier.fillMaxSize().background(look.bg).cornerRadius(22.dp).padding(12.dp)
                     .clickable(actionStartActivity<MainActivity>()),
@@ -106,6 +116,8 @@ abstract class WnWidget(private val kind: WidgetKind) : GlanceAppWidget() {
         }
     }
 }
+
+private val REV = longPreferencesKey("rev")
 
 private fun placeName(p: Place) = if (p.isGps) p.subtitle.ifBlank { "Mein Standort" } else p.name
 
@@ -124,7 +136,7 @@ private fun ring(f: Forecast?, look: Look, sizePx: Int = 220): Bitmap {
             f.raining -> (f.endMin ?: 120) / 120f
             else -> 1f - s / 120f
         }
-        p.color = if (s == null) 0xFF4CD38A.toInt() else look.accentInt
+        p.color = look.accentInt
         cv.drawArc(r, -90f, 360f * prog.coerceIn(0.03f, 1f), false, p)
     }
     val (num, unit) = f?.bigNumber() ?: ("–" to "")
@@ -154,7 +166,7 @@ private fun Bars(look: Look, f: Forecast, height: Int) {
 @Composable
 private fun Header(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (cfg.showPlace) Text((if (place.isGps) "◉ " else "") + placeName(place), maxLines = 1, style = TextStyle(color = look.muted, fontSize = look.sp(12)), modifier = GlanceModifier.defaultWeight())
+        if (cfg.showPlace) Text((if (place.isGps) "◉ " else "") + placeName(place), maxLines = 1, style = TextStyle(color = look.accent, fontSize = look.sp(12), fontWeight = FontWeight.Bold), modifier = GlanceModifier.defaultWeight())
         else Spacer(GlanceModifier.defaultWeight())
         val parts = listOfNotNull(
             if (cfg.showTemp) f?.temperature?.let { String.format(java.util.Locale.GERMANY, "%.0f°", it) } else null,
@@ -180,7 +192,7 @@ private fun Empty(look: Look) = Text("App öffnen zum Laden", style = TextStyle(
 private fun Small(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
     Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
         Image(ImageProvider(ring(f, look)), "Regen-Ring", GlanceModifier.defaultWeight().fillMaxWidth())
-        if (cfg.showPlace) Text(placeName(place), maxLines = 1, style = TextStyle(color = look.muted, fontSize = look.sp(10)))
+        if (cfg.showPlace) Text(placeName(place), maxLines = 1, style = TextStyle(color = look.accent, fontSize = look.sp(10)))
     }
 }
 
@@ -240,7 +252,7 @@ private fun androidx.glance.layout.RowScope.Tile(look: Look, label: String, valu
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = TextStyle(color = look.muted, fontSize = look.sp(11)))
-        Text(value, style = TextStyle(color = look.ink, fontSize = look.sp(16), fontWeight = FontWeight.Bold))
+        Text(value, style = TextStyle(color = look.accent, fontSize = look.sp(16), fontWeight = FontWeight.Bold))
     }
 }
 
@@ -268,7 +280,7 @@ private fun TimelineW(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?)
 @Composable
 private fun PlacesW(look: Look, cfg: WidgetConfig, all: List<Pair<Place, Forecast?>>) {
     Column(GlanceModifier.fillMaxSize()) {
-        Text("Meine Orte", style = TextStyle(color = look.muted, fontSize = look.sp(12)))
+        Text("Meine Orte", style = TextStyle(color = look.accent, fontSize = look.sp(12)))
         Spacer(GlanceModifier.height(4.dp))
         all.take(5).forEach { (p, f) ->
             Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -318,8 +330,18 @@ class PlacesWidgetReceiver : WnReceiver() { override val glanceAppWidget: Glance
 
 /** Alle Widgets neu zeichnen. */
 object Widgets {
+    private fun all() = listOf(SmallWidget(), RingWidget(), BarWidget(), InfoWidget(), TimelineWidget(), PlacesWidget())
+
     suspend fun updateAll(c: Context) {
-        listOf(SmallWidget(), RingWidget(), BarWidget(), InfoWidget(), TimelineWidget(), PlacesWidget())
-            .forEach { runCatching { it.updateAll(c) } }
+        val mgr = GlanceAppWidgetManager(c)
+        val now = System.currentTimeMillis()
+        all().forEach { w ->
+            runCatching {
+                mgr.getGlanceIds(w.javaClass).forEach { gid ->
+                    updateAppWidgetState(c, PreferencesGlanceStateDefinition, gid) { it.toMutablePreferences().apply { this[REV] = now } }
+                }
+            }
+            runCatching { w.updateAll(c) }
+        }
     }
 }

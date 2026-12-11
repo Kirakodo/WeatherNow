@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -103,13 +104,20 @@ private fun Config(prefs: Prefs, start: WidgetConfig, onSave: (WidgetConfig) -> 
         Segmented(listOf(100 to "100 %", 75 to "75 %", 50 to "50 %", 0 to "Durchsichtig"), cfg.opacity) { cfg = cfg.copy(opacity = it) }
 
         Label("Farbe")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            WidgetConfig.ACCENTS.forEachIndexed { i, c ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    androidx.compose.foundation.layout.Box(
-                        Modifier.size(if (cfg.accent == i) 40.dp else 32.dp).clip(CircleShape).background(Color(c)).clickable { cfg = cfg.copy(accent = i) },
-                    )
-                    Text(WidgetConfig.ACCENT_NAMES[i], color = if (cfg.accent == i) wn.ink else wn.muted, fontSize = 11.sp)
+        WidgetConfig.ACCENTS.indices.chunked(5).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                row.forEach { i ->
+                    val sel = cfg.accent == i
+                    Column(
+                        Modifier.width(56.dp).clip(RoundedCornerShape(12.dp)).clickable { cfg = cfg.copy(accent = i) }.padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(if (sel) wn.ink else Color.Transparent).padding(4.dp)
+                                .clip(CircleShape).background(Color(WidgetConfig.ACCENTS[i])),
+                        )
+                        Text(WidgetConfig.ACCENT_NAMES[i], color = if (sel) wn.ink else wn.muted, fontSize = 11.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+                    }
                 }
             }
         }

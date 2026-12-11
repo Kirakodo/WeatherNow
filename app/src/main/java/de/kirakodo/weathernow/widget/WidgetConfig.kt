@@ -11,7 +11,7 @@ data class WidgetConfig(
     val theme: Int = 0,
     /** Deckkraft des Hintergrunds in Prozent */
     val opacity: Int = 100,
-    /** 0 Cyan, 1 Blau, 2 Grün, 3 Lila, 4 Orange */
+    /** Index in ACCENTS (0 Cyan … 9 Grau) */
     val accent: Int = 0,
     val showPlace: Boolean = true,
     val showTemp: Boolean = true,
@@ -24,8 +24,11 @@ data class WidgetConfig(
         .put("sp", showPlace).put("st", showTemp).put("sz", showTime).put("ts", textSize).toString()
 
     companion object {
-        val ACCENTS = listOf(0xFF4FD1FF, 0xFF3D8BFF, 0xFF4CD38A, 0xFFA78BFA, 0xFFFFA94D)
-        val ACCENT_NAMES = listOf("Cyan", "Blau", "Grün", "Lila", "Orange")
+        val ACCENTS = listOf(
+            0xFF4FD1FF, 0xFF3D8BFF, 0xFF4CD38A, 0xFFA78BFA, 0xFFFFA94D,
+            0xFFFF5A5F, 0xFFFF6FB5, 0xFFFFD43B, 0xFF2DD4BF, 0xFF94A3B8,
+        )
+        val ACCENT_NAMES = listOf("Cyan", "Blau", "Grün", "Lila", "Orange", "Rot", "Pink", "Gelb", "Mint", "Grau")
 
         private fun sp(c: Context) = c.applicationContext.getSharedPreferences("wn_widgets", Context.MODE_PRIVATE)
 
