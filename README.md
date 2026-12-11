@@ -1,8 +1,10 @@
 # WeatherNow
 
+<img src="docs/icon.png" width="96" alt="WeatherNow Logo">
+
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.1.1 – Testversion.
+> Status: v0.1.2 – Testversion.
 
 ## Download
 
@@ -31,6 +33,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md)
 
 ## Änderungen
 
+- v0.1.2 (2026-12-11): Neues Logo „Radar“ (App-Icon und Statusleisten-Icon).
 - v0.1.1 (2026-12-11): Radar wieder sichtbar (selbst gezeichnet aus DWD-Daten), Kartenstile Dunkel/Satellit/Hell, weniger Fehlalarme (höhere Schwelle, Abgleich mit Wetterstation, kurze Ausreißer raus), eigener Standort-Punkt, App-Logo als PNG.
 - v0.1.0 (2026-12-11): Erste Testversion mit allen Seiten, Push, Live-Icon, Widget und Handy-KI.
 - 2026-12-11: Konzept und Design-Entwürfe erstellt.
