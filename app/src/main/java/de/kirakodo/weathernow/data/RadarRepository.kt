@@ -27,7 +27,9 @@ object RadarRepository {
         val radar = loadRadar(place.lat, place.lon, now)
         val current = runCatching { loadCurrent(place.lat, place.lon) }.getOrNull()
         val models = WeatherModels.load(place.lat, place.lon, now)
-        val temp = current?.optDouble("temperature")?.takeIf { !it.isNaN() } ?: models?.temperature
+        // Eigene Tuya-Wetterstation am Heimatort (optional, Experten-Menü)
+        val home = TuyaClient.forPlace(prefs, place.lat, place.lon)
+        val temp = home?.tempC ?: current?.optDouble("temperature")?.takeIf { !it.isNaN() } ?: models?.temperature
         val cond = current?.optString("condition") ?: ""
         // Schnee: Station meldet Schnee, sonst sagen die Modelle, ob es als Schnee fällt; erst zuletzt die Temperatur
         val snow = cond == "snow" || cond == "sleet" ||
@@ -78,6 +80,16 @@ object RadarRepository {
             conf = (conf - 10).coerceAtLeast(40)
         }
         if (current != null) sources += "Wetterstation"
+        // Eigene Station misst Regen, Radar sieht noch nichts -> jetzt regnet es wirklich
+        val homeRain = home?.rainMmh
+        if (homeRain != null) {
+            if (homeRain >= 0.1 && minutes[0] < thr) {
+                for (i in 0 until 5) minutes[i] = maxOf(minutes[i], maxOf(thr, homeRain.toFloat()))
+            } else if (homeRain < 0.05 && minutes[0] >= thr && minutes[0] < 1.5f) {
+                for (i in 0 until 10) if (minutes[i] < 1.5f) minutes[i] = 0f
+            }
+        }
+        if (home != null) { sources += "Eigene Wetterstation"; conf = (conf + 3).coerceAtMost(98) }
         // Kurze Ausreißer (unter 4 Minuten) entfernen, die meist Radar-Rauschen sind
         removeBlips(minutes, thr, 4)
         val f = Forecast(

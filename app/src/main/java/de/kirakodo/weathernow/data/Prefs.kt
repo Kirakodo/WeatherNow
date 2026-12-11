@@ -13,6 +13,44 @@ class Prefs(context: Context) {
         get() = runCatching { ThemeMode.valueOf(sp.getString("theme", "SYSTEM")!!) }.getOrDefault(ThemeMode.SYSTEM)
         set(v) = sp.edit().putString("theme", v.name).apply()
 
+    // Heimat-Adresse (für die eigene Wetterstation)
+    var homeLabel: String
+        get() = sp.getString("homeLabel", "")!!
+        set(v) = sp.edit().putString("homeLabel", v).apply()
+    var homeLat: Double
+        get() = java.lang.Double.longBitsToDouble(sp.getLong("homeLat", java.lang.Double.doubleToRawLongBits(Double.NaN)))
+        set(v) = sp.edit().putLong("homeLat", java.lang.Double.doubleToRawLongBits(v)).apply()
+    var homeLon: Double
+        get() = java.lang.Double.longBitsToDouble(sp.getLong("homeLon", java.lang.Double.doubleToRawLongBits(Double.NaN)))
+        set(v) = sp.edit().putLong("homeLon", java.lang.Double.doubleToRawLongBits(v)).apply()
+    val hasHome get() = !homeLat.isNaN() && !homeLon.isNaN()
+
+    // Tuya-Wetterstation (Experten-Menü)
+    var tuyaRegion: String
+        get() = sp.getString("tuyaRegion", "eu")!!
+        set(v) = sp.edit().putString("tuyaRegion", v).apply()
+    var tuyaClientId: String
+        get() = sp.getString("tuyaId", "")!!
+        set(v) = sp.edit().putString("tuyaId", v.trim()).apply()
+    var tuyaSecret: String
+        get() = sp.getString("tuyaSecret", "")!!
+        set(v) = sp.edit().putString("tuyaSecret", v.trim()).apply()
+    var tuyaDeviceId: String
+        get() = sp.getString("tuyaDevice", "")!!
+        set(v) = sp.edit().putString("tuyaDevice", v.trim()).apply()
+    var tuyaAtHome: Boolean
+        get() = sp.getBoolean("tuyaAtHome", true)
+        set(v) = sp.edit().putBoolean("tuyaAtHome", v).apply()
+    var tuyaLast: String
+        get() = sp.getString("tuyaLast", "")!!
+        set(v) = sp.edit().putString("tuyaLast", v).apply()
+    var tuyaRainTotal: Double
+        get() = sp.getFloat("tuyaRainTotal", 0f).toDouble()
+        set(v) = sp.edit().putFloat("tuyaRainTotal", v.toFloat()).apply()
+    var tuyaRainTotalAt: Long
+        get() = sp.getLong("tuyaRainTotalAt", 0L)
+        set(v) = sp.edit().putLong("tuyaRainTotalAt", v).apply()
+
     var pushEnabled: Boolean
         get() = sp.getBoolean("push", true)
         set(v) = sp.edit().putBoolean("push", v).apply()
