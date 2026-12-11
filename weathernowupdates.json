@@ -1,0 +1,18 @@
+[
+    {
+        "UpdateStageName": "WeatherNow-Dateien laden",
+        "UpdateSourcePlatform": "Linux",
+        "UpdateSource": "Executable",
+        "UpdateSourceData": "/bin/bash",
+        "UpdateSourceArgs": "-c \"set -e; mkdir -p weathernow && cd weathernow && wget -qO app.tgz https://codeload.github.com/Kirakodo/WeatherNow/tar.gz/refs/heads/{{RepoBranch}} && rm -rf app && mkdir app && tar -xzf app.tgz -C app --strip-components=1 && rm -f app.tgz && echo WeatherNow-Dateien geladen\"",
+        "SkipOnFailure": false
+    },
+    {
+        "UpdateStageName": "WeatherNow-Server installieren",
+        "UpdateSourcePlatform": "Linux",
+        "UpdateSource": "Executable",
+        "UpdateSourceData": "/bin/bash",
+        "UpdateSourceArgs": "weathernow/app/server/install.sh",
+        "SkipOnFailure": false
+    }
+]

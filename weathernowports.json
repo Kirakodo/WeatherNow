@@ -1,0 +1,9 @@
+[
+    {
+        "Protocol": "TCP",
+        "Port": 8780,
+        "Ref": "ServerPort",
+        "Name": "WeatherNow",
+        "Description": "Verbindung der WeatherNow-App per HTTPS (eigenes Zertifikat)."
+    }
+]

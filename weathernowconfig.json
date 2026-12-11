@@ -1,0 +1,84 @@
+[
+    {
+        "DisplayName": "App-Schluessel",
+        "Category": "WeatherNow",
+        "Subcategory": "Zugang:lock:1",
+        "Description": "Schluessel, den du einmal in der App eintraegst (Einstellungen > AMP-Server). Mindestens 12 Zeichen.",
+        "Keywords": "appkey,schluessel,passwort",
+        "FieldName": "AppKey",
+        "InputType": "password",
+        "ParamFieldName": "AppKey",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "Eigene Adressen",
+        "Category": "WeatherNow",
+        "Subcategory": "Zugang:lock:1",
+        "Description": "Optional: Domain(s) oder IP(s), unter denen der Server erreichbar ist, mehrere mit Komma. Werden in der Konsole mit Port angezeigt.",
+        "Keywords": "adresse,domain,host,ip",
+        "FieldName": "PublicHost",
+        "InputType": "text",
+        "ParamFieldName": "PublicHost",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "Fehlversuche bis Sperre",
+        "Category": "WeatherNow",
+        "Subcategory": "Zugang:lock:1",
+        "Description": "Nach so vielen falschen Schluesseln wird die Adresse gesperrt.",
+        "Keywords": "maxfails",
+        "FieldName": "MaxFails",
+        "InputType": "number",
+        "ParamFieldName": "MaxFails",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "10",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "Sperrdauer",
+        "Category": "WeatherNow",
+        "Subcategory": "Zugang:lock:1",
+        "Description": "Wie lange eine Adresse nach zu vielen Fehlversuchen gesperrt bleibt.",
+        "Keywords": "lockminutes",
+        "FieldName": "LockMinutes",
+        "InputType": "number",
+        "ParamFieldName": "LockMinutes",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "15",
+        "EnumValues": {},
+        "Suffix": "Minuten"
+    },
+    {
+        "DisplayName": "Konsolen-Ausgabe",
+        "Category": "WeatherNow",
+        "Subcategory": "System:settings:2",
+        "Description": "Wie viel der Server in die Konsole schreibt.",
+        "Keywords": "loglevel",
+        "FieldName": "LogLevel",
+        "InputType": "enum",
+        "ParamFieldName": "LogLevel",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "info",
+        "EnumValues": {
+            "info": "Normal",
+            "debug": "Fehlersuche"
+        }
+    },
+    {
+        "DisplayName": "Repo-Zweig",
+        "Category": "WeatherNow",
+        "Subcategory": "System:settings:2",
+        "Description": "Aus welchem Zweig von Kirakodo/WeatherNow 'Update' den Server laedt. Normal: main.",
+        "Keywords": "branch",
+        "FieldName": "RepoBranch",
+        "InputType": "text",
+        "ParamFieldName": "RepoBranch",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "main",
+        "EnumValues": {}
+    }
+]

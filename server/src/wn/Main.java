@@ -1,0 +1,309 @@
+package wn;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpsConfigurator;
+import com.sun.net.httpserver.HttpsServer;
+
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+import java.io.BufferedReader;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.security.cert.Certificate;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+/** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
+public final class Main {
+    static final String VERSION = "1.0.0";
+
+    private final Log log;
+    private final String appKey;
+    private final int port, maxFails, lockMinutes;
+    private final String publicHost;
+    private final Path data;
+    private final Nowcast nowcast;
+    private final Learning learning;
+
+    /** tokenHash -> {device, name, created, lastSeen} */
+    private final Map<String, Map<String, Object>> tokens = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> bans = new ConcurrentHashMap<>();
+    /** device -> [lastSeenMillis, ip] */
+    private final Map<String, Object[]> online = new ConcurrentHashMap<>();
+    private final Map<String, int[]> fails = new ConcurrentHashMap<>(); // ip -> [count]
+    private final Map<String, Long> lockedUntil = new ConcurrentHashMap<>();
+    private String fingerprint = "?";
+
+    public static void main(String[] args) throws Exception { new Main().run(); }
+
+    private Main() {
+        log = new Log(env("WN_LOG_LEVEL", "info"));
+        appKey = env("WN_APP_KEY", "");
+        port = Integer.parseInt(env("WN_PORT", "8780"));
+        maxFails = Integer.parseInt(env("WN_MAX_FAILS", "10"));
+        lockMinutes = Integer.parseInt(env("WN_LOCK_MINUTES", "15"));
+        publicHost = env("WN_PUBLIC_HOST", "");
+        data = Path.of(env("WN_DATA", "data"));
+        learning = new Learning(data.resolve("learning.json"));
+        nowcast = new Nowcast(learning, log);
+    }
+
+    private static String env(String k, String def) { String v = System.getenv(k); return v == null || v.isBlank() ? def : v.trim(); }
+
+    private void run() throws Exception {
+        log.info("WeatherNow-Server " + VERSION + " startet");
+        Files.createDirectories(data);
+        if (appKey.length() < 12) {
+            log.info("FEHLER: Zugangsschluessel fehlt oder ist kuerzer als 12 Zeichen. Bitte in AMP unter Configuration > WeatherNow eintragen.");
+            System.exit(1);
+        }
+        loadState();
+
+        SSLContext ssl = sslContext();
+        HttpsServer server = HttpsServer.create(new InetSocketAddress("0.0.0.0", port), 64);
+        server.setHttpsConfigurator(new HttpsConfigurator(ssl));
+        server.createContext("/", this::handle);
+        server.setExecutor(Executors.newFixedThreadPool(8));
+        server.start();
+
+        ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
+        timer.scheduleAtFixedRate(this::sweep, 1, 1, TimeUnit.MINUTES);
+        timer.scheduleAtFixedRate(() -> { learning.save(); log.info(statusLine()); }, 10, 10, TimeUnit.MINUTES);
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> { learning.save(); saveState(); log.info("WeatherNow-Server beendet"); }));
+
+        log.info("Fingerabdruck des Zertifikats (SHA-256): " + fingerprint);
+        log.info("In der App unter Einstellungen > AMP-Server Adresse und Schluessel eintragen.");
+        for (String a : addresses()) log.info("Adresse: " + a);
+        log.raw("WeatherNow-Server bereit: " + addresses().get(0));
+        console();
+    }
+
+    // ------------------------------------------------------------------ HTTP
+    private void handle(HttpExchange ex) {
+        String ip = ex.getRemoteAddress().getAddress().getHostAddress();
+        try {
+            String path = ex.getRequestURI().getPath();
+            String method = ex.getRequestMethod();
+            if (path.equals("/api/status")) { send(ex, 200, Map.of("ok", true, "name", "WeatherNow-Server", "version", VERSION)); return; }
+            if (path.equals("/api/login") && method.equals("POST")) { login(ex, ip); return; }
+            Map<String, Object> tok = auth(ex);
+            if (tok == null) { send(ex, 401, Map.of("error", "unauthorized", "message", "Bitte neu verbinden.")); return; }
+            String device = (String) tok.get("device");
+            if (bans.containsKey(device)) { send(ex, 403, Map.of("error", "banned", "message", "Dieses Geraet ist gesperrt.")); return; }
+            seen(device, ip);
+            switch (path) {
+                case "/api/forecast": {
+                    Map<String, String> q = query(ex.getRequestURI().getRawQuery());
+                    double lat = Double.parseDouble(q.getOrDefault("lat", "nan")), lon = Double.parseDouble(q.getOrDefault("lon", "nan"));
+                    if (Double.isNaN(lat) || Double.isNaN(lon) || lat < 44 || lat > 57 || lon < 1 || lon > 19) {
+                        send(ex, 422, Map.of("error", "range", "message", "Ort ausserhalb des DWD-Radars.")); return;
+                    }
+                    log.raw(String.format(java.util.Locale.ROOT, "[WeatherNow] Anfrage von %s: Vorhersage %.2f,%.2f", device, lat, lon));
+                    long t0 = System.currentTimeMillis();
+                    Map<String, Object> res = nowcast.forecast(lat, lon);
+                    log.debug("Vorhersage fuer " + device + " in " + (System.currentTimeMillis() - t0) + " ms, Sicherheit " + res.get("confidence") + " %");
+                    send(ex, 200, res);
+                    return;
+                }
+                case "/api/logout": {
+                    tokens.remove(hashToken(bearer(ex)));
+                    saveState();
+                    leave(device, "abgemeldet");
+                    send(ex, 200, Map.of("ok", true));
+                    return;
+                }
+                default: send(ex, 404, Map.of("error", "not_found"));
+            }
+        } catch (Exception e) {
+            log.info("Fehler bei Anfrage von " + ip + ": " + e.getMessage());
+            try { send(ex, 500, Map.of("error", "server", "message", String.valueOf(e.getMessage()))); } catch (Exception ignored) { }
+        }
+    }
+
+    private void login(HttpExchange ex, String ip) throws Exception {
+        Long until = lockedUntil.get(ip);
+        if (until != null && until > System.currentTimeMillis()) {
+            send(ex, 429, Map.of("error", "locked", "message", "Zu viele Fehlversuche. Bitte spaeter erneut."));
+            return;
+        }
+        Map<String, Object> in = Json.obj(Json.parse(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
+        String key = Json.str(in.get("key"), "");
+        String name = Json.str(in.get("name"), "Handy").replaceAll("[^A-Za-z0-9_-]", "").replaceAll("^$", "Handy");
+        if (name.length() > 24) name = name.substring(0, 24);
+        if (!MessageDigest.isEqual(key.getBytes(StandardCharsets.UTF_8), appKey.getBytes(StandardCharsets.UTF_8))) {
+            int n = fails.computeIfAbsent(ip, k -> new int[1])[0] += 1;
+            log.info("Falscher Schluessel von " + ip + " (" + n + "/" + maxFails + ")");
+            if (n >= maxFails) {
+                lockedUntil.put(ip, System.currentTimeMillis() + lockMinutes * 60_000L);
+                fails.remove(ip);
+                log.info("Adresse " + ip + " fuer " + lockMinutes + " Minuten gesperrt");
+            }
+            send(ex, 403, Map.of("error", "wrong_key", "message", "Schluessel falsch."));
+            return;
+        }
+        fails.remove(ip);
+        if (bans.containsKey(name)) { send(ex, 403, Map.of("error", "banned", "message", "Dieses Geraet ist gesperrt.")); return; }
+        byte[] raw = new byte[32];
+        new SecureRandom().nextBytes(raw);
+        String token = HexFormat.of().formatHex(raw);
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put("device", name);
+        t.put("created", System.currentTimeMillis());
+        tokens.put(hashToken(token), t);
+        saveState();
+        log.info("Neues Geraet angemeldet: " + name);
+        seen(name, ip);
+        send(ex, 200, Map.of("token", token, "device", name, "version", VERSION));
+    }
+
+    private Map<String, Object> auth(HttpExchange ex) {
+        String b = bearer(ex);
+        if (b == null || !b.matches("[a-f0-9]{64}")) return null;
+        return tokens.get(hashToken(b));
+    }
+
+    private static String bearer(HttpExchange ex) {
+        String h = ex.getRequestHeaders().getFirst("Authorization");
+        return h != null && h.startsWith("Bearer ") ? h.substring(7).trim() : null;
+    }
+
+    private static String hashToken(String t) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(String.valueOf(t).getBytes(StandardCharsets.UTF_8))); }
+        catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    private static Map<String, String> query(String raw) {
+        Map<String, String> m = new LinkedHashMap<>();
+        if (raw == null) return m;
+        for (String p : raw.split("&")) {
+            int i = p.indexOf('=');
+            if (i > 0) m.put(URLDecoder.decode(p.substring(0, i), StandardCharsets.UTF_8), URLDecoder.decode(p.substring(i + 1), StandardCharsets.UTF_8));
+        }
+        return m;
+    }
+
+    private static void send(HttpExchange ex, int code, Object body) throws Exception {
+        byte[] b = Json.write(body).getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+        ex.sendResponseHeaders(code, b.length);
+        try (OutputStream o = ex.getResponseBody()) { o.write(b); }
+    }
+
+    // ------------------------------------------------------------------ Spieler (Geräte)
+    private void seen(String device, String ip) {
+        Object[] prev = online.put(device, new Object[]{System.currentTimeMillis(), ip});
+        if (prev == null) log.raw("[WeatherNow] Geraet verbunden: " + device + " (" + ip + ")");
+    }
+
+    private void leave(String device, String why) {
+        Object[] o = online.remove(device);
+        if (o != null) log.raw("[WeatherNow] Geraet getrennt: " + device + " (" + o[1] + ") " + why);
+    }
+
+    private void sweep() {
+        long cutoff = System.currentTimeMillis() - 20 * 60_000L;
+        for (Map.Entry<String, Object[]> e : new ArrayList<>(online.entrySet()))
+            if ((Long) e.getValue()[0] < cutoff) leave(e.getKey(), "(keine Anfrage seit 20 Min)");
+        nowcast.cleanup();
+    }
+
+    private String statusLine() {
+        return "Status: " + online.size() + " Geraete verbunden, " + tokens.size() + " angemeldet, " + nowcast.requests + " Anfragen, "
+            + nowcast.radarLoads + " Radar-Ladungen, " + learning.samples + " Lernproben in " + learning.cells() + " Gebieten";
+    }
+
+    // ------------------------------------------------------------------ Konsole
+    private void console() throws Exception {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        String line;
+        while ((line = in.readLine()) != null) {
+            String[] p = line.trim().split("\\s+", 2);
+            String cmd = p[0].toLowerCase(), arg = p.length > 1 ? p[1].trim() : "";
+            switch (cmd) {
+                case "": break;
+                case "status": log.info("Version " + VERSION + " | " + statusLine()); log.info("Fingerabdruck: " + fingerprint); break;
+                case "geraete": case "spieler":
+                    if (online.isEmpty()) log.info("Keine Geraete verbunden");
+                    online.forEach((d, o) -> log.info("  " + d + " (" + o[1] + ")"));
+                    break;
+                case "kick": leave(arg, "(gekickt)"); break;
+                case "ban":
+                    if (arg.isEmpty()) { log.info("ban NAME"); break; }
+                    bans.put(arg, true);
+                    tokens.values().removeIf(t -> arg.equals(t.get("device")));
+                    saveState(); leave(arg, "(gebannt)"); log.info(arg + " ist gesperrt");
+                    break;
+                case "entbannen": case "unban": bans.remove(arg); saveState(); log.info(arg + " ist wieder erlaubt"); break;
+                case "stop": case "exit": log.info("Beende …"); System.exit(0); break;
+                case "hilfe": case "help": log.info("Befehle: status, geraete, kick NAME, ban NAME, entbannen NAME, stop"); break;
+                default: log.info("Unbekannter Befehl. 'hilfe' zeigt alle Befehle.");
+            }
+        }
+        Thread.currentThread().join();
+    }
+
+    // ------------------------------------------------------------------ Speicher, TLS, Adressen
+    private void loadState() {
+        try {
+            Path f = data.resolve("state.json");
+            if (!Files.exists(f)) return;
+            Map<String, Object> m = Json.obj(Json.parse(Files.readString(f)));
+            Json.obj(m.get("tokens")).forEach((k, v) -> tokens.put(k, Json.obj(v)));
+            Json.list(m.get("bans")).forEach(b -> bans.put(String.valueOf(b), true));
+        } catch (Exception e) { log.info("state.json nicht lesbar: " + e.getMessage()); }
+    }
+
+    private synchronized void saveState() {
+        try {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("tokens", new LinkedHashMap<>(tokens));
+            m.put("bans", new ArrayList<>(bans.keySet()));
+            Path tmp = data.resolve("state.json.tmp");
+            Files.writeString(tmp, Json.write(m));
+            Files.move(tmp, data.resolve("state.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) { log.info("state.json nicht speicherbar: " + e.getMessage()); }
+    }
+
+    private SSLContext sslContext() throws Exception {
+        Path p12 = data.resolve("tls/server.p12");
+        char[] pw = Files.readString(data.resolve("tls/pass.txt")).trim().toCharArray();
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        try (FileInputStream in = new FileInputStream(p12.toFile())) { ks.load(in, pw); }
+        String alias = ks.aliases().nextElement();
+        Certificate c = ks.getCertificate(alias);
+        byte[] d = MessageDigest.getInstance("SHA-256").digest(c.getEncoded());
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < d.length; i++) { if (i > 0) sb.append(':'); sb.append(String.format("%02X", d[i])); }
+        fingerprint = sb.toString();
+        KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+        kmf.init(ks, pw);
+        SSLContext ctx = SSLContext.getInstance("TLS");
+        ctx.init(kmf.getKeyManagers(), null, null);
+        return ctx;
+    }
+
+    private List<String> addresses() {
+        List<String> a = new ArrayList<>();
+        for (String h : publicHost.split(",")) if (!h.isBlank()) a.add("https://" + h.trim() + ":" + port);
+        try { a.add("https://" + InetAddress.getLocalHost().getHostAddress() + ":" + port); } catch (Exception ignored) { }
+        if (a.isEmpty()) a.add("https://localhost:" + port);
+        return a;
+    }
+}
