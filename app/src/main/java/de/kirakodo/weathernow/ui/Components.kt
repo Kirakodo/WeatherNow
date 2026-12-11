@@ -126,7 +126,15 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                 Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(wn.radius - 4.dp))
                     .background(if (a) wn.accent else Color.Transparent).clickable { onSelect(v) },
                 contentAlignment = Alignment.Center,
-            ) { Text(label, color = if (a) wn.onAccent else wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+            ) {
+                // Schrift verkleinert sich selbst, bis der Text in den Knopf passt
+                var size by androidx.compose.runtime.remember(label) { androidx.compose.runtime.mutableFloatStateOf(14f) }
+                Text(
+                    label, color = if (a) wn.onAccent else wn.ink, fontWeight = FontWeight.SemiBold, fontSize = size.sp,
+                    maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 6.dp),
+                    onTextLayout = { r -> if (r.hasVisualOverflow && size > 10f) size -= 1f },
+                )
+            }
         }
     }
 }
