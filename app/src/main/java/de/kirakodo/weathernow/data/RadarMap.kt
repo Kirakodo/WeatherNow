@@ -110,14 +110,15 @@ object RadarMapRepository {
 
     /** Farben wie im Vorbild-Screenshot: Blautöne, transparent, sehr stark = rot. */
     private val RAIN = intArrayOf(
-        0x5A7FC4FF, 0x8C5AA8FF.toInt(), 0xB43D8BFF.toInt(), 0xCC2B63F0.toInt(), 0xDC2338C8.toInt(), 0xE6E0405A.toInt(),
+        0x9E8CCBFF.toInt(), 0xB46FB4FF.toInt(), 0xC84A90FF.toInt(), 0xD82F6BF5.toInt(), 0xE62338C8.toInt(), 0xEBE0405A.toInt(),
     )
     private val SNOW = intArrayOf(
         0x64E6E0FF, 0x96D2C8FF.toInt(), 0xB4B8A6FF.toInt(), 0xCC9F86FF.toInt(), 0xDC8063F0.toInt(), 0xE6E0405A.toInt(),
     )
 
     private fun color(mmh: Float, snow: Boolean): Int {
-        val p = if (snow) SNOW else RAIN
+        // Blau wie in der Legende, auch bei Schnee (Schnee steht in der Vorhersage als Text)
+        val p = RAIN
         return when {
             mmh < 0.2f -> 0
             mmh < 0.5f -> p[0]

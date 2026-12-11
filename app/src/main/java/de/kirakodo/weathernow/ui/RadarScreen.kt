@@ -64,24 +64,20 @@ import org.osmdroid.views.overlay.Overlay
 import java.time.Instant
 import kotlin.math.abs
 
-private val CARTO_DARK = XYTileSource(
-    "CartoDark", 1, 19, 256, ".png",
-    arrayOf("https://a.basemaps.cartocdn.com/dark_all/", "https://b.basemaps.cartocdn.com/dark_all/", "https://c.basemaps.cartocdn.com/dark_all/"),
-    "© OpenStreetMap, © CARTO",
-)
-private val CARTO_LIGHT = XYTileSource(
-    "CartoVoyager", 1, 19, 256, ".png",
-    arrayOf("https://a.basemaps.cartocdn.com/rastertiles/voyager/", "https://b.basemaps.cartocdn.com/rastertiles/voyager/"),
-    "© OpenStreetMap, © CARTO",
-)
-
-/** Satellitenbild (Esri World Imagery), Reihenfolge z/y/x. */
-private object EsriSatellite : OnlineTileSourceBase(
-    "EsriSat", 1, 18, 256, "", arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"),
+/** Esri-Kacheln (ohne API-Schlüssel), Reihenfolge z/y/x. */
+private class EsriSource(name: String, service: String, maxZoom: Int) : OnlineTileSourceBase(
+    name, 1, maxZoom, 256, "", arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/$service/MapServer/tile/"),
 ) {
     override fun getTileURLString(index: Long): String =
         baseUrl + "${MapTileIndex.getZoom(index)}/${MapTileIndex.getY(index)}/${MapTileIndex.getX(index)}"
 }
+
+private val ESRI_DARK = EsriSource("EsriDarkGray", "Canvas/World_Dark_Gray_Base", 16)
+private val ESRI_DARK_LABELS = EsriSource("EsriDarkGrayRef", "Canvas/World_Dark_Gray_Reference", 16)
+private val ESRI_LIGHT = EsriSource("EsriLightGray", "Canvas/World_Light_Gray_Base", 16)
+private val ESRI_LIGHT_LABELS = EsriSource("EsriLightGrayRef", "Canvas/World_Light_Gray_Reference", 16)
+private val ESRI_SAT = EsriSource("EsriSat", "World_Imagery", 18)
+private val ESRI_SAT_LABELS = EsriSource("EsriPlaces", "Reference/World_Boundaries_and_Places", 18)
 
 private val STYLE_NAMES = listOf("Dunkel", "Satellit", "Hell")
 
@@ -145,6 +141,13 @@ fun RadarScreen(state: UiState) {
     var playing by remember { mutableStateOf(false) }
 
     val radar = remember { RadarBitmapOverlay() }
+    val labelProvider = remember { org.osmdroid.tileprovider.MapTileProviderBasic(ctx, ESRI_DARK_LABELS) }
+    val labels = remember {
+        org.osmdroid.views.overlay.TilesOverlay(labelProvider, ctx).apply {
+            loadingBackgroundColor = android.graphics.Color.TRANSPARENT
+            loadingLineColor = android.graphics.Color.TRANSPARENT
+        }
+    }
     val map = remember {
         MapView(ctx).apply {
             setMultiTouchControls(true)
@@ -153,15 +156,16 @@ fun RadarScreen(state: UiState) {
             maxZoomLevel = 13.0
             controller.setZoom(8.0)
             overlays.add(radar)
+            overlays.add(labels)
         }
     }
 
     LaunchedEffect(style) {
         prefs.mapStyle = style
         when (style) {
-            1 -> { map.setTileSource(EsriSatellite); map.overlayManager.tilesOverlay.setColorFilter(null) }
-            2 -> { map.setTileSource(CARTO_LIGHT); map.overlayManager.tilesOverlay.setColorFilter(null) }
-            else -> { map.setTileSource(CARTO_DARK); map.overlayManager.tilesOverlay.setColorFilter(NIGHT_TINT) }
+            1 -> { map.setTileSource(ESRI_SAT); map.overlayManager.tilesOverlay.setColorFilter(null); labels.setColorFilter(null); labelProvider.tileSource = ESRI_SAT_LABELS }
+            2 -> { map.setTileSource(ESRI_LIGHT); map.overlayManager.tilesOverlay.setColorFilter(null); labels.setColorFilter(null); labelProvider.tileSource = ESRI_LIGHT_LABELS }
+            else -> { map.setTileSource(ESRI_DARK); map.overlayManager.tilesOverlay.setColorFilter(NIGHT_TINT); labels.setColorFilter(NIGHT_TINT); labelProvider.tileSource = ESRI_DARK_LABELS }
         }
         map.invalidate()
     }
@@ -264,7 +268,7 @@ fun RadarScreen(state: UiState) {
                 Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(14.dp))
                 Text(state.selected?.name ?: "", color = wn.muted, fontSize = 11.sp)
             }
-            Text("Radar: Deutscher Wetterdienst · Karte: © OpenStreetMap, CARTO, Esri", color = wn.muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+            Text("Radar: Deutscher Wetterdienst · Karte: © Esri, HERE, Garmin, OpenStreetMap", color = wn.muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }
