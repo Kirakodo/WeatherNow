@@ -88,6 +88,8 @@ Authorization: Bearer wn_...
 - `&format=kira` liefert eine kurze Funkzeile für ThinkKira-Geräte: `W1|zeit|ort|temp|gefühlt|beschreibung|wind|böen|feuchte|min|max|regenrisiko|regen_mm|aufgang|untergang|regentext|balken` (Balken: 24 Zeichen, je 5 Min Regenstufe 0–9).
 - `&format=jarvis` liefert nur die Felder des Jarvis-Widgets (`temp, feel, desc, icon, wind, hum, max, min, rain, place, nowcast`).
 
+**Radar:** `GET /api/v1/radar?lat=…&lon=…` (gleiches Token, auch `&ort=`) liefert DWD-Radarbilder um den Ort: die letzten 35 Minuten und die DWD-Vorhersage bis +2 Std., je 5 Minuten. Felder: `breite`, `hoehe` (Raster, 1 km je Feld, Zeilen von Nord nach Süd), `mitte_x`/`mitte_y` (Feld des Ortes), `bilder` (je `zeit` als Unix-Sekunden, `vorhersage`, `daten` = Base64, ein Byte je Feld = mm/h × 10). Jarvis zeigt damit das Radar in der Wetter-Kachel.
+
 **Antwort (JSON):** `ort`, `aktuell` (temp, gefuehlt, feuchte, wind_kmh, boeen_kmh, druck_hpa, beschreibung, icon, station, station_entfernung_km), `heute` (min, max, regenrisiko_prozent, regen_mm, sonnenaufgang, sonnenuntergang), `regen` (jetzt, art, beginnt_in_min/um, endet_in_min/um, staerkste_mm_h, sicherheit_prozent, text, minuten_mm_h[121]), `jarvis`.
 
 Der Server nutzt ein eigenes Zertifikat: Im Gerät entweder den Fingerabdruck aus der Konsole prüfen (empfohlen) oder die Zertifikatsprüfung für diese Adresse abschalten (Python: `verify=False`, ESP32: `setInsecure()`).

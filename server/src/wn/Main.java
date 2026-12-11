@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 
 /** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
 public final class Main {
-    static final String VERSION = "1.3.2";
+    static final String VERSION = "1.4.0";
 
     private final Log log;
     private final String appKey;
@@ -172,8 +172,9 @@ public final class Main {
             return;
         }
         fails.remove(ip);
-        if (!path.equals("/api/v1/weather") && !path.equals("/api/v1/wetter")) {
-            send(ex, 404, Map.of("error", "not_found", "message", "Nur /api/v1/weather"));
+        boolean radar = path.equals("/api/v1/radar");
+        if (!radar && !path.equals("/api/v1/weather") && !path.equals("/api/v1/wetter")) {
+            send(ex, 404, Map.of("error", "not_found", "message", "Nur /api/v1/weather und /api/v1/radar"));
             return;
         }
         double lat = parse(q.get("lat")), lon = parse(q.get("lon"));
@@ -186,6 +187,12 @@ public final class Main {
         }
         if (Double.isNaN(lat) || Double.isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
             send(ex, 400, Map.of("error", "location", "message", "Bitte lat und lon angeben (oder ort=Name).")); return;
+        }
+        if (radar) {
+            if (lat < 44 || lat > 57 || lon < 1 || lon > 19) { send(ex, 404, Map.of("error", "radar", "message", "Ort ausserhalb des DWD-Radars")); return; }
+            log.debug(String.format(java.util.Locale.ROOT, "[API] %s fragt Radar fuer %.3f,%.3f", who, lat, lon));
+            send(ex, 200, nowcast.radarFrames(lat, lon));
+            return;
         }
         log.debug(String.format(java.util.Locale.ROOT, "[API] %s fragt Wetter fuer %.3f,%.3f", who, lat, lon));
         Map<String, Object> w = weatherApi.weather(lat, lon, name);

@@ -64,6 +64,38 @@ public final class Nowcast {
         return compute(r, now, cell);
     }
 
+    /**
+     * Radarbilder um einen Ort für eigene Geräte (Jarvis): DWD-Radar der letzten 35 Min und DWD-Vorhersage bis +2 Std.
+     * Je Bild ein Raster (1 km je Feld, Zeilen von Nord nach Süd) als Bytes: Wert = mm/h * 10 (max. 255).
+     */
+    public Map<String, Object> radarFrames(double lat, double lon) throws Exception {
+        String key = String.format(java.util.Locale.ROOT, "%.2f_%.2f", lat, lon);
+        Radar r = cache.get(key);
+        if (r == null || System.currentTimeMillis() - r.loaded > 4 * 60_000) {
+            r = load(lat, lon);
+            cache.put(key, r);
+            radarLoads++;
+        }
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        int h = r.frames.isEmpty() ? 0 : r.frames.get(0).g.length, w = h == 0 ? 0 : r.frames.get(0).g[0].length;
+        out.put("breite", w); out.put("hoehe", h); out.put("km_je_feld", 1);
+        out.put("mitte_x", r.cx); out.put("mitte_y", r.cy);
+        out.put("einheit", "Byte = mm/h * 10, Zeilen von Nord nach Sued, Spalten von West nach Ost");
+        long now = Instant.now().getEpochSecond();
+        List<Object> fr = new ArrayList<>();
+        for (Frame f : r.frames) {
+            byte[] b = new byte[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) b[y * w + x] = (byte) Math.min(255, Math.round(f.g[y][x] * 10));
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("zeit", f.t.getEpochSecond());
+            m.put("vorhersage", f.t.getEpochSecond() > now);
+            m.put("daten", java.util.Base64.getEncoder().encodeToString(b));
+            fr.add(m);
+        }
+        out.put("bilder", fr);
+        return out;
+    }
+
     public void cleanup() {
         long cutoff = System.currentTimeMillis() - 30 * 60_000;
         cache.entrySet().removeIf(e -> e.getValue().loaded < cutoff);
