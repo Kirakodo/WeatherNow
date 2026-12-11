@@ -65,7 +65,11 @@ object AmpClient {
                 }
                 401 -> { prefs.ampStatus = "Abgemeldet – bitte neu verbinden"; null }
                 403 -> { prefs.ampStatus = "Gesperrt vom Server"; null }
-                else -> { prefs.ampStatus = "Serverfehler $code"; null }
+                else -> {
+                    val m = runCatching { JSONObject(text).optString("message") }.getOrNull().orEmpty().take(120)
+                    prefs.ampStatus = "Serverfehler $code" + if (m.isNotBlank()) ": $m" else ""
+                    null
+                }
             }
         } catch (e: Exception) {
             prefs.ampStatus = "Nicht erreichbar (rechne auf dem Handy)"
