@@ -30,9 +30,12 @@ Was der Server rechnet:
 
 ### 4. Installieren und starten
 1. Oben **Update** klicken (lädt Server und ggf. Java 17, dauert 1–2 Minuten).
-2. **Start** klicken. In der Konsole steht:
-   - `Fingerabdruck des Zertifikats (SHA-256): AB:CD:…`
+2. **Start** klicken. In der Konsole steht (wie bei Jarvis):
    - `WeatherNow-Server bereit: https://…:8780`
+   - **Erreichbar unter:** alle Adressen mit Port (eigene Adresse, öffentliche IPv4/IPv6 mit DNS-Name, Heimnetz)
+   - **Zertifikat-Fingerabdruck SHA-256**
+   - **So verbindest du die App:** Schritt für Schritt, mit der passenden Adresse
+   - Konsolenbefehl `adressen` zeigt das jederzeit erneut.
 
 ### 5. In der App verbinden
 1. WeatherNow → Einstellungen → **AMP-Server (optional)**.
@@ -46,7 +49,7 @@ Das Zertifikat ist selbst erstellt. Die App merkt es sich beim Verbinden und ver
 - **Neue Version**: in AMP nur **Update**, dann **Start**. Kein erneutes Fetch, Instanz nie neu anlegen. Zertifikat, Anmeldungen und Gelerntes bleiben.
 - **Spieler**-Liste in AMP: zeigt verbundene Handys (Name = Handymodell). Rechts auf einen Eintrag → **Kick** (muss sich neu verbinden) oder **Ban** (gesperrt bis `entbannen NAME`).
 - **Konsole**: jede Anfrage erscheint als `Anfrage von NAME: Vorhersage lat,lon`. Alle 10 Min. eine Statuszeile.
-  Befehle: `status`, `geraete`, `kick NAME`, `ban NAME`, `entbannen NAME`, `hilfe`, `stop`.
+  Befehle: `status`, `adressen`, `geraete`, `kick NAME`, `ban NAME`, `entbannen NAME`, `hilfe`, `stop`.
 - Falscher Schlüssel: nach 10 Fehlversuchen wird die Adresse 15 Min. gesperrt (einstellbar).
 - Neues Zertifikat erzwingen: Ordner `weathernow/data/tls` löschen, **Update**, **Start**, in der App **Trennen** und neu **Verbinden**.
 

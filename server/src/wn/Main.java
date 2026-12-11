@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 
 /** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
 public final class Main {
-    static final String VERSION = "1.0.0";
+    static final String VERSION = "1.1.0";
 
     private final Log log;
     private final String appKey;
@@ -88,10 +88,9 @@ public final class Main {
         timer.scheduleAtFixedRate(() -> { learning.save(); log.info(statusLine()); }, 10, 10, TimeUnit.MINUTES);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> { learning.save(); saveState(); log.info("WeatherNow-Server beendet"); }));
 
-        log.info("Fingerabdruck des Zertifikats (SHA-256): " + fingerprint);
-        log.info("In der App unter Einstellungen > AMP-Server Adresse und Schluessel eintragen.");
-        for (String a : addresses()) log.info("Adresse: " + a);
-        log.raw("WeatherNow-Server bereit: " + addresses().get(0));
+        urls = addresses();
+        log.raw("WeatherNow-Server bereit: " + urls.get(0)[0]);
+        printConnectInfo();
         console();
     }
 
@@ -239,6 +238,7 @@ public final class Main {
             switch (cmd) {
                 case "": break;
                 case "status": log.info("Version " + VERSION + " | " + statusLine()); log.info("Fingerabdruck: " + fingerprint); break;
+                case "adressen": case "verbinden": case "info": printConnectInfo(); break;
                 case "geraete": case "spieler":
                     if (online.isEmpty()) log.info("Keine Geraete verbunden");
                     online.forEach((d, o) -> log.info("  " + d + " (" + o[1] + ")"));
@@ -252,7 +252,7 @@ public final class Main {
                     break;
                 case "entbannen": case "unban": bans.remove(arg); saveState(); log.info(arg + " ist wieder erlaubt"); break;
                 case "stop": case "exit": log.info("Beende …"); System.exit(0); break;
-                case "hilfe": case "help": log.info("Befehle: status, geraete, kick NAME, ban NAME, entbannen NAME, stop"); break;
+                case "hilfe": case "help": log.info("Befehle: status, adressen, geraete, kick NAME, ban NAME, entbannen NAME, stop"); break;
                 default: log.info("Unbekannter Befehl. 'hilfe' zeigt alle Befehle.");
             }
         }
@@ -299,11 +299,55 @@ public final class Main {
         return ctx;
     }
 
-    private List<String> addresses() {
-        List<String> a = new ArrayList<>();
-        for (String h : publicHost.split(",")) if (!h.isBlank()) a.add("https://" + h.trim() + ":" + port);
-        try { a.add("https://" + InetAddress.getLocalHost().getHostAddress() + ":" + port); } catch (Exception ignored) { }
-        if (a.isEmpty()) a.add("https://localhost:" + port);
-        return a;
+    private List<String[]> urls = new ArrayList<>();
+
+    /** Wie bei Jarvis: alle Adressen mit Port, Fingerabdruck und was man in der App eintraegt. */
+    private void printConnectInfo() {
+        log.raw("Erreichbar unter:");
+        for (String[] u : urls) log.raw("  " + u[0] + "   (" + u[1] + ")");
+        log.raw("Port (AMP): " + port + " TCP  - fuer unterwegs im Router/Firewall freigeben");
+        log.raw("Zertifikat-Fingerabdruck SHA-256: " + fingerprint);
+        log.raw("So verbindest du die App:");
+        log.raw("  1. WeatherNow oeffnen > Einstellungen > AMP-Server (optional)");
+        log.raw("  2. Adresse eintragen: " + urls.get(0)[0] + (urls.size() > 1 ? "  (im WLAN zu Hause geht auch die Heimnetz-Adresse)" : ""));
+        log.raw("  3. App-Schluessel eintragen: der aus AMP > Configuration > WeatherNow > App-Schluessel");
+        log.raw("  4. 'Verbinden' tippen. Die App zeigt danach 'Zertifikat: " + fingerprint.substring(0, Math.min(23, fingerprint.length())) + "...' - muss hiermit uebereinstimmen.");
+        log.raw("Konsole: 'adressen' zeigt diese Infos erneut, 'hilfe' alle Befehle.");
+    }
+
+    private static String fetchText(String url) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) java.net.URI.create(url).toURL().openConnection();
+            c.setConnectTimeout(4000); c.setReadTimeout(4000);
+            c.setRequestProperty("User-Agent", "WeatherNow-Server");
+            try (var in = c.getInputStream()) { return new String(in.readAllBytes(), StandardCharsets.UTF_8).trim(); }
+        } catch (Exception e) { return ""; }
+    }
+
+    /** [url, art]: eigene Adressen, oeffentliche IP (+ DNS-Name), Heimnetz-IPs. */
+    private List<String[]> addresses() {
+        Map<String, String> a = new LinkedHashMap<>();
+        for (String h : publicHost.split(",")) if (!h.isBlank() && !h.startsWith("{{")) a.putIfAbsent("https://" + h.trim() + ":" + port, "eigene Adresse");
+        for (String api : new String[]{"https://api.ipify.org", "https://api6.ipify.org"}) {
+            String ip = fetchText(api);
+            if (ip.isEmpty() || ip.length() > 45 || !ip.matches("[0-9a-fA-F:.]+")) continue;
+            try {
+                String name = InetAddress.getByName(ip).getCanonicalHostName();
+                if (name != null && !name.equals(ip)) a.putIfAbsent("https://" + name + ":" + port, "oeffentlich, Name");
+            } catch (Exception ignored) { }
+            a.putIfAbsent("https://" + (ip.contains(":") ? "[" + ip + "]" : ip) + ":" + port, ip.contains(":") ? "oeffentlich, IPv6" : "oeffentlich, IPv4");
+        }
+        try {
+            for (var ni : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
+                for (var ad : java.util.Collections.list(ni.getInetAddresses()))
+                    if (ad instanceof java.net.Inet4Address && ad.isSiteLocalAddress())
+                        a.putIfAbsent("https://" + ad.getHostAddress() + ":" + port, "Heimnetz");
+            }
+        } catch (Exception ignored) { }
+        List<String[]> out = new ArrayList<>();
+        a.forEach((k, v) -> out.add(new String[]{k, v}));
+        if (out.isEmpty()) out.add(new String[]{"https://SERVER:" + port, "Adresse nicht ermittelbar"});
+        return out;
     }
 }
