@@ -49,7 +49,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(theme = prefs.themeMode, forecasts = cached, forecast = cached[prefs.selectedPlaceId]) }
         checkUpdate(false)
         // Bleibt die App lange offen, trotzdem regelmäßig nach Updates sehen
-        viewModelScope.launch { while (true) { kotlinx.coroutines.delay(10 * 60_000L); checkUpdate(false) } }
+        viewModelScope.launch { while (true) { kotlinx.coroutines.delay(2 * 60_000L); if (inForeground) checkUpdate(false) } }
         viewModelScope.launch {
             while (true) {
                 refresh()
@@ -87,10 +87,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Nur bei sichtbarer App regelmäßig prüfen (setzt MainActivity). */
+    @Volatile var inForeground = false
+
     fun checkUpdate(force: Boolean) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             de.kirakodo.weathernow.data.RemoteConfig.refresh(getApplication(), force)
-            val u = de.kirakodo.weathernow.data.UpdateChecker.check(getApplication(), prefs, force, 10 * 60_000L)
+            val u = de.kirakodo.weathernow.data.UpdateChecker.check(getApplication(), prefs, force, if (force) 0L else 60_000L)
             _state.update { it.copy(updateVersion = u?.version) }
         }
     }

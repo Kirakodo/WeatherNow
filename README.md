@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.18** – Testversion.
+> **Stand: v0.3.19** – Testversion.
 
 ## Einblick
 
@@ -90,6 +90,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.19 (2026-12-11): Update-Hinweis kommt fast sofort: bei jedem Öffnen und alle 2 Minuten, solange die App offen ist (ohne GitHub-API-Limit).
 - v0.3.18 (2026-12-11): Orte-Seite überarbeitet: jeder Ort bekommt einen eigenen Namen (z. B. Arbeit, Oma), die gespeicherte Adresse steht in der Liste, Push pro Ort per Glocke. Neuer Ort öffnet „Ort speichern“ (Name, Push, Zuhause); Stift am Ort zum Umbenennen, Zuhause festlegen oder Löschen. Es gibt nur ein Zuhause, ein altes Zuhause bleibt als normaler Ort gespeichert.
 - v0.3.17 (2026-12-11): Mehr Regen-Quellen: DWD-Warnungen (Gewitter, Starkregen, Schnee) auf der Startseite, Regenrisiko der nächsten 2 Std. aus 20 ICON-D2-Läufen, zweite Radar-Hochrechnung von MET Norway (Skandinavien) und 3 weitere Modelle (MeteoSwiss, UK Met Office, MET Nordic). Alle Quellen werden gleichzeitig abgefragt.
 - v0.3.16 (2026-12-11): App-Update: bricht Android die direkte Installation ab, öffnet sich sofort der normale Android-Installer mit der schon geladenen Datei (kein zweites Tippen, kein Download im Browser).

@@ -4,7 +4,7 @@ import android.content.Context
 import de.kirakodo.weathernow.BuildConfigInfo
 import org.json.JSONObject
 
-/** Sieht bei GitHub nach, ob es eine neuere App-Version gibt (im Hintergrund alle 3 Std., bei offener App alle 10 Min.). */
+/** Sieht bei GitHub nach, ob es eine neuere App-Version gibt (im Hintergrund alle 3 Std., bei offener App alle 2 Min. und bei jedem Öffnen). */
 object UpdateChecker {
     const val APK_URL = "https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk"
     const val RELEASES_URL = "https://github.com/Kirakodo/WeatherNow/releases/latest"
@@ -16,15 +16,30 @@ object UpdateChecker {
         val now = System.currentTimeMillis()
         if (force || now - prefs.updateCheckedAt > maxAgeMs || now < prefs.updateCheckedAt) {
             runCatching {
-                val j = JSONObject(RadarRepository.get("https://api.github.com/repos/Kirakodo/WeatherNow/releases/latest"))
-                prefs.latestVersion = j.optString("tag_name").removePrefix("v")
-                prefs.latestNotes = j.optString("body").take(300)
+                // Schneller Weg ohne API-Limit: Weiterleitung von „releases/latest“ verrät die neueste Version
+                val tag = latestTag() ?: JSONObject(RadarRepository.get("https://api.github.com/repos/Kirakodo/WeatherNow/releases/latest")).optString("tag_name")
+                val v = tag.removePrefix("v")
+                if (v.isNotBlank() && v != prefs.latestVersion) {
+                    prefs.latestVersion = v
+                    prefs.latestNotes = runCatching {
+                        JSONObject(RadarRepository.get("https://api.github.com/repos/Kirakodo/WeatherNow/releases/latest")).optString("body").take(300)
+                    }.getOrDefault("")
+                }
                 prefs.updateCheckedAt = now
             }
         }
         val latest = prefs.latestVersion
         return if (latest.isNotBlank() && newer(latest, BuildConfigInfo.versionName(c))) Info(latest, prefs.latestNotes) else null
     }
+
+    private fun latestTag(): String? = runCatching {
+        val c = java.net.URL(RELEASES_URL).openConnection() as java.net.HttpURLConnection
+        c.instanceFollowRedirects = false
+        c.requestMethod = "HEAD"
+        c.connectTimeout = 10000; c.readTimeout = 10000
+        c.setRequestProperty("User-Agent", "WeatherNow-App")
+        try { c.responseCode; c.getHeaderField("Location")?.substringAfterLast("/tag/", "")?.takeIf { it.isNotBlank() } } finally { c.disconnect() }
+    }.getOrNull()
 
     fun newer(a: String, b: String): Boolean {
         fun parts(v: String) = v.removePrefix("v").split('.', '-').map { it.toIntOrNull() ?: 0 }
