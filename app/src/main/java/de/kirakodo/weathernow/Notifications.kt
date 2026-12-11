@@ -51,6 +51,7 @@ object Notifications {
     fun push(
         c: Context, id: Int, kind: Kind, title: String, shortText: String, longText: String,
         ringText: String, ringProgress: Float, ringColor: Int, eventAtMillis: Long? = null, expireAtMillis: Long? = null,
+        placeId: String? = null,
     ) {
         if (!allowed(c)) return
         val b = NotificationCompat.Builder(c, kind.channel)
@@ -60,7 +61,7 @@ object Notifications {
             .setContentTitle(title)
             .setContentText(shortText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(longText))
-            .setContentIntent(openApp(c))
+            .setContentIntent(openApp(c, placeId))
             .setAutoCancel(true)
             .setGroup(GROUP)
             .setCategory(if (kind == Kind.DAILY) NotificationCompat.CATEGORY_STATUS else NotificationCompat.CATEGORY_REMINDER)
@@ -69,7 +70,7 @@ object Notifications {
             .extend(
                 NotificationCompat.WearableExtender()
                     .setHintContentIntentLaunchesActivity(true)
-                    .addAction(NotificationCompat.Action.Builder(R.drawable.ic_stat_rain, "Öffnen", openApp(c)).build()),
+                    .addAction(NotificationCompat.Action.Builder(R.drawable.ic_stat_rain, "Öffnen", openApp(c, placeId)).build()),
             )
         if (eventAtMillis != null && eventAtMillis > System.currentTimeMillis()) {
             b.setWhen(eventAtMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
@@ -136,12 +137,14 @@ object Notifications {
         return bmp
     }
 
-    private fun allowed(c: Context) =
+    fun allowed(c: Context) =
         ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED ||
             android.os.Build.VERSION.SDK_INT < 33
 
-    private fun openApp(c: Context): PendingIntent = PendingIntent.getActivity(
-        c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+    /** Öffnet die App; mit placeId gleich auf dem Ort, um den es in der Meldung geht. */
+    private fun openApp(c: Context, placeId: String? = null): PendingIntent = PendingIntent.getActivity(
+        c, placeId?.hashCode() ?: 0,
+        Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { if (placeId != null) putExtra(MainActivity.EXTRA_PLACE, placeId) },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
