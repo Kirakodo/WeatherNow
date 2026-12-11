@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 
 /** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
 public final class Main {
-    static final String VERSION = "1.2.0";
+    static final String VERSION = "1.3.0";
 
     private final Log log;
     private final String appKey;
@@ -42,6 +42,8 @@ public final class Main {
     private final Nowcast nowcast;
     private final Learning learning;
     private final Updater updater;
+    private final ApiTokens apiTokens;
+    private final WeatherApi weatherApi;
 
     /** tokenHash -> {device, name, created, lastSeen} */
     private final Map<String, Map<String, Object>> tokens = new ConcurrentHashMap<>();
@@ -64,6 +66,8 @@ public final class Main {
         data = Path.of(env("WN_DATA", "data"));
         learning = new Learning(data.resolve("learning.json"));
         nowcast = new Nowcast(learning, log);
+        apiTokens = new ApiTokens(data.resolve("api-tokens.json"), log);
+        weatherApi = new WeatherApi(nowcast);
         Path root = data.toAbsolutePath().getParent();
         updater = new Updater(log, root == null ? Path.of(".") : root, env("WN_REPO_BRANCH", "main"), !"false".equalsIgnoreCase(env("WN_AUTO_UPDATE", "true")));
     }
@@ -88,13 +92,14 @@ public final class Main {
 
         ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
         timer.scheduleAtFixedRate(this::sweep, 1, 1, TimeUnit.MINUTES);
-        timer.scheduleAtFixedRate(() -> { learning.save(); log.info(statusLine()); }, 10, 10, TimeUnit.MINUTES);
+        timer.scheduleAtFixedRate(() -> { learning.save(); apiTokens.save(); log.info(statusLine()); }, 10, 10, TimeUnit.MINUTES);
         timer.scheduleWithFixedDelay(() -> { if (updater.check(false)) restartForUpdate(); }, 2, 30, TimeUnit.MINUTES);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> { learning.save(); saveState(); log.info("WeatherNow-Server beendet"); }));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> { learning.save(); saveState(); apiTokens.save(); log.info("WeatherNow-Server beendet"); }));
 
         urls = addresses();
         log.raw("WeatherNow-Server bereit: " + urls.get(0)[0]);
         printConnectInfo();
+        printApiTokens();
         console();
     }
 
@@ -106,6 +111,7 @@ public final class Main {
             String method = ex.getRequestMethod();
             if (path.equals("/api/status")) { send(ex, 200, Map.of("ok", true, "name", "WeatherNow-Server", "version", VERSION)); return; }
             if (path.equals("/api/login") && method.equals("POST")) { login(ex, ip); return; }
+            if (path.startsWith("/api/v1/")) { publicApi(ex, ip, path); return; }
             Map<String, Object> tok = auth(ex);
             if (tok == null) { send(ex, 401, Map.of("error", "unauthorized", "message", "Bitte neu verbinden.")); return; }
             String device = (String) tok.get("device");
@@ -138,6 +144,62 @@ public final class Main {
             log.info("Fehler bei Anfrage von " + ip + ": " + e.getMessage());
             try { send(ex, 500, Map.of("error", "server", "message", String.valueOf(e.getMessage()))); } catch (Exception ignored) { }
         }
+    }
+
+    /** Wetter-API für eigene Geräte (Jarvis, ThinkKira …), Zugang per API-Token aus der Konsole. */
+    private void publicApi(HttpExchange ex, String ip, String path) throws Exception {
+        Long until = lockedUntil.get(ip);
+        if (until != null && until > System.currentTimeMillis()) { send(ex, 429, Map.of("error", "locked", "message", "Zu viele Fehlversuche.")); return; }
+        Map<String, String> q = query(ex.getRequestURI().getRawQuery());
+        String tok = bearer(ex);
+        if (tok == null) tok = ex.getRequestHeaders().getFirst("X-Api-Key");
+        if (tok == null) tok = q.getOrDefault("token", q.get("key"));
+        String who = apiTokens.check(tok == null ? null : tok.trim());
+        if (who == null) {
+            int n = fails.computeIfAbsent(ip, k -> new int[1])[0] += 1;
+            if (n >= maxFails) { lockedUntil.put(ip, System.currentTimeMillis() + lockMinutes * 60_000L); fails.remove(ip); log.info("Adresse " + ip + " fuer " + lockMinutes + " Minuten gesperrt (falsche API-Tokens)"); }
+            send(ex, 401, Map.of("error", "unauthorized", "message", "API-Token fehlt oder ist falsch. In der AMP-Konsole: apitoken neu NAME"));
+            return;
+        }
+        fails.remove(ip);
+        if (!path.equals("/api/v1/weather") && !path.equals("/api/v1/wetter")) {
+            send(ex, 404, Map.of("error", "not_found", "message", "Nur /api/v1/weather"));
+            return;
+        }
+        double lat = parse(q.get("lat")), lon = parse(q.get("lon"));
+        String name = q.getOrDefault("name", "");
+        String ort = q.getOrDefault("ort", q.getOrDefault("q", ""));
+        if ((Double.isNaN(lat) || Double.isNaN(lon)) && !ort.isBlank()) {
+            StringBuilder nb = new StringBuilder();
+            try { double[] g = weatherApi.geocode(ort, nb); lat = g[0]; lon = g[1]; if (name.isBlank()) name = nb.toString(); }
+            catch (IllegalArgumentException e) { send(ex, 404, Map.of("error", "place", "message", e.getMessage())); return; }
+        }
+        if (Double.isNaN(lat) || Double.isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+            send(ex, 400, Map.of("error", "location", "message", "Bitte lat und lon angeben (oder ort=Name).")); return;
+        }
+        log.debug(String.format(java.util.Locale.ROOT, "[API] %s fragt Wetter fuer %.3f,%.3f", who, lat, lon));
+        Map<String, Object> w = weatherApi.weather(lat, lon, name);
+        if ("text".equalsIgnoreCase(q.get("format"))) {
+            byte[] b = WeatherApi.text(w).getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
+            ex.sendResponseHeaders(200, b.length);
+            try (OutputStream o = ex.getResponseBody()) { o.write(b); }
+            return;
+        }
+        send(ex, 200, "jarvis".equalsIgnoreCase(q.get("format")) ? w.get("jarvis") : w);
+    }
+
+    private static double parse(String s) {
+        try { return s == null ? Double.NaN : Double.parseDouble(s.trim().replace(',', '.')); } catch (Exception e) { return Double.NaN; }
+    }
+
+    private void printApiTokens() {
+        if (apiTokens.isEmpty()) { log.raw("API-Tokens: keine. Neu anlegen mit: apitoken neu NAME   (z. B. apitoken neu jarvis)"); return; }
+        log.raw("API-Tokens (fuer Jarvis, ThinkKira usw.):");
+        for (String[] t : apiTokens.list()) log.raw("  " + t[0] + ": " + t[1] + "   (" + t[2] + " Abrufe)");
+        String base = urls.isEmpty() ? "https://SERVER:" + port : urls.get(0)[0];
+        log.raw("  Abruf: " + base + "/api/v1/weather?lat=52.52&lon=13.40  mit Header 'Authorization: Bearer TOKEN' (oder &token=TOKEN)");
+        log.raw("  Varianten: &ort=Berlin statt lat/lon, &format=text (eine Zeile), &format=jarvis (Jarvis-Widget-Felder)");
     }
 
     private void login(HttpExchange ex, String ip) throws Exception {
@@ -264,8 +326,21 @@ public final class Main {
                     saveState(); leave(arg, "(gebannt)"); log.info(arg + " ist gesperrt");
                     break;
                 case "entbannen": case "unban": bans.remove(arg); saveState(); log.info(arg + " ist wieder erlaubt"); break;
+                case "apitoken": case "apitokens": case "tokens": {
+                    String[] a = arg.split("\\s+", 2);
+                    String sub = a[0].toLowerCase(), nm = a.length > 1 ? a[1].trim().replaceAll("[^A-Za-z0-9_-]", "") : "";
+                    if (sub.equals("neu") || sub.equals("new")) {
+                        if (nm.isEmpty()) { log.info("apitoken neu NAME   (Name nur Buchstaben/Zahlen, z. B. jarvis)"); break; }
+                        String t = apiTokens.create(nm);
+                        log.raw("[API] Neues Token fuer " + nm + ": " + t);
+                        log.raw("[API] Bleibt gespeichert (auch nach Update/Neustart). Loeschen: apitoken loeschen " + nm);
+                    } else if (sub.equals("loeschen") || sub.equals("löschen") || sub.equals("delete")) {
+                        log.info(apiTokens.remove(nm) ? "Token " + nm + " geloescht" : "Kein Token mit Name " + nm);
+                    } else printApiTokens();
+                    break;
+                }
                 case "stop": case "exit": log.info("Beende …"); System.exit(0); break;
-                case "hilfe": case "help": log.info("Befehle: status, adressen, update, geraete, kick NAME, ban NAME, entbannen NAME, stop"); break;
+                case "hilfe": case "help": log.info("Befehle: status, adressen, update, geraete, kick NAME, ban NAME, entbannen NAME, apitokens, apitoken neu NAME, apitoken loeschen NAME, stop"); break;
                 default: log.info("Unbekannter Befehl. 'hilfe' zeigt alle Befehle.");
             }
         }

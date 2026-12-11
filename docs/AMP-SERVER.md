@@ -59,3 +59,34 @@ Das Zertifikat ist selbst erstellt. Die App merkt es sich beim Verbinden und ver
 - AMP-Vorlage: `weathernow.kvp`, `weathernowconfig.json`, `weathernowports.json`, `weathernowupdates.json`, `manifest.json` im Repo-Hauptordner.
 - Schnittstelle (HTTPS): `GET /api/status`, `POST /api/login {key,name}` → Token (nur als SHA-256-Hash gespeichert), `GET /api/forecast?lat&lon` (Bearer-Token) → `minutes[121]` in mm/h + `confidence`, `POST /api/logout`.
 - Datenquelle: DWD-Radar RV über Bright Sky (wie die App).
+
+## Wetter-API für eigene Geräte (Jarvis, ThinkKira …)
+
+Der Server liefert echte Messwerte (nächste DWD-Station), Tageswerte und die minutengenaue Regen-Vorhersage für jeden Ort.
+
+**Token anlegen** (AMP-Konsole):
+
+```
+apitoken neu jarvis
+apitoken neu thinkkira
+apitokens                 (alle anzeigen)
+apitoken loeschen jarvis
+```
+
+Tokens liegen in `data/api-tokens.json`, bleiben bei Update und Neustart erhalten und werden beim Start in der Konsole angezeigt.
+
+**Abruf:**
+
+```
+GET https://SERVER:8780/api/v1/weather?lat=52.52&lon=13.40
+Authorization: Bearer wn_...
+```
+
+- Statt Header geht auch `&token=wn_...` (für kleine Geräte).
+- Statt `lat`/`lon` geht `&ort=Berlin`.
+- `&format=text` liefert eine Zeile, z. B. `Berlin: 6°C, Bedeckt. Regen in 12 Min`.
+- `&format=jarvis` liefert nur die Felder des Jarvis-Widgets (`temp, feel, desc, icon, wind, hum, max, min, rain, place, nowcast`).
+
+**Antwort (JSON):** `ort`, `aktuell` (temp, gefuehlt, feuchte, wind_kmh, boeen_kmh, druck_hpa, beschreibung, icon, station, station_entfernung_km), `heute` (min, max, regenrisiko_prozent, regen_mm, sonnenaufgang, sonnenuntergang), `regen` (jetzt, art, beginnt_in_min/um, endet_in_min/um, staerkste_mm_h, sicherheit_prozent, text, minuten_mm_h[121]), `jarvis`.
+
+Der Server nutzt ein eigenes Zertifikat: Im Gerät entweder den Fingerabdruck aus der Konsole prüfen (empfohlen) oder die Zertifikatsprüfung für diese Adresse abschalten (Python: `verify=False`, ESP32: `setInsecure()`).
