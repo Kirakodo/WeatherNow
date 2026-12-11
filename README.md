@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.17** – Testversion.
+> **Stand: v0.3.18** – Testversion.
 
 ## Einblick
 
@@ -34,7 +34,7 @@
 - **KI auf dem Handy:** Zugbahn-Hochrechnung der Regenzellen, Abgleich mehrerer Wetterdienste, lernt über „Regnet es gerade?“
 
 **Orte**
-- Suche mit Adress-Vorschlägen beim Tippen, Favoriten, „Zuhause“ und „Mein Standort“ (live)
+- Suche mit Adress-Vorschlägen beim Tippen, beliebig viele Orte mit eigenem Namen und Adresse, Push pro Ort, ein „Zuhause“ und „Mein Standort“ (live)
 - Glocke = Push pro Ort
 
 **Benachrichtigungen**
@@ -90,13 +90,14 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.18 (2026-12-11): Orte-Seite überarbeitet: jeder Ort bekommt einen eigenen Namen (z. B. Arbeit, Oma), die gespeicherte Adresse steht in der Liste, Push pro Ort per Glocke. Neuer Ort öffnet „Ort speichern“ (Name, Push, Zuhause); Stift am Ort zum Umbenennen, Zuhause festlegen oder Löschen. Es gibt nur ein Zuhause, ein altes Zuhause bleibt als normaler Ort gespeichert.
 - v0.3.17 (2026-12-11): Mehr Regen-Quellen: DWD-Warnungen (Gewitter, Starkregen, Schnee) auf der Startseite, Regenrisiko der nächsten 2 Std. aus 20 ICON-D2-Läufen, zweite Radar-Hochrechnung von MET Norway (Skandinavien) und 3 weitere Modelle (MeteoSwiss, UK Met Office, MET Nordic). Alle Quellen werden gleichzeitig abgefragt.
 - v0.3.16 (2026-12-11): App-Update: bricht Android die direkte Installation ab, öffnet sich sofort der normale Android-Installer mit der schon geladenen Datei (kein zweites Tippen, kein Download im Browser).
-- v0.3.15 (2026-12-11): Update-Hinweis kommt schneller: bei jedem Öffnen der App (höchstens alle 10 Min.) wird nach einer neuen Version gesehen, statt nur alle 3 Stunden.
 
 <details>
 <summary>Ältere Versionen</summary>
 
+- v0.3.15 (2026-12-11): Update-Hinweis kommt schneller: bei jedem Öffnen der App (höchstens alle 10 Min.) wird nach einer neuen Version gesehen, statt nur alle 3 Stunden.
 - v0.3.14 (2026-12-11): Auswahl-Knöpfe (z. B. „Automatisch“) passen die Schrift an, nichts stößt mehr an den Rand. Orte: Zahnrad und Stift wieder rechts.
 - v0.3.13 (2026-12-11): Tuya-Wetterstation wieder entfernt (Experten-Menü, Vorhersage); gespeicherte Tuya-Zugangsdaten werden vom Handy gelöscht. Heimat-Adresse/„Zuhause“ bleibt.
 
