@@ -55,7 +55,7 @@ import de.kirakodo.weathernow.data.RadarArea
 import de.kirakodo.weathernow.data.RadarMapRepository
 import kotlinx.coroutines.delay
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
-import org.osmdroid.tileprovider.tilesource.XYZTileSource
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
@@ -64,12 +64,12 @@ import org.osmdroid.views.overlay.Overlay
 import java.time.Instant
 import kotlin.math.abs
 
-private val CARTO_DARK = XYZTileSource(
+private val CARTO_DARK = XYTileSource(
     "CartoDark", 1, 19, 256, ".png",
     arrayOf("https://a.basemaps.cartocdn.com/dark_all/", "https://b.basemaps.cartocdn.com/dark_all/", "https://c.basemaps.cartocdn.com/dark_all/"),
     "© OpenStreetMap, © CARTO",
 )
-private val CARTO_LIGHT = XYZTileSource(
+private val CARTO_LIGHT = XYTileSource(
     "CartoVoyager", 1, 19, 256, ".png",
     arrayOf("https://a.basemaps.cartocdn.com/rastertiles/voyager/", "https://b.basemaps.cartocdn.com/rastertiles/voyager/"),
     "© OpenStreetMap, © CARTO",
