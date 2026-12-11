@@ -167,7 +167,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         // Neue App-Version? Einmal pro Version melden.
         runCatching {
             de.kirakodo.weathernow.data.RemoteConfig.refresh(c)
-            val u = de.kirakodo.weathernow.data.UpdateChecker.check(c, prefs)
+            val u = de.kirakodo.weathernow.data.UpdateChecker.check(c, prefs, maxAgeMs = 15 * 60_000L)
             if (u != null && prefs.pushUpdate && !prefs.wasNotified("update_${u.version}")) {
                 prefs.markNotified("update_${u.version}")
                 Notifications.update(c, u.version)

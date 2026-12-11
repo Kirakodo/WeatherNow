@@ -4,7 +4,7 @@ import android.content.Context
 import de.kirakodo.weathernow.BuildConfigInfo
 import org.json.JSONObject
 
-/** Sieht bei GitHub nach, ob es eine neuere App-Version gibt (im Hintergrund alle 3 Std., bei offener App alle 2 Min. und bei jedem Öffnen). */
+/** Sieht bei GitHub nach, ob es eine neuere App-Version gibt (im Hintergrund alle 15 Min., bei offener App alle 2 Min. und bei jedem Öffnen). */
 object UpdateChecker {
     const val APK_URL = "https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk"
     const val RELEASES_URL = "https://github.com/Kirakodo/WeatherNow/releases/latest"

@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.20** – Testversion.
+> **Stand: v0.3.21** – Testversion.
 
 ## Einblick
 
@@ -90,6 +90,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.21 (2026-12-11): Push „Update verfügbar“ kommt auch bei geschlossener App schnell: der Hintergrund sieht alle 15 Minuten nach (vorher alle 3 Stunden).
 - v0.3.20 (2026-12-11): Widgets: gewählte Farbe gilt sofort und ist in jedem Widget sichtbar (Ring, Ortsname, Kacheln), jetzt 10 Farben zur Auswahl. Neues App-Logo (Radar-Tropfen).
 - v0.3.19 (2026-12-11): Update-Hinweis kommt fast sofort: bei jedem Öffnen und alle 2 Minuten, solange die App offen ist (ohne GitHub-API-Limit).
 - v0.3.18 (2026-12-11): Orte-Seite überarbeitet: jeder Ort bekommt einen eigenen Namen (z. B. Arbeit, Oma), die gespeicherte Adresse steht in der Liste, Push pro Ort per Glocke. Neuer Ort öffnet „Ort speichern“ (Name, Push, Zuhause); Stift am Ort zum Umbenennen, Zuhause festlegen oder Löschen. Es gibt nur ein Zuhause, ein altes Zuhause bleibt als normaler Ort gespeichert.
