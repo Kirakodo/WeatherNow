@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.2.1 – Testversion.
+> Status: v0.2.2 – Testversion.
 
 ## Download
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.2.2 (2026-12-11): Einstellungen: Text läuft nicht mehr unter die Schalter.
 - v0.2.1 (2026-12-11): Karte ohne „API KEY REQUIRED“ (Esri-Kacheln mit Ortsnamen), Niederschlag immer blau wie in der Legende. Server 1.1.0 zeigt Adressen und Verbindungsanleitung in der AMP-Konsole.
 - v0.2.0 (2026-12-11): neues Logo „Radar“, optionaler AMP-Server (Einstellungen → AMP-Server; Vorlage für AMP im Repo, Anleitung in docs/AMP-SERVER.md).
 - v0.1.1 (2026-12-11): Radar wieder sichtbar (selbst gezeichnet aus DWD-Daten), Kartenstile Dunkel/Satellit/Hell, weniger Fehlalarme (höhere Schwelle, Abgleich mit Wetterstation, kurze Ausreißer raus), eigener Standort-Punkt, App-Logo als PNG.

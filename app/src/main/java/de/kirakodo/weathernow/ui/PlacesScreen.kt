@@ -147,7 +147,7 @@ private fun PlaceRow(
     ) {
         Box(Modifier.width(10.dp).height(40.dp).clip(RoundedCornerShape(5.dp)).background(color))
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (place?.isGps == true) { Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)) }
                 Text(name, color = wn.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)

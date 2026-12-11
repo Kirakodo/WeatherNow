@@ -108,7 +108,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Notifications, null, tint = wn.accent)
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
                     Text("Push-Warnung", color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text("${vm.prefs.leadMinutes} Min vorher" + if (vm.prefs.notifyEnd) ", bei Ende" else "", color = wn.muted, fontSize = 12.sp)
                 }

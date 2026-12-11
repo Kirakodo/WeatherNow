@@ -100,7 +100,7 @@ private fun Section(t: String) {
 private fun SwitchRow(label: String, sub: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val wn = LocalWn.current
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(label, color = wn.ink, fontSize = 15.sp)
             if (sub != null) Text(sub, color = wn.muted, fontSize = 12.sp)
         }
