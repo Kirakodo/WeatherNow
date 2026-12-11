@@ -19,14 +19,82 @@ import de.kirakodo.weathernow.data.Forecast
 import de.kirakodo.weathernow.data.Place
 
 object Notifications {
-    const val CH_WARN = "warn"
+    const val CH_WARN = "warn"          // Regen/Schnee beginnt
+    const val CH_END = "warn_end"       // endet
+    const val CH_HEAVY = "warn_heavy"   // Starkregen
+    const val CH_PAUSE = "warn_pause"   // Regenpause
+    const val CH_DAILY = "daily"        // Tages-Info
     const val CH_LIVE = "live"
     private const val LIVE_ID = 1
+    private const val GROUP = "wn_warn"
+    private const val ACCENT = 0xFF35C8F5.toInt()
+
+    /** Arten von Meldungen (je eigener Android-Kanal: Ton/Vibration einzeln einstellbar). */
+    enum class Kind(val channel: String) { START(CH_WARN), END(CH_END), HEAVY(CH_HEAVY), PAUSE(CH_PAUSE), DAILY(CH_DAILY) }
 
     fun createChannels(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH_WARN, "Regen- und Schneewarnungen", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_WARN, "Regen/Schnee beginnt", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_END, "Regen/Schnee endet", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_HEAVY, "Starkregen-Warnung", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_PAUSE, "Regenpause", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_DAILY, "Tages-Info am Morgen", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_LIVE, "Live-Status", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+    }
+
+    /**
+     * Meldung, die auch auf der Smartwatch gut aussieht: kurzer Titel, eine kurze Zeile,
+     * Bild mit Minuten-Ring als großes Icon, Countdown bis zum Ereignis, verschwindet von selbst, wenn veraltet.
+     */
+    fun push(
+        c: Context, id: Int, kind: Kind, title: String, shortText: String, longText: String,
+        ringText: String, ringProgress: Float, ringColor: Int, eventAtMillis: Long? = null, expireAtMillis: Long? = null,
+    ) {
+        if (!allowed(c)) return
+        val b = NotificationCompat.Builder(c, kind.channel)
+            .setSmallIcon(R.drawable.ic_stat_rain)
+            .setLargeIcon(ringBitmap(ringText, ringProgress, ringColor))
+            .setColor(ACCENT)
+            .setContentTitle(title)
+            .setContentText(shortText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(longText))
+            .setContentIntent(openApp(c))
+            .setAutoCancel(true)
+            .setGroup(GROUP)
+            .setCategory(if (kind == Kind.DAILY) NotificationCompat.CATEGORY_STATUS else NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (kind == Kind.START || kind == Kind.HEAVY) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .extend(
+                NotificationCompat.WearableExtender()
+                    .setHintContentIntentLaunchesActivity(true)
+                    .addAction(NotificationCompat.Action.Builder(R.drawable.ic_stat_rain, "Öffnen", openApp(c)).build()),
+            )
+        if (eventAtMillis != null && eventAtMillis > System.currentTimeMillis()) {
+            b.setWhen(eventAtMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+        }
+        if (expireAtMillis != null) b.setTimeoutAfter((expireAtMillis - System.currentTimeMillis()).coerceAtLeast(60_000))
+        runCatching { NotificationManagerCompat.from(c).notify(id, b.build()) }
+    }
+
+    /** Farbiges Rund-Bild für große Icons (Handy und Uhr): Ring + Zahl. */
+    fun ringBitmap(text: String, progress: Float, color: Int): Bitmap {
+        val size = 192
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(bmp)
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xFF0E1622.toInt() }
+        cv.drawCircle(size / 2f, size / 2f, size / 2f, bg)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.STROKE; strokeWidth = 16f; strokeCap = Paint.Cap.ROUND }
+        val r = RectF(22f, 22f, size - 22f, size - 22f)
+        p.alpha = 70; cv.drawArc(r, 0f, 360f, false, p)
+        p.alpha = 255; cv.drawArc(r, -90f, 360f * progress.coerceIn(0.03f, 1f), false, p)
+        val t = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = android.graphics.Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+            textSize = when { text.length <= 2 -> 72f; text.length <= 3 -> 56f; else -> 40f }
+        }
+        cv.drawText(text, size / 2f, size / 2f - (t.descent() + t.ascent()) / 2f, t)
+        return bmp
     }
 
     private fun allowed(c: Context) =

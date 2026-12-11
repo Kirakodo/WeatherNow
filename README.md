@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.2.4 – Testversion.
+> Status: v0.2.5 – Testversion.
 
 ## Download
 
@@ -17,7 +17,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten + Liste aller Wechsel (trocken, leicht, mäßig, stark)
 - **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, Karte Dunkel / Satellit / Hell (mit Ortsnamen)
 - **Orte:** Suche mit Adress-Vorschlägen beim Tippen, Favoriten, Glocke = Push pro Ort
-- **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min), „Regen endet in X Min“, Ruhezeit, Niesel ignorieren
+- **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min, Countdown), „Regen endet“, Starkregen-Warnung, Regenpause, Tages-Info am Morgen, Ruhezeit, Niesel ignorieren; sieht auch auf der Smartwatch gut aus
 - **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **Homescreen-Widget**
 - **KI auf dem Handy:** eigene Zugbahn-Hochrechnung der Regenzellen, Umgebungsauswertung, lernt über „Regnet es gerade?“
 - **Optionaler AMP-Server:** stärkere KI-Vorhersage vom eigenen Server, App läuft auch ohne ([Anleitung](docs/AMP-SERVER.md))
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.2.5 (2026-12-11): Neue Push-Meldungen, einzeln in den Einstellungen schaltbar: Beginn (mit Countdown), Ende, Starkregen-Warnung, Regenpause, Tages-Info am Morgen (6–9 Uhr). Für Smartwatch optimiert (kurzer Titel, Ring-Bild mit Minuten, verschwinden von selbst). Test-Benachrichtigung und eigene Android-Kanäle für Ton/Vibration.
 - v0.2.4 (2026-12-11): Ansage vergleicht mehrere Wetterdienste: DWD-Radar + Wettermodelle (DWD ICON-D2, KNMI, DMI, Météo-France über Open-Meteo) + Wetterstation (+ AMP-Server). Nahe Minuten zählt das Radar, weiter weg die Modelle. Schnee/Regen wird aus den Modellen bestimmt (weniger falscher Schnee). Quellen stehen unter der Vorhersage.
 - v0.2.3 (2026-12-11): Ortssuche mit Adress-Vorschlägen beim Tippen (auch Straße + Hausnummer, Orte in der Nähe zuerst), schnellerer Ortswechsel, doppelte Orte werden nicht nochmal angelegt, Symbole auf der Orte-Seite links, Ort-Wähler oben auf „Jetzt“ und „Zeitstrahl“ (Liste zum Aufklappen).
 - v0.2.2 (2026-12-11): Einstellungen: Text läuft nicht mehr unter die Schalter.

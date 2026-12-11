@@ -25,6 +25,26 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("notifyEnd", true)
         set(v) = sp.edit().putBoolean("notifyEnd", v).apply()
 
+    var pushStart: Boolean
+        get() = sp.getBoolean("pushStart", true)
+        set(v) = sp.edit().putBoolean("pushStart", v).apply()
+
+    var pushHeavy: Boolean
+        get() = sp.getBoolean("pushHeavy", true)
+        set(v) = sp.edit().putBoolean("pushHeavy", v).apply()
+
+    var pushPause: Boolean
+        get() = sp.getBoolean("pushPause", false)
+        set(v) = sp.edit().putBoolean("pushPause", v).apply()
+
+    var dailySummary: Boolean
+        get() = sp.getBoolean("daily", false)
+        set(v) = sp.edit().putBoolean("daily", v).apply()
+
+    var dailyHour: Int
+        get() = sp.getInt("dailyHour", 7)
+        set(v) = sp.edit().putInt("dailyHour", v).apply()
+
     var ignoreDrizzle: Boolean
         get() = sp.getBoolean("ignoreDrizzle", false)
         set(v) = sp.edit().putBoolean("ignoreDrizzle", v).apply()

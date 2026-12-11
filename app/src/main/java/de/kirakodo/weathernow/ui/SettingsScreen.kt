@@ -67,9 +67,24 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit) {
                 Text("Vorwarnzeit", color = wn.ink, fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
                 Segmented(listOf(5 to "5", 10 to "10", 15 to "15", 30 to "30 Min"), p.leadMinutes) { p.leadMinutes = it; changed() }
                 Row(Modifier.padding(top = 12.dp)) {}
-                SwitchRow("Bei Ende melden", null, p.notifyEnd) { p.notifyEnd = it; changed() }
+                SwitchRow("Regen/Schnee beginnt", "mit Countdown bis zum Beginn", p.pushStart) { p.pushStart = it; changed() }
+                SwitchRow("Bei Ende melden", "wenn es bald trocken wird", p.notifyEnd) { p.notifyEnd = it; changed() }
+                SwitchRow("Starkregen-Warnung", "ab 5 mm/h in der nächsten Stunde", p.pushHeavy) { p.pushHeavy = it; changed() }
+                SwitchRow("Regenpause", "trockene Lücke von mind. 10 Min", p.pushPause) { p.pushPause = it; changed() }
+                SwitchRow("Tages-Info am Morgen", "einmal täglich für den gewählten Ort", p.dailySummary) { p.dailySummary = it; changed() }
+                if (p.dailySummary) {
+                    Segmented(listOf(6 to "6 Uhr", 7 to "7 Uhr", 8 to "8 Uhr", 9 to "9 Uhr"), p.dailyHour) { p.dailyHour = it; changed() }
+                    Row(Modifier.padding(top = 8.dp)) {}
+                }
                 SwitchRow("Nieselregen ignorieren", "erst ab 0,5 mm/h melden", p.ignoreDrizzle) { p.ignoreDrizzle = it; changed(true) }
                 SwitchRow("Ruhezeit", "22:00 bis 07:00 keine Meldungen", p.quietHours) { p.quietHours = it; changed() }
+                LinkRow("Test-Benachrichtigung senden (Handy + Uhr)") { de.kirakodo.weathernow.work.sendTest(ctx) }
+                LinkRow("Ton & Vibration je Meldungsart") {
+                    ctx.startActivity(
+                        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+                    )
+                }
 
                 Section("Genauigkeit & Anzeige")
                 SwitchRow("KI-Verfeinerung", "rechnet auf dem Handy nach, lernt für deinen Ort", p.aiRefine) { p.aiRefine = it; changed(true) }
