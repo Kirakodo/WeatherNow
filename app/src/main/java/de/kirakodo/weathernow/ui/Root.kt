@@ -56,7 +56,7 @@ fun WeatherNowRoot(vm: AppViewModel, state: UiState) {
                 Box(Modifier.weight(1f)) {
                     when (tab) {
                         Tab.NOW -> NowScreen(vm, state, onPlaces = { tab = Tab.PLACES }, onShare = share, onSettings = { settings = true })
-                        Tab.TIMELINE -> TimelineScreen(state, onShare = share, onSettings = { settings = true })
+                        Tab.TIMELINE -> TimelineScreen(vm, state, onPlaces = { tab = Tab.PLACES }, onShare = share, onSettings = { settings = true })
                         Tab.RADAR -> RadarScreen(state)
                         Tab.PLACES -> PlacesScreen(vm, state, onOpen = { tab = Tab.NOW }, onSettings = { settings = true })
                     }

@@ -27,6 +27,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,21 +43,42 @@ import de.kirakodo.weathernow.data.Forecast
 import de.kirakodo.weathernow.data.intensityLabel
 import java.util.Locale
 
+/** Kopfzeile mit Ort-Wähler: antippen klappt die Liste der Orte auf, Auswahl gilt für alle Seiten. */
 @Composable
-fun TopBar(title: String?, placeName: String?, onPlace: () -> Unit, onShare: (() -> Unit)?, onSettings: () -> Unit) {
+fun TopBar(vm: AppViewModel, state: UiState, onManage: () -> Unit, onShare: (() -> Unit)?, onSettings: () -> Unit) {
     val wn = LocalWn.current
+    var open by remember { mutableStateOf(false) }
+    fun label(p: de.kirakodo.weathernow.data.Place) = if (p.isGps) p.subtitle.ifBlank { p.name } else p.name
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (title != null) {
-            Text(title, color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        } else {
+        Box(Modifier.weight(1f)) {
             Row(
-                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(wn.surface).clickable { onPlace() }.padding(horizontal = 14.dp),
+                Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp)).background(wn.surface).clickable { open = true }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(placeName ?: "", color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(state.selected?.let { label(it) } ?: "", color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Icon(Icons.Filled.ArrowDropDown, null, tint = wn.muted)
+            }
+            androidx.compose.material3.DropdownMenu(open, { open = false }, Modifier.background(wn.surface)) {
+                state.places.forEach { p ->
+                    val sel = p.id == state.selected?.id
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(if (p.isGps) "Mein Standort" else p.name, color = if (sel) wn.accent else wn.ink, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+                                val sub = state.forecasts[p.id]?.headline() ?: p.subtitle
+                                if (sub.isNotBlank()) Text(sub, color = wn.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        },
+                        leadingIcon = { Icon(Icons.Filled.LocationOn, null, tint = if (sel) wn.accent else wn.muted) },
+                        onClick = { open = false; if (!sel) vm.select(p) },
+                    )
+                }
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text("Orte verwalten …", color = wn.accent) },
+                    onClick = { open = false; onManage() },
+                )
             }
         }
         if (onShare != null) IconButton(onClick = onShare) { Icon(Icons.Filled.Share, "Teilen", tint = wn.ink) }
@@ -67,7 +92,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
     val f = state.forecast
     val place = state.selected
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TopBar(null, place?.let { if (it.isGps) it.subtitle.ifBlank { it.name } else it.name }, onPlaces, onShare, onSettings)
+        TopBar(vm, state, onPlaces, onShare, onSettings)
 
         RainRing(f, Modifier.padding(top = 8.dp).size(290.dp).align(Alignment.CenterHorizontally)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(56.dp)) {

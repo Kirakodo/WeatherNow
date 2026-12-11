@@ -29,11 +29,11 @@ import de.kirakodo.weathernow.data.intensityLevel
 import java.util.Locale
 
 @Composable
-fun TimelineScreen(state: UiState, onShare: () -> Unit, onSettings: () -> Unit) {
+fun TimelineScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: () -> Unit, onSettings: () -> Unit) {
     val wn = LocalWn.current
     val f = state.forecast
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TopBar("Zeitstrahl", null, {}, onShare, onSettings)
+        TopBar(vm, state, onPlaces, onShare, onSettings)
         if (f == null) {
             Text(if (state.loading) "Lade Radardaten…" else "Noch keine Daten", color = wn.muted, modifier = Modifier.padding(20.dp))
             return@Column
@@ -43,7 +43,7 @@ fun TimelineScreen(state: UiState, onShare: () -> Unit, onSettings: () -> Unit) 
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(title, color = wn.ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 36.sp)
             Text(
-                "${state.selected?.name ?: ""} · minutengenau · Stand ${f.timeAt(0)} · ${f.confidence} % sicher",
+                "Zeitstrahl · minutengenau · Stand ${f.timeAt(0)} · ${f.confidence} % sicher",
                 color = wn.muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp),
             )
         }
