@@ -51,6 +51,18 @@ object AppUpdater {
             return
         }
         waitingForPermission = false
+        // Hat der direkte Weg nicht geklappt: geladene Datei über den normalen Android-Installer öffnen
+        val cachedApk = java.io.File(java.io.File(a.cacheDir, "update"), "WeatherNow.apk")
+        if (useViewer && cachedApk.exists()) {
+            useViewer = false
+            _status.value = Status.Installing
+            runCatching {
+                val uri = androidx.core.content.FileProvider.getUriForFile(a, a.packageName + ".files", cachedApk)
+                a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure { _status.value = Status.Error("Installer nicht startbar: ${it.message}") }
+            return
+        }
         _status.value = Status.Loading(0)
         val app = a.applicationContext
         scope.launch {
@@ -67,6 +79,9 @@ object AppUpdater {
             else { waitingForPermission = false; _status.value = Status.Error("Bitte „Aus dieser Quelle zulassen“ einschalten und erneut tippen.") }
         }
     }
+
+    /** Nach Abbruch/Fehler: beim nächsten Tippen den normalen Installer nehmen. */
+    @Volatile private var useViewer = false
 
     fun reset() { _status.value = Status.Idle }
 
@@ -160,10 +175,14 @@ object AppUpdater {
                 runCatching { c.startActivity(confirm) }
             }
             PackageInstaller.STATUS_SUCCESS -> _status.value = Status.Idle
-            PackageInstaller.STATUS_FAILURE_ABORTED -> _status.value = Status.Idle
-            else -> _status.value = Status.Error(
-                "Installation nicht möglich" + (i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { ": $it" } ?: ""),
-            )
+            PackageInstaller.STATUS_FAILURE_ABORTED -> { useViewer = true; _status.value = Status.Error("Nicht installiert (abgebrochen)") }
+            else -> {
+                useViewer = true
+                val code = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
+                _status.value = Status.Error(
+                    "Installation nicht möglich (Code $code)" + (i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { ": $it" } ?: ""),
+                )
+            }
         }
     }
 }
@@ -178,5 +197,6 @@ class UpdatedReceiver : BroadcastReceiver() {
         if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         java.io.File(java.io.File(c.cacheDir, "update"), "WeatherNow.apk").delete()
         de.kirakodo.weathernow.work.CheckWorker.runNow(c)
+        Notifications.updated(c, BuildConfigInfo.versionName(c))
     }
 }

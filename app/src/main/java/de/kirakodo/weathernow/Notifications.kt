@@ -99,6 +99,22 @@ object Notifications {
         runCatching { NotificationManagerCompat.from(c).notify(9, n) }
     }
 
+    /** Kurze Bestätigung nach einem App-Update. */
+    fun updated(c: Context, version: String) {
+        if (!allowed(c)) return
+        val open = PendingIntent.getActivity(c, 8, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(c, CH_UPDATE)
+            .setSmallIcon(R.drawable.ic_stat_rain)
+            .setColor(ACCENT)
+            .setContentTitle("WeatherNow aktualisiert")
+            .setContentText("Jetzt Version $version")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setTimeoutAfter(6 * 3600_000L)
+            .build()
+        runCatching { NotificationManagerCompat.from(c).notify(9, n) }
+    }
+
     /** Farbiges Rund-Bild für große Icons (Handy und Uhr): Ring + Zahl. */
     fun ringBitmap(text: String, progress: Float, color: Int): Bitmap {
         val size = 192
