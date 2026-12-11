@@ -87,6 +87,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.16 (2026-12-11): App-Update: bricht Android die direkte Installation ab, öffnet sich sofort der normale Android-Installer mit der schon geladenen Datei (kein zweites Tippen, kein Download im Browser).
 - v0.3.15 (2026-12-11): Update-Hinweis kommt schneller: bei jedem Öffnen der App (höchstens alle 10 Min.) wird nach einer neuen Version gesehen, statt nur alle 3 Stunden.
 - v0.3.14 (2026-12-11): Auswahl-Knöpfe (z. B. „Automatisch“) passen die Schrift an, nichts stößt mehr an den Rand. Orte: Zahnrad und Stift wieder rechts.
 - v0.3.13 (2026-12-11): Tuya-Wetterstation wieder entfernt (Experten-Menü, Vorhersage); gespeicherte Tuya-Zugangsdaten werden vom Handy gelöscht. Heimat-Adresse/„Zuhause“ bleibt.

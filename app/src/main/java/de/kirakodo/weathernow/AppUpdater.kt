@@ -55,7 +55,7 @@ object AppUpdater {
         val cachedApk = java.io.File(java.io.File(a.cacheDir, "update"), "WeatherNow.apk")
         if (useViewer && cachedApk.exists()) {
             useViewer = false
-            _status.value = Status.Installing
+            _status.value = Status.Error("Android-Installer geöffnet: dort „Aktualisieren“ tippen")
             runCatching {
                 val uri = androidx.core.content.FileProvider.getUriForFile(a, a.packageName + ".files", cachedApk)
                 a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
@@ -72,8 +72,17 @@ object AppUpdater {
         }
     }
 
+    /** Gerade sichtbare App-Seite (für den automatischen Wechsel zum normalen Installer). */
+    @Volatile private var visible: java.lang.ref.WeakReference<Activity>? = null
+    @Volatile private var viewerPending = false
+
+    fun onPause(a: Activity) { if (visible?.get() === a) visible = null }
+
     /** Nach der Rückkehr aus „Unbekannte Apps installieren“ automatisch weitermachen. */
     fun onResume(a: Activity) {
+        visible = java.lang.ref.WeakReference(a)
+        // Direkte Installation abgebrochen: gleich den normalen Android-Installer mit der geladenen Datei öffnen
+        if (viewerPending) { viewerPending = false; start(a); return }
         if (waitingForPermission && Build.VERSION.SDK_INT >= 26) {
             if (a.packageManager.canRequestPackageInstalls()) start(a)
             else { waitingForPermission = false; _status.value = Status.Error("Bitte „Aus dieser Quelle zulassen“ einschalten und erneut tippen.") }
@@ -175,13 +184,18 @@ object AppUpdater {
                 runCatching { c.startActivity(confirm) }
             }
             PackageInstaller.STATUS_SUCCESS -> _status.value = Status.Idle
-            PackageInstaller.STATUS_FAILURE_ABORTED -> { useViewer = true; _status.value = Status.Error("Nicht installiert (abgebrochen)") }
             else -> {
-                useViewer = true
+                // Direkter Weg gescheitert (z. B. vom System abgebrochen): automatisch auf den normalen Installer wechseln
                 val code = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
+                val msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.takeIf { it.isNotBlank() }
+                android.util.Log.w("WeatherNow", "Update-Installation: Status $code ${msg ?: ""}")
+                useViewer = true
                 _status.value = Status.Error(
-                    "Installation nicht möglich (Code $code)" + (i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { ": $it" } ?: ""),
+                    (if (code == PackageInstaller.STATUS_FAILURE_ABORTED) "Nicht installiert (abgebrochen)" else "Installation nicht möglich (Code $code)") +
+                        (msg?.let { ": $it" } ?: ""),
                 )
+                val a = visible?.get()
+                if (a != null && !a.isFinishing) a.runOnUiThread { start(a) } else viewerPending = true
             }
         }
     }

@@ -63,6 +63,11 @@ class MainActivity : ComponentActivity() {
         vm.checkUpdate(false)   // bei jedem Öffnen (höchstens alle 10 Min.) nach neuer Version sehen
     }
 
+    override fun onPause() {
+        AppUpdater.onPause(this)
+        super.onPause()
+    }
+
     /** Aus der Update-Benachrichtigung geöffnet: Update gleich starten. */
     private fun handleUpdateIntent(i: android.content.Intent?) {
         if (i?.getBooleanExtra(EXTRA_UPDATE, false) == true) {
