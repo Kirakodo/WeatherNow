@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.15** – Testversion.
+> **Stand: v0.3.17** – Testversion.
 
 ## Einblick
 
@@ -73,7 +73,10 @@ Updates kommen direkt in der App: Banner „Update verfügbar“ antippen, ferti
 ## Datenquellen
 
 - Deutscher Wetterdienst: Radar RV (1 km, alle 5 Min) und Wetterstationen, über die [Bright-Sky-API](https://brightsky.dev)
-- Wettermodelle ICON-D2 (DWD), HARMONIE-AROME (KNMI, DMI) und AROME (Météo-France), über [Open-Meteo](https://open-meteo.com)
+- DWD-Warnungen (Gewitter, Starkregen, Schnee), über Bright Sky
+- Wettermodelle ICON-D2 (DWD), HARMONIE-AROME (KNMI, DMI), AROME (Météo-France), ICON-CH1 (MeteoSwiss), UKV (UK Met Office), MET Nordic, über [Open-Meteo](https://open-meteo.com)
+- Regenrisiko aus dem ICON-D2-Ensemble (20 Läufe), über Open-Meteo
+- Radar-Nowcast von [MET Norway](https://api.met.no) (nur Skandinavien und Umgebung)
 - Karte: Esri
 
 ## Optionaler AMP-Server
@@ -87,13 +90,15 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.17 (2026-12-11): Mehr Regen-Quellen: DWD-Warnungen (Gewitter, Starkregen, Schnee) auf der Startseite, Regenrisiko der nächsten 2 Std. aus 20 ICON-D2-Läufen, zweite Radar-Hochrechnung von MET Norway (Skandinavien) und 3 weitere Modelle (MeteoSwiss, UK Met Office, MET Nordic). Alle Quellen werden gleichzeitig abgefragt.
 - v0.3.16 (2026-12-11): App-Update: bricht Android die direkte Installation ab, öffnet sich sofort der normale Android-Installer mit der schon geladenen Datei (kein zweites Tippen, kein Download im Browser).
 - v0.3.15 (2026-12-11): Update-Hinweis kommt schneller: bei jedem Öffnen der App (höchstens alle 10 Min.) wird nach einer neuen Version gesehen, statt nur alle 3 Stunden.
-- v0.3.14 (2026-12-11): Auswahl-Knöpfe (z. B. „Automatisch“) passen die Schrift an, nichts stößt mehr an den Rand. Orte: Zahnrad und Stift wieder rechts.
-- v0.3.13 (2026-12-11): Tuya-Wetterstation wieder entfernt (Experten-Menü, Vorhersage); gespeicherte Tuya-Zugangsdaten werden vom Handy gelöscht. Heimat-Adresse/„Zuhause“ bleibt.
 
 <details>
 <summary>Ältere Versionen</summary>
+
+- v0.3.14 (2026-12-11): Auswahl-Knöpfe (z. B. „Automatisch“) passen die Schrift an, nichts stößt mehr an den Rand. Orte: Zahnrad und Stift wieder rechts.
+- v0.3.13 (2026-12-11): Tuya-Wetterstation wieder entfernt (Experten-Menü, Vorhersage); gespeicherte Tuya-Zugangsdaten werden vom Handy gelöscht. Heimat-Adresse/„Zuhause“ bleibt.
 
 - v0.3.12 (2026-12-11): Orte: „Zuhause festlegen“ direkt in der Liste (Adresse suchen) und im Bearbeiten-Modus jeden Ort per Haus-Symbol zu „Zuhause“ machen. AMP-Server: Neustart/Stopp aus AMP gilt nicht mehr als Absturz.
 - v0.3.11 (2026-12-11): Standort auch bei geschlossener App wieder möglich (Einstellungen → Hintergrund & Töne → Standort → „Immer zulassen“), damit Warnungen für „Mein Standort“ unterwegs stimmen.
