@@ -82,16 +82,18 @@ object Notifications {
     fun update(c: Context, version: String) {
         if (!allowed(c)) return
         val dl = PendingIntent.getActivity(
-            c, 7, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(de.kirakodo.weathernow.data.UpdateChecker.APK_URL)),
+            c, 7,
+            Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_UPDATE, true)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(c, CH_UPDATE)
             .setSmallIcon(R.drawable.ic_stat_rain)
             .setColor(ACCENT)
             .setContentTitle("Update verfügbar: v$version")
-            .setContentText("Antippen zum Herunterladen")
+            .setContentText("Antippen zum Aktualisieren")
             .setContentIntent(dl)
-            .addAction(R.drawable.ic_stat_rain, "Herunterladen", dl)
+            .addAction(R.drawable.ic_stat_rain, "Jetzt aktualisieren", dl)
             .setAutoCancel(true)
             .build()
         runCatching { NotificationManagerCompat.from(c).notify(9, n) }

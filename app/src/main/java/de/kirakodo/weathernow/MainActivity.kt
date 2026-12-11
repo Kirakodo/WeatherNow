@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
         }
         permissions.launch(wanted.toTypedArray())
 
+        handleUpdateIntent(intent)
+
         setContent {
             val state by vm.state.collectAsStateWithLifecycle()
             val dark = when (state.theme) {
@@ -48,5 +50,27 @@ class MainActivity : ComponentActivity() {
             }
             WnTheme(dark) { WeatherNowRoot(vm, state) }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleUpdateIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppUpdater.onResume(this)
+    }
+
+    /** Aus der Update-Benachrichtigung geöffnet: Update gleich starten. */
+    private fun handleUpdateIntent(i: android.content.Intent?) {
+        if (i?.getBooleanExtra(EXTRA_UPDATE, false) == true) {
+            i.removeExtra(EXTRA_UPDATE)
+            AppUpdater.start(this)
+        }
+    }
+
+    companion object {
+        const val EXTRA_UPDATE = "wn_update"
     }
 }

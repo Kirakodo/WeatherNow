@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,6 +113,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopBar(vm, state, onPlaces, onShare, onSettings)
         UpdateBanner(state)
+        NoticeBanner()
 
         RainRing(f, Modifier.padding(top = 8.dp).size(290.dp).align(Alignment.CenterHorizontally)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(56.dp)) {
@@ -201,16 +203,51 @@ fun UpdateBanner(state: UiState) {
     val v = state.updateVersion ?: return
     val wn = LocalWn.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val st by de.kirakodo.weathernow.AppUpdater.status.collectAsState()
+    val sub = when (val s = st) {
+        is de.kirakodo.weathernow.AppUpdater.Status.Loading -> "Wird geladen … ${s.percent} %"
+        de.kirakodo.weathernow.AppUpdater.Status.Installing -> "Wird installiert …"
+        de.kirakodo.weathernow.AppUpdater.Status.NeedPermission -> "Bitte „Aus dieser Quelle zulassen“ einschalten"
+        is de.kirakodo.weathernow.AppUpdater.Status.Error -> s.msg + " · erneut tippen"
+        else -> "Antippen zum Aktualisieren"
+    }
     Row(
         Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(wn.accent)
-            .clickable { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(de.kirakodo.weathernow.data.UpdateChecker.APK_URL))) }
+            .clickable { (ctx as? android.app.Activity)?.let { de.kirakodo.weathernow.AppUpdater.start(it) } }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text("Update verfügbar: v$v", color = wn.onAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text("Antippen zum Herunterladen und drüber installieren", color = wn.onAccent, fontSize = 12.sp)
+            Text(sub, color = wn.onAccent, fontSize = 12.sp)
         }
-        Icon(Icons.Filled.ArrowDropDown, null, tint = wn.onAccent)
+        if (de.kirakodo.weathernow.AppUpdater.busy()) CircularProgressIndicator(color = wn.onAccent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+        else Icon(Icons.Filled.ArrowDropDown, null, tint = wn.onAccent)
+    }
+}
+
+/** Hinweis aus den Fern-Einstellungen (config/app.json), wegklickbar. */
+@Composable
+fun NoticeBanner() {
+    val n by de.kirakodo.weathernow.data.RemoteConfig.notice.collectAsState()
+    val notice = n ?: return
+    val wn = LocalWn.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(wn.surface)
+            .clickable(enabled = notice.url != null) {
+                runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(notice.url))) }
+            }
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (notice.title.isNotBlank()) Text(notice.title, color = wn.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(notice.text, color = wn.muted, fontSize = 13.sp)
+        }
+        Text(
+            "✕", color = wn.muted, fontSize = 16.sp,
+            modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { de.kirakodo.weathernow.data.RemoteConfig.dismissNotice(ctx) }.padding(12.dp),
+        )
     }
 }

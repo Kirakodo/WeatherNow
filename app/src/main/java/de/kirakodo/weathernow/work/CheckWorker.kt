@@ -58,7 +58,7 @@ fun notifyFor(c: Context, prefs: Prefs, name: String, f: Forecast) {
 
     // 2) Starkregen in der nächsten Stunde
     if (prefs.pushHeavy) {
-        val h = (0..60).firstOrNull { f.minutes[it] >= 5f }
+        val h = (0..60).firstOrNull { f.minutes[it] >= de.kirakodo.weathernow.data.RemoteConfig.heavyThreshold }
         if (h != null) {
             val peak = (h..minOf(120, h + 60)).maxOf { f.minutes[it] }
             val key = "heavy_${f.placeId}_${at(h).epochSecond / 3600}"
@@ -166,6 +166,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         de.kirakodo.weathernow.widget.Widgets.updateAll(c)
         // Neue App-Version? Einmal pro Version melden.
         runCatching {
+            de.kirakodo.weathernow.data.RemoteConfig.refresh(c)
             val u = de.kirakodo.weathernow.data.UpdateChecker.check(c, prefs)
             if (u != null && prefs.pushUpdate && !prefs.wasNotified("update_${u.version}")) {
                 prefs.markNotified("update_${u.version}")

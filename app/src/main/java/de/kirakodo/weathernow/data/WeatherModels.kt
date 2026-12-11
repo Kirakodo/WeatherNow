@@ -16,7 +16,8 @@ import java.time.ZoneOffset
  * Minuten genauer. Die App mischt beides je nach Vorlaufzeit.
  */
 object WeatherModels {
-    val MODELS = linkedMapOf(
+    val MODELS: Map<String, String> get() = RemoteConfig.models() ?: BUILTIN
+    private val BUILTIN = linkedMapOf(
         "icon_d2" to "DWD ICON-D2",
         "knmi_harmonie_arome_europe" to "KNMI",
         "dmi_harmonie_arome_europe" to "DMI",

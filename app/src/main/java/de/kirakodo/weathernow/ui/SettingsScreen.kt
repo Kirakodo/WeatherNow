@@ -102,8 +102,8 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                 Section("App-Update")
                 SwitchRow("Bei neuer Version melden", "Push, sobald ein Update da ist", p.pushUpdate) { p.pushUpdate = it; changed() }
                 if (state.updateVersion != null) {
-                    LinkRow("Update auf v${state.updateVersion} herunterladen") {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(de.kirakodo.weathernow.data.UpdateChecker.APK_URL)))
+                    LinkRow("Jetzt auf v${state.updateVersion} aktualisieren") {
+                        (ctx as? android.app.Activity)?.let { de.kirakodo.weathernow.AppUpdater.start(it) }
                     }
                 } else {
                     LinkRow("Jetzt nach Update suchen (aktuell: v${BuildConfigInfo.versionName(ctx)})") { vm.checkUpdate(true) }

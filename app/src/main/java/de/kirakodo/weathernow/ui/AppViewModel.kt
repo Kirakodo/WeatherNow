@@ -84,6 +84,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun checkUpdate(force: Boolean) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            de.kirakodo.weathernow.data.RemoteConfig.refresh(getApplication(), force)
             val u = de.kirakodo.weathernow.data.UpdateChecker.check(getApplication(), prefs, force)
             _state.update { it.copy(updateVersion = u?.version) }
         }

@@ -119,15 +119,14 @@ object RadarMapRepository {
         intArrayOf(230, 45, 30, 140),
         intArrayOf(235, 95, 10, 60),
     )
-    private val LOG_STOPS = FloatArray(STOPS.size) { kotlin.math.ln(STOPS[it]) }
 
-    private fun color(mmh: Float): Int {
-        if (mmh < STOPS[0]) return 0
+    private fun color(mmh: Float, stops: FloatArray, logs: FloatArray, cols: Array<IntArray>): Int {
+        if (mmh < stops[0]) return 0
         val l = kotlin.math.ln(mmh)
         var i = 0
-        while (i < STOPS.size - 2 && l > LOG_STOPS[i + 1]) i++
-        val f = ((l - LOG_STOPS[i]) / (LOG_STOPS[i + 1] - LOG_STOPS[i])).coerceIn(0f, 1f)
-        val a = COLS[i]; val b = COLS[i + 1]
+        while (i < stops.size - 2 && l > logs[i + 1]) i++
+        val f = ((l - logs[i]) / (logs[i + 1] - logs[i])).coerceIn(0f, 1f)
+        val a = cols[i]; val b = cols[i + 1]
         fun mix(k: Int) = (a[k] + (b[k] - a[k]) * f).roundToInt()
         return (mix(0) shl 24) or (mix(1) shl 16) or (mix(2) shl 8) or mix(3)
     }
@@ -163,8 +162,11 @@ object RadarMapRepository {
             // 2500+ = Fehlwert/kein Radar
             mm[i] = if (raw >= 2500) 0f else raw * 0.12f
         }
-        mm = blur(blur(mm, w, h, 2), w, h, 2)
-        val px = IntArray(w * h) { color(mm[it]) }
+        val r = RemoteConfig.radarBlur
+        if (r > 0) mm = blur(blur(mm, w, h, r), w, h, r)
+        val (stops, cols) = RemoteConfig.radarColors() ?: (STOPS to COLS)
+        val logs = FloatArray(stops.size) { kotlin.math.ln(stops[it]) }
+        val px = IntArray(w * h) { color(mm[it], stops, logs, cols) }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 }

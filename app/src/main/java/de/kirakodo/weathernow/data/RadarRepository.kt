@@ -33,7 +33,7 @@ object RadarRepository {
         val snow = cond == "snow" || cond == "sleet" ||
             (models?.snowShare?.let { it >= 0.5f } ?: (cond != "rain" && temp != null && temp <= 0.5))
 
-        val baseThr = if (prefs.ignoreDrizzle) 0.5f else 0.2f
+        val baseThr = if (prefs.ignoreDrizzle) RemoteConfig.drizzleThreshold else RemoteConfig.rainThreshold
         val result = if (prefs.aiRefine) {
             Refiner.refine(radar, now, baseThr * prefs.thresholdBias(place.id), prefs.hitRate(place.id))
         } else {
@@ -62,7 +62,7 @@ object RadarRepository {
                 conf = (conf - 8).coerceAtLeast(35)
             }
             for (i in minutes.indices) {
-                val w = 0.05f + 0.40f * (i / 120f)
+                val w = RemoteConfig.modelWeightStart + (RemoteConfig.modelWeightEnd - RemoteConfig.modelWeightStart) * (i / 120f)
                 minutes[i] = (1 - w) * minutes[i] + w * cons[i]
             }
             val agree = radarWetHour == (modelsWet * 2 >= models.perModel.size)

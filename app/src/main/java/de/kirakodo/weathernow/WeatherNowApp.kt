@@ -13,6 +13,7 @@ class WeatherNowApp : Application() {
             osmdroidBasePath = cacheDir
             osmdroidTileCache = java.io.File(cacheDir, "tiles")
         }
+        de.kirakodo.weathernow.data.RemoteConfig.init(this)
         CheckWorker.schedule(this)
     }
 }
