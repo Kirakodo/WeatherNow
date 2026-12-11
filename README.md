@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.3.0 – Testversion.
+> Status: v0.3.1 – Testversion.
 
 ## Download
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.3.1 (2026-12-11): Update direkt in der App: Banner „Update verfügbar“ oder Push antippen, die App lädt und installiert die neue Version selbst (einmal „Aktualisieren“ bestätigen, ab Android 12 später ohne Nachfrage). Kein Browser, kein Deinstallieren. Neu: Fern-Einstellungen (`config/app.json`) für Hinweise, Regen-Schwellen, Modell-Gewichtung und Radarfarben ohne neue Version, siehe docs/FERN-EINSTELLUNGEN.md.
 - v0.3.0 (2026-12-11): Neue Radarkarte: weiche, blaue Regenflächen statt Pixel (dunkler Kern bei starkem Regen), größerer Ausschnitt, Zoom bis auf Ortsebene, Straßen auf der Satellitenkarte, hellere Ortsnamen auf der dunklen Karte, Legende als Farbverlauf, Uhrzeiten unter dem Zeitstrahl, Quellenangabe hinter dem „i“.
 - v0.2.9 (2026-12-11): 6 Widgets: Mini (Ring), Ring, Leiste, Info (Beginn/Stärkste/Ende), Zeitstrahl, Orte. Jedes einzeln einstellbar: Ort (auch Live-Standort), Design hell/dunkel/automatisch, Hintergrund-Deckkraft, Farbe, Schriftgröße, Ortsname/Temperatur/Uhrzeit an/aus. Ändern: Widget lange drücken.
 - v0.2.8 (2026-12-11): Ort-Wähler: „Mein Standort“ mit LIVE-Kennzeichen und aktueller Adresse, gespeicherte Orte nur noch als einfache Auswahl. Weniger Technik-Angaben für Nutzer (Quellen jetzt im Experten-Menü, kürzere Danke-Meldung).
