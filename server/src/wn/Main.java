@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 
 /** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
 public final class Main {
-    static final String VERSION = "1.3.0";
+    static final String VERSION = "1.3.1";
 
     private final Log log;
     private final String appKey;
@@ -179,8 +179,9 @@ public final class Main {
         }
         log.debug(String.format(java.util.Locale.ROOT, "[API] %s fragt Wetter fuer %.3f,%.3f", who, lat, lon));
         Map<String, Object> w = weatherApi.weather(lat, lon, name);
-        if ("text".equalsIgnoreCase(q.get("format"))) {
-            byte[] b = WeatherApi.text(w).getBytes(StandardCharsets.UTF_8);
+        String fmt = q.getOrDefault("format", "");
+        if ("text".equalsIgnoreCase(fmt) || "kira".equalsIgnoreCase(fmt)) {
+            byte[] b = ("kira".equalsIgnoreCase(fmt) ? WeatherApi.kira(w) : WeatherApi.text(w)).getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
             ex.sendResponseHeaders(200, b.length);
             try (OutputStream o = ex.getResponseBody()) { o.write(b); }
@@ -199,7 +200,7 @@ public final class Main {
         for (String[] t : apiTokens.list()) log.raw("  " + t[0] + ": " + t[1] + "   (" + t[2] + " Abrufe)");
         String base = urls.isEmpty() ? "https://SERVER:" + port : urls.get(0)[0];
         log.raw("  Abruf: " + base + "/api/v1/weather?lat=52.52&lon=13.40  mit Header 'Authorization: Bearer TOKEN' (oder &token=TOKEN)");
-        log.raw("  Varianten: &ort=Berlin statt lat/lon, &format=text (eine Zeile), &format=jarvis (Jarvis-Widget-Felder)");
+        log.raw("  Varianten: &ort=Berlin statt lat/lon, &format=text (eine Zeile), &format=jarvis (Jarvis-Widget-Felder), &format=kira (ThinkKira-Funkzeile)");
     }
 
     private void login(HttpExchange ex, String ip) throws Exception {
