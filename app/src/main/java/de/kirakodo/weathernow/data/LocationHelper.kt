@@ -64,8 +64,46 @@ object LocationHelper {
         }
     }.getOrNull()
 
+    /**
+     * Adress-Vorschläge beim Tippen: Photon (OpenStreetMap, ohne Schlüssel) versteht auch halbe Eingaben
+     * wie "Hauptstr 1 Ber". Bevorzugt Treffer in der Nähe. Fällt bei Fehler auf den Android-Geocoder zurück.
+     */
+    suspend fun search(c: Context, query: String, nearLat: Double? = null, nearLon: Double? = null): List<Place> = withContext(Dispatchers.IO) {
+        val q = query.trim()
+        if (q.length < 2) return@withContext emptyList()
+        runCatching { photon(q, nearLat, nearLon) }.getOrNull()?.takeIf { it.isNotEmpty() }
+            ?: geocoder(c, q)
+    }
+
+    private fun photon(q: String, lat: Double?, lon: Double?): List<Place> {
+        var url = "https://photon.komoot.io/api/?q=" + java.net.URLEncoder.encode(q, "UTF-8") + "&lang=de&limit=8"
+        if (lat != null && lon != null) url += "&lat=$lat&lon=$lon&location_bias_scale=0.3"
+        val json = org.json.JSONObject(RadarRepository.get(url))
+        val f = json.getJSONArray("features")
+        val out = ArrayList<Place>()
+        for (i in 0 until f.length()) {
+            val o = f.getJSONObject(i)
+            val pr = o.getJSONObject("properties")
+            val co = o.getJSONObject("geometry").getJSONArray("coordinates")
+            val plon = co.getDouble(0); val plat = co.getDouble(1)
+            fun g(k: String) = pr.optString(k).takeIf { it.isNotBlank() }
+            val street = g("street")?.let { st -> g("housenumber")?.let { "$st $it" } ?: st }
+            val city = g("city") ?: g("town") ?: g("village") ?: g("county")
+            val name = g("name") ?: street ?: city ?: continue
+            val place = listOfNotNull(g("postcode"), city).joinToString(" ").ifBlank { null }
+            val sub = listOfNotNull(
+                street?.takeIf { it != name },
+                place?.takeIf { city != name || g("postcode") != null },
+                g("state"),
+                g("country")?.takeIf { it != "Deutschland" },
+            ).distinct().joinToString(", ")
+            out.add(Place("p_${"%.5f".format(java.util.Locale.ROOT, plat)}_${"%.5f".format(java.util.Locale.ROOT, plon)}", name, sub, plat, plon, false))
+        }
+        return out.distinctBy { it.name + "|" + it.subtitle }
+    }
+
     @Suppress("DEPRECATION")
-    suspend fun search(c: Context, query: String): List<Place> = withContext(Dispatchers.IO) {
+    private fun geocoder(c: Context, query: String): List<Place> =
         runCatching {
             Geocoder(c, Locale.GERMANY).getFromLocationName(query, 8).orEmpty().map { a ->
                 val name = a.locality ?: a.subAdminArea ?: a.featureName ?: query
@@ -73,5 +111,4 @@ object LocationHelper {
                 Place("p_${a.latitude}_${a.longitude}", name, sub, a.latitude, a.longitude, false)
             }.distinctBy { it.name + it.subtitle }
         }.getOrDefault(emptyList())
-    }
 }

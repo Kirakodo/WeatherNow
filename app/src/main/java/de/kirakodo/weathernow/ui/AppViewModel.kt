@@ -70,7 +70,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(loading = false, error = "Keine Verbindung zum Wetterdienst (${e.message ?: "Fehler"})") }
             }
             // Favoriten im Hintergrund nachladen (für die Orte-Liste)
-            for (p in prefs.places.filter { it.id != place.id }) {
+            // nur Orte, deren Vorhersage älter als 5 Minuten ist (schneller Ortswechsel, weniger Datenverbrauch)
+            val fresh = System.currentTimeMillis() - 5 * 60_000
+            for (p in prefs.places.filter { it.id != place.id && (_state.value.forecasts[it.id]?.createdAtMillis ?: 0) < fresh }) {
                 runCatching { RadarRepository.forecast(p, prefs) }.onSuccess { f ->
                     _state.update { it.copy(forecasts = it.forecasts + (f.placeId to f)) }
                 }
@@ -81,11 +83,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun select(p: Place) {
         prefs.selectedPlaceId = p.id
         reloadPlaces()
-        _state.update { it.copy(forecast = it.forecasts[p.id]) }
-        refresh(gps = p.isGps)
+        val cached = _state.value.forecasts[p.id]
+        _state.update { it.copy(forecast = cached, error = null) }
+        // Ortswechsel: sofort die vorhandene Vorhersage zeigen, nur neu laden, wenn sie älter als 2 Minuten ist
+        if (cached == null || System.currentTimeMillis() - cached.createdAtMillis > 2 * 60_000) refresh(gps = p.isGps)
     }
 
-    fun addPlace(p: Place) { prefs.updatePlace(p.copy(notify = true)); select(p) }
+    fun addPlace(p: Place) {
+        // gleicher Ort schon vorhanden (unter 300 m)? Dann nur auswählen.
+        val dup = prefs.places.firstOrNull { !it.isGps && Math.abs(it.lat - p.lat) < 0.003 && Math.abs(it.lon - p.lon) < 0.004 }
+        if (dup != null) { select(dup); return }
+        prefs.updatePlace(p.copy(notify = true)); select(p)
+    }
     fun removePlace(p: Place) {
         prefs.removePlace(p.id)
         if (prefs.selectedPlaceId == p.id) prefs.selectedPlaceId = Place.GPS_ID

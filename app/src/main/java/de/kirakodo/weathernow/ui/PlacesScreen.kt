@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +60,17 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Place>>(emptyList()) }
     var editing by remember { mutableStateOf(false) }
-    val doSearch = { scope.launch { results = if (query.isBlank()) emptyList() else LocationHelper.search(ctx, query) } }
+    var searching by remember { mutableStateOf(false) }
+    val near = state.selected
+    // Vorschläge schon beim Tippen (kurz warten, bis die Eingabe ruht)
+    LaunchedEffect(query) {
+        if (query.trim().length < 2) { results = emptyList(); searching = false; return@LaunchedEffect }
+        searching = true
+        kotlinx.coroutines.delay(300)
+        results = LocationHelper.search(ctx, query, near?.lat, near?.lon)
+        searching = false
+    }
+    val doSearch = { scope.launch { results = LocationHelper.search(ctx, query, near?.lat, near?.lon) } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -85,8 +96,10 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
             }
         }
 
+        if (searching && results.isEmpty()) Label("Suche …")
+        if (!searching && results.isEmpty() && query.trim().length >= 2) Label("Nichts gefunden")
         if (results.isNotEmpty()) {
-            Label("Suchergebnisse · antippen zum Hinzufügen")
+            Label("Vorschläge · antippen zum Hinzufügen")
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 results.forEach { r ->
                     PlaceRow(r.name, r.subtitle, null, wn.accent, false, null, onClick = {

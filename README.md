@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.2.2 – Testversion.
+> Status: v0.2.3 – Testversion.
 
 ## Download
 
@@ -16,7 +16,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 - **Jetzt:** 2-Stunden-Ring, minutengenau: „Regen beginnt in 14 Min“, Beginn / Stärkste / Ende
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten + Liste aller Wechsel (trocken, leicht, mäßig, stark)
 - **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, Karte Dunkel / Satellit / Hell (mit Ortsnamen)
-- **Orte:** Suche, Favoriten, Glocke = Push pro Ort
+- **Orte:** Suche mit Adress-Vorschlägen beim Tippen, Favoriten, Glocke = Push pro Ort
 - **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min), „Regen endet in X Min“, Ruhezeit, Niesel ignorieren
 - **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **Homescreen-Widget**
 - **KI auf dem Handy:** eigene Zugbahn-Hochrechnung der Regenzellen, Umgebungsauswertung, lernt über „Regnet es gerade?“
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.2.3 (2026-12-11): Ortssuche mit Adress-Vorschlägen beim Tippen (auch Straße + Hausnummer, Orte in der Nähe zuerst), schnellerer Ortswechsel, doppelte Orte werden nicht nochmal angelegt.
 - v0.2.2 (2026-12-11): Einstellungen: Text läuft nicht mehr unter die Schalter.
 - v0.2.1 (2026-12-11): Karte ohne „API KEY REQUIRED“ (Esri-Kacheln mit Ortsnamen), Niederschlag immer blau wie in der Legende. Server 1.1.0 zeigt Adressen und Verbindungsanleitung in der AMP-Konsole.
 - v0.2.0 (2026-12-11): neues Logo „Radar“, optionaler AMP-Server (Einstellungen → AMP-Server; Vorlage für AMP im Repo, Anleitung in docs/AMP-SERVER.md).
