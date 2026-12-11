@@ -1,7 +1,15 @@
 package de.kirakodo.weathernow.ui
 
-import android.graphics.Color as AColor
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Point
+import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -41,87 +50,152 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import de.kirakodo.weathernow.data.Prefs
+import de.kirakodo.weathernow.data.RadarArea
+import de.kirakodo.weathernow.data.RadarMapRepository
 import kotlinx.coroutines.delay
-import org.osmdroid.tileprovider.MapTileProviderBasic
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYZTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.TilesOverlay
+import org.osmdroid.views.overlay.Overlay
 import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
-import kotlin.math.PI
-import kotlin.math.pow
+import kotlin.math.abs
 
-/** DWD-Niederschlagsradar als WMS-Kacheln (Web-Mercator), eine Quelle pro Zeitpunkt. */
-private class DwdRadarSource(private val time: String) : OnlineTileSourceBase(
-    "dwd-$time", 3, 12, 256, ".png", arrayOf("https://maps.dwd.de/geoserver/dwd/wms"),
+private val CARTO_DARK = XYZTileSource(
+    "CartoDark", 1, 19, 256, ".png",
+    arrayOf("https://a.basemaps.cartocdn.com/dark_all/", "https://b.basemaps.cartocdn.com/dark_all/", "https://c.basemaps.cartocdn.com/dark_all/"),
+    "© OpenStreetMap, © CARTO",
+)
+private val CARTO_LIGHT = XYZTileSource(
+    "CartoVoyager", 1, 19, 256, ".png",
+    arrayOf("https://a.basemaps.cartocdn.com/rastertiles/voyager/", "https://b.basemaps.cartocdn.com/rastertiles/voyager/"),
+    "© OpenStreetMap, © CARTO",
+)
+
+/** Satellitenbild (Esri World Imagery), Reihenfolge z/y/x. */
+private object EsriSatellite : OnlineTileSourceBase(
+    "EsriSat", 1, 18, 256, "", arrayOf("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"),
 ) {
-    override fun getTileURLString(index: Long): String {
-        val z = MapTileIndex.getZoom(index); val x = MapTileIndex.getX(index); val y = MapTileIndex.getY(index)
-        val world = 2 * PI * 6378137.0
-        val tile = world / 2.0.pow(z)
-        val minX = -world / 2 + x * tile; val maxX = minX + tile
-        val maxY = world / 2 - y * tile; val minY = maxY - tile
-        return baseUrl + "?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=dwd:Niederschlagsradar&STYLES=" +
-            "&SRS=EPSG:3857&BBOX=$minX,$minY,$maxX,$maxY&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=true&TIME=$time"
+    override fun getTileURLString(index: Long): String =
+        baseUrl + "${MapTileIndex.getZoom(index)}/${MapTileIndex.getY(index)}/${MapTileIndex.getX(index)}"
+}
+
+private val STYLE_NAMES = listOf("Dunkel", "Satellit", "Hell")
+
+/** Dunkle Karte bläulich einfärben, wie im Vorbild. */
+private val NIGHT_TINT = ColorMatrixColorFilter(
+    ColorMatrix(
+        floatArrayOf(
+            0.55f, 0f, 0f, 0f, 8f,
+            0f, 0.85f, 0f, 0f, 30f,
+            0f, 0f, 1.05f, 0f, 48f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
+/** Zeichnet das eigene Radarbild verzerrungsfrei zwischen seine 4 Eckpunkte. */
+private class RadarBitmapOverlay : Overlay() {
+    var bitmap: Bitmap? = null
+    var corners: List<GeoPoint> = emptyList()
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val matrix = Matrix()
+    private val p = Point()
+
+    override fun draw(c: Canvas, map: MapView, shadow: Boolean) {
+        if (shadow) return
+        val b = bitmap ?: return
+        if (corners.size != 4) return
+        val dst = FloatArray(8)
+        corners.forEachIndexed { i, g ->
+            map.projection.toPixels(g, p)
+            dst[i * 2] = p.x.toFloat(); dst[i * 2 + 1] = p.y.toFloat()
+        }
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        val src = floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h)
+        matrix.setPolyToPoly(src, 0, dst, 0, 4)
+        c.drawBitmap(b, matrix, paint)
     }
 }
 
-private val WMS_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:00.000'Z'").withZone(ZoneOffset.UTC)
+private fun dotDrawable(ctx: android.content.Context, color: Int): BitmapDrawable {
+    val d = ctx.resources.displayMetrics.density
+    val s = (26 * d).toInt()
+    val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    p.color = color; p.alpha = 70; c.drawCircle(s / 2f, s / 2f, s / 2f, p)
+    p.color = android.graphics.Color.WHITE; p.alpha = 255; c.drawCircle(s / 2f, s / 2f, 7 * d, p)
+    p.color = color; c.drawCircle(s / 2f, s / 2f, 5 * d, p)
+    return BitmapDrawable(ctx.resources, bmp)
+}
 
 @Composable
 fun RadarScreen(state: UiState) {
     val wn = LocalWn.current
     val ctx = LocalContext.current
-    val base = remember { Instant.now().truncatedTo(ChronoUnit.MINUTES).let { it.minusSeconds((it.epochSecond / 60 % 5) * 60) } }
-    // Zeitpunkte: -30 Min bis +2 Std. in 5-Minuten-Schritten
-    val steps = remember { (-6..24).map { base.plusSeconds(it * 300L) } }
-    var idx by remember { mutableIntStateOf(6) }
+    val prefs = remember { Prefs(ctx) }
+    var style by remember { mutableIntStateOf(prefs.mapStyle) }
+    var area by remember { mutableStateOf<RadarArea?>(null) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var idx by remember { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf(false) }
 
+    val radar = remember { RadarBitmapOverlay() }
     val map = remember {
         MapView(ctx).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
             zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
+            minZoomLevel = 5.0
+            maxZoomLevel = 13.0
             controller.setZoom(8.0)
+            overlays.add(radar)
         }
     }
-    var overlay by remember { mutableStateOf<TilesOverlay?>(null) }
 
-    LaunchedEffect(wn.dark) {
-        map.overlayManager.tilesOverlay.setColorFilter(if (wn.dark) TilesOverlay.INVERT_COLORS else null)
+    LaunchedEffect(style) {
+        prefs.mapStyle = style
+        when (style) {
+            1 -> { map.setTileSource(EsriSatellite); map.overlayManager.tilesOverlay.setColorFilter(null) }
+            2 -> { map.setTileSource(CARTO_LIGHT); map.overlayManager.tilesOverlay.setColorFilter(null) }
+            else -> { map.setTileSource(CARTO_DARK); map.overlayManager.tilesOverlay.setColorFilter(NIGHT_TINT) }
+        }
         map.invalidate()
     }
-    LaunchedEffect(state.selected?.id) {
+    LaunchedEffect(state.selected?.id, state.forecast?.isSnow) {
         val p = state.selected ?: return@LaunchedEffect
         val gp = GeoPoint(p.lat, p.lon)
         map.controller.setCenter(gp)
         map.overlays.removeAll { it is Marker }
-        map.overlays.add(Marker(map).apply { position = gp; title = p.name; setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) })
-        map.invalidate()
+        map.overlays.add(Marker(map).apply {
+            position = gp; title = p.name
+            icon = dotDrawable(ctx, android.graphics.Color.rgb(47, 107, 255))
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        })
+        loadError = null
+        runCatching { RadarMapRepository.load(p.lat, p.lon, state.forecast?.isSnow == true) }
+            .onSuccess { a ->
+                area = a
+                radar.corners = a.corners.map { GeoPoint(it.first, it.second) }
+                val now = Instant.now().epochSecond
+                idx = a.frames.indices.minByOrNull { abs(a.frames[it].time.epochSecond - now) } ?: 0
+                radar.bitmap = a.frames.getOrNull(idx)?.bitmap
+                map.invalidate()
+            }
+            .onFailure { loadError = "Radar konnte nicht geladen werden" }
     }
-    LaunchedEffect(idx) {
-        val src = DwdRadarSource(WMS_TIME.format(steps[idx]))
-        val provider = MapTileProviderBasic(ctx, src)
-        val o = TilesOverlay(provider, ctx).apply {
-            setLoadingBackgroundColor(AColor.TRANSPARENT)
-            setLoadingLineColor(AColor.TRANSPARENT)
-        }
-        overlay?.let { map.overlays.remove(it); it.onDetach(map) }
-        map.overlays.add(0, o)
-        overlay = o
+    LaunchedEffect(idx, area) {
+        radar.bitmap = area?.frames?.getOrNull(idx)?.bitmap
         map.invalidate()
     }
     LaunchedEffect(playing) {
         while (playing) {
-            delay(900)
-            idx = (idx + 1) % steps.size
+            delay(700)
+            val n = area?.frames?.size ?: 0
+            if (n > 0) idx = (idx + 1) % n
         }
     }
     DisposableEffect(Unit) {
@@ -131,16 +205,36 @@ fun RadarScreen(state: UiState) {
 
     Box(Modifier.fillMaxSize()) {
         AndroidView({ map }, Modifier.fillMaxSize())
+
+        // Kartenstil umschalten
+        Row(
+            Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(22.dp)).background(wn.bg.copy(alpha = .92f)).padding(4.dp),
+        ) {
+            STYLE_NAMES.forEachIndexed { i, n ->
+                val a = i == style
+                Box(
+                    Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (a) wn.accent else Color.Transparent)
+                        .clickable { style = i }.padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(n, color = if (a) wn.onAccent else wn.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = wn.radius + 8.dp, topEnd = wn.radius + 8.dp))
                 .background(wn.bg).padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
-            val local = HHMM.format(steps[idx])
-            val rel = (idx - 6) * 5
+            val frames = area?.frames.orEmpty()
+            val t = frames.getOrNull(idx)?.time
+            val relMin = t?.let { ((it.epochSecond - Instant.now().epochSecond) / 60.0).let { m -> Math.round(m / 5.0) * 5 } } ?: 0
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("Radar $local Uhr", color = wn.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                Text(if (rel == 0) "jetzt" else if (rel < 0) "$rel Min" else "+$rel Min (Vorhersage)", color = wn.muted, fontSize = 13.sp)
+                Text(if (t != null) "Radar ${HHMM.format(t)} Uhr" else "Radar", color = wn.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                when {
+                    loadError != null -> Text(loadError!!, color = wn.muted, fontSize = 13.sp)
+                    area == null -> CircularProgressIndicator(color = wn.accent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else -> Text(if (relMin == 0L) "jetzt" else if (relMin < 0) "$relMin Min" else "+$relMin Min (Vorhersage)", color = wn.muted, fontSize = 13.sp)
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 FilledIconButton(
@@ -154,23 +248,23 @@ fun RadarScreen(state: UiState) {
                 Spacer(Modifier.width(12.dp))
                 Slider(
                     value = idx.toFloat(), onValueChange = { playing = false; idx = it.toInt() },
-                    valueRange = 0f..(steps.size - 1).toFloat(), steps = steps.size - 2,
-                    colors = SliderDefaults.colors(thumbColor = wn.ink, activeTrackColor = wn.ink, inactiveTrackColor = wn.track, activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
+                    valueRange = 0f..(frames.size - 1).coerceAtLeast(1).toFloat(),
+                    colors = SliderDefaults.colors(thumbColor = wn.ink, activeTrackColor = wn.ink, inactiveTrackColor = wn.track),
                     modifier = Modifier.weight(1f),
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("-30 Min", color = wn.muted, fontSize = 11.sp)
-                Text("+1 Std.", color = wn.muted, fontSize = 11.sp)
+                Text("jetzt", color = wn.muted, fontSize = 11.sp)
                 Text("+2 Std.", color = wn.muted, fontSize = 11.sp)
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-                Legend(wn.r1, "leicht"); Legend(wn.r2, "mäßig"); Legend(wn.r3, "stark")
+                Legend(Color(0xFF7FC4FF), "leicht"); Legend(Color(0xFF3D8BFF), "mäßig"); Legend(Color(0xFF2338C8), "stark"); Legend(Color(0xFFE0405A), "sehr stark")
                 Spacer(Modifier.weight(1f))
                 Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(14.dp))
                 Text(state.selected?.name ?: "", color = wn.muted, fontSize = 11.sp)
             }
-            Text("Radar: Deutscher Wetterdienst · Karte: © OpenStreetMap", color = wn.muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+            Text("Radar: Deutscher Wetterdienst · Karte: © OpenStreetMap, CARTO, Esri", color = wn.muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }
@@ -181,5 +275,5 @@ private fun Legend(c: Color, label: String) {
     Box(Modifier.width(14.dp).height(8.dp).clip(CircleShape).background(c))
     Spacer(Modifier.width(4.dp))
     Text(label, color = wn.muted, fontSize = 11.sp)
-    Spacer(Modifier.width(10.dp))
+    Spacer(Modifier.width(8.dp))
 }

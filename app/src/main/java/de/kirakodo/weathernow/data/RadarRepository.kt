@@ -30,23 +30,48 @@ object RadarRepository {
         val cond = current?.optString("condition") ?: ""
         val snow = cond == "snow" || cond == "sleet" || (temp != null && temp <= 1.0)
 
-        val baseThr = if (prefs.ignoreDrizzle) 0.5f else 0.1f
+        val baseThr = if (prefs.ignoreDrizzle) 0.5f else 0.2f
         val result = if (prefs.aiRefine) {
             Refiner.refine(radar, now, baseThr * prefs.thresholdBias(place.id), prefs.hitRate(place.id))
         } else {
             Refiner.plain(radar, now) to 75
         }
+        val thr = if (prefs.aiRefine) baseThr * prefs.thresholdBias(place.id) else baseThr
+        val minutes = result.first
+        var conf = result.second
+        // Abgleich mit der nächsten Wetterstation: misst sie gerade nichts, ist schwacher Radar-Niederschlag
+        // oft nur in der Höhe (kommt nicht am Boden an) -> die nächsten Minuten als trocken werten.
+        val stationPrecip = current?.optDouble("precipitation_10")?.takeIf { !it.isNaN() }
+        val stationWet = cond in setOf("rain", "snow", "sleet", "hail") || (stationPrecip ?: 0.0) > 0.0
+        if (current != null && !stationWet && minutes[0] >= thr && minutes[0] < 1.5f) {
+            for (i in 0 until 10) if (minutes[i] < 1.5f) minutes[i] = 0f
+            conf = (conf - 10).coerceAtLeast(40)
+        }
+        // Kurze Ausreißer (unter 4 Minuten) entfernen, die meist Radar-Rauschen sind
+        removeBlips(minutes, thr, 4)
         val f = Forecast(
             placeId = place.id,
             createdAtMillis = now.toEpochMilli(),
-            minutes = result.first,
+            minutes = minutes,
             isSnow = snow,
             temperature = temp,
-            confidence = result.second,
-            threshold = if (prefs.aiRefine) baseThr * prefs.thresholdBias(place.id) else baseThr,
+            confidence = conf,
+            threshold = thr,
         )
         prefs.saveForecast(f)
         f
+    }
+
+    private fun removeBlips(m: FloatArray, thr: Float, minLen: Int) {
+        var i = 0
+        while (i < m.size) {
+            if (m[i] >= thr) {
+                var j = i
+                while (j < m.size && m[j] >= thr) j++
+                if (j - i < minLen && j < m.size && i > 0) for (k in i until j) m[k] = 0f
+                i = j
+            } else i++
+        }
     }
 
     private fun loadRadar(lat: Double, lon: Double, now: Instant): RadarData {

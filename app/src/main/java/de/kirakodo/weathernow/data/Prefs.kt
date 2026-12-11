@@ -41,6 +41,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("live", false)
         set(v) = sp.edit().putBoolean("live", v).apply()
 
+    /** 0 = Dunkel, 1 = Satellit, 2 = Hell */
+    var mapStyle: Int
+        get() = sp.getInt("mapStyle", 0)
+        set(v) = sp.edit().putInt("mapStyle", v).apply()
+
     var selectedPlaceId: String
         get() = sp.getString("selected", Place.GPS_ID)!!
         set(v) = sp.edit().putString("selected", v).apply()

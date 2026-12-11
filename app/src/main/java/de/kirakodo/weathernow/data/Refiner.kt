@@ -74,7 +74,7 @@ object Refiner {
         for (dy in -1..1) for (dx in -1..1) {
             val y = cy + dy; val x = cx + dx
             if (y !in g.indices || x !in g[0].indices) continue
-            val w = if (dy == 0 && dx == 0) 4f else if (dy == 0 || dx == 0) 1f else 0.5f
+            val w = if (dy == 0 && dx == 0) 10f else if (dy == 0 || dx == 0) 1f else 0.5f
             sum += g[y][x] * w; wsum += w
         }
         return if (wsum == 0f) 0f else sum / wsum
