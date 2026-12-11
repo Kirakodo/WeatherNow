@@ -11,10 +11,14 @@ object Background {
     fun unrestricted(c: Context): Boolean =
         c.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(c.packageName) == true
 
-    /** Öffnet die Android-Liste „Akku-Optimierung“ (ohne Sonder-Berechtigung): dort WeatherNow auf „Nicht optimieren“. */
+    /** Fragt Android, WeatherNow von der Akku-Optimierung auszunehmen (ein Dialog, „Zulassen“ tippen). */
+    @android.annotation.SuppressLint("BatteryLife")
     fun ask(c: Context) {
-        runCatching { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { openAppSettings(c) }
+        runCatching {
+            c.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure {
+            runCatching { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
     }
 
     /** Android 11+: „Immer zulassen“ geht nur über die App-Einstellungen. */

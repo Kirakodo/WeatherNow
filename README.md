@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.3.7 – Testversion.
+> Status: v0.3.8 – Testversion.
 
 ## Download
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.3.8 (2026-12-11): Akku-Ausnahme wieder da (einmalige Frage „Zulassen“), damit Pushes bei geschlossener App zuverlässig kommen. Test, ob Play Protect damit ruhig bleibt.
 - v0.3.7 (2026-12-11): Update direkt in der App wie bei Jarvis (laden, prüfen, „Aktualisieren“ tippen). Damit Play Protect nicht anschlägt, ist alles wie bei Jarvis aufgebaut: gleiche Berechtigungen, gleiches Ziel-Android, kein Nachladen von Fern-Einstellungen mehr.
 - Server 1.3.1 (2026-12-11): `&format=kira` liefert eine kurze Funkzeile für ThinkKira-Geräte (Wetter-Seite am ThinkKiraGAT).
 - Server 1.3.0 (2026-12-11): Wetter-API für eigene Geräte (Jarvis, ThinkKira): echte DWD-Stationswerte, Tageswerte und Regen-Vorhersage je Ort. Token per AMP-Konsole `apitoken neu NAME`, siehe docs/AMP-SERVER.md.
