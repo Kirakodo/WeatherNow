@@ -93,6 +93,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
     val place = state.selected
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopBar(vm, state, onPlaces, onShare, onSettings)
+        UpdateBanner(state)
 
         RainRing(f, Modifier.padding(top = 8.dp).size(290.dp).align(Alignment.CenterHorizontally)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(56.dp)) {
@@ -175,4 +176,24 @@ fun Chip(label: String, onClick: () -> Unit) {
         Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(wn.surface2).clickable { onClick() }.padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+}
+
+/** Hinweis oben, wenn eine neuere Version bei GitHub liegt. */
+@Composable
+fun UpdateBanner(state: UiState) {
+    val v = state.updateVersion ?: return
+    val wn = LocalWn.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(wn.accent)
+            .clickable { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(de.kirakodo.weathernow.data.UpdateChecker.APK_URL))) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Update verfügbar: v$v", color = wn.onAccent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("Antippen zum Herunterladen und drüber installieren", color = wn.onAccent, fontSize = 12.sp)
+        }
+        Icon(Icons.Filled.ArrowDropDown, null, tint = wn.onAccent)
+    }
 }

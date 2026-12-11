@@ -164,6 +164,14 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             }
         }
         runCatching { RainWidget().updateAll(c) }
+        // Neue App-Version? Einmal pro Version melden.
+        runCatching {
+            val u = de.kirakodo.weathernow.data.UpdateChecker.check(c, prefs)
+            if (u != null && prefs.pushUpdate && !prefs.wasNotified("update_${u.version}")) {
+                prefs.markNotified("update_${u.version}")
+                Notifications.update(c, u.version)
+            }
+        }
         scheduleNext(c)
         return Result.success()
     }

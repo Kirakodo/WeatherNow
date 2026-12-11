@@ -24,6 +24,7 @@ object Notifications {
     const val CH_HEAVY = "warn_heavy"   // Starkregen
     const val CH_PAUSE = "warn_pause"   // Regenpause
     const val CH_DAILY = "daily"        // Tages-Info
+    const val CH_UPDATE = "update"
     const val CH_LIVE = "live"
     private const val LIVE_ID = 1
     private const val GROUP = "wn_warn"
@@ -39,6 +40,7 @@ object Notifications {
         nm.createNotificationChannel(NotificationChannel(CH_HEAVY, "Starkregen-Warnung", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_PAUSE, "Regenpause", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_DAILY, "Tages-Info am Morgen", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_UPDATE, "App-Update", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_LIVE, "Live-Status", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
     }
 
@@ -74,6 +76,25 @@ object Notifications {
         }
         if (expireAtMillis != null) b.setTimeoutAfter((expireAtMillis - System.currentTimeMillis()).coerceAtLeast(60_000))
         runCatching { NotificationManagerCompat.from(c).notify(id, b.build()) }
+    }
+
+    /** Meldung: neue App-Version, Antippen lädt die APK. */
+    fun update(c: Context, version: String) {
+        if (!allowed(c)) return
+        val dl = PendingIntent.getActivity(
+            c, 7, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(de.kirakodo.weathernow.data.UpdateChecker.APK_URL)),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(c, CH_UPDATE)
+            .setSmallIcon(R.drawable.ic_stat_rain)
+            .setColor(ACCENT)
+            .setContentTitle("Update verfügbar: v$version")
+            .setContentText("Antippen zum Herunterladen")
+            .setContentIntent(dl)
+            .addAction(R.drawable.ic_stat_rain, "Herunterladen", dl)
+            .setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(c).notify(9, n) }
     }
 
     /** Farbiges Rund-Bild für große Icons (Handy und Uhr): Ring + Zahl. */

@@ -45,6 +45,20 @@ class Prefs(context: Context) {
         get() = sp.getInt("dailyHour", 7)
         set(v) = sp.edit().putInt("dailyHour", v).apply()
 
+    // ---------- App-Update ----------
+    var updateCheckedAt: Long
+        get() = sp.getLong("updAt", 0L)
+        set(v) = sp.edit().putLong("updAt", v).apply()
+    var latestVersion: String
+        get() = sp.getString("updVer", "")!!
+        set(v) = sp.edit().putString("updVer", v).apply()
+    var latestNotes: String
+        get() = sp.getString("updNotes", "")!!
+        set(v) = sp.edit().putString("updNotes", v).apply()
+    var pushUpdate: Boolean
+        get() = sp.getBoolean("pushUpdate", true)
+        set(v) = sp.edit().putBoolean("pushUpdate", v).apply()
+
     var ignoreDrizzle: Boolean
         get() = sp.getBoolean("ignoreDrizzle", false)
         set(v) = sp.edit().putBoolean("ignoreDrizzle", v).apply()

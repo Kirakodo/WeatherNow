@@ -31,6 +31,8 @@ data class UiState(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val settingsVersion: Int = 0,
     val feedbackThanks: Boolean = false,
+    /** Neuere App-Version, falls vorhanden */
+    val updateVersion: String? = null,
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -43,6 +45,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         reloadPlaces()
         val cached = prefs.places.associate { it.id to prefs.loadForecast(it.id) }.filterValues { it != null }.mapValues { it.value!! }
         _state.update { it.copy(theme = prefs.themeMode, forecasts = cached, forecast = cached[prefs.selectedPlaceId]) }
+        checkUpdate(false)
         viewModelScope.launch {
             while (true) {
                 refresh()
@@ -77,6 +80,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update { it.copy(forecasts = it.forecasts + (f.placeId to f)) }
                 }
             }
+        }
+    }
+
+    fun checkUpdate(force: Boolean) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val u = de.kirakodo.weathernow.data.UpdateChecker.check(getApplication(), prefs, force)
+            _state.update { it.copy(updateVersion = u?.version) }
         }
     }
 
