@@ -112,12 +112,12 @@ object RadarMapRepository {
     private val STOPS = floatArrayOf(0.1f, 0.3f, 1f, 3f, 8f, 20f, 50f)
     private val COLS = arrayOf(
         intArrayOf(0, 120, 205, 255),
-        intArrayOf(120, 95, 190, 255),
-        intArrayOf(175, 55, 155, 255),
-        intArrayOf(205, 35, 110, 245),
-        intArrayOf(225, 30, 65, 205),
-        intArrayOf(235, 45, 25, 120),
-        intArrayOf(240, 95, 10, 55),
+        intArrayOf(130, 80, 200, 255),
+        intArrayOf(180, 50, 165, 255),
+        intArrayOf(205, 40, 125, 255),
+        intArrayOf(220, 35, 80, 225),
+        intArrayOf(230, 45, 30, 140),
+        intArrayOf(235, 95, 10, 60),
     )
     private val LOG_STOPS = FloatArray(STOPS.size) { kotlin.math.ln(STOPS[it]) }
 
