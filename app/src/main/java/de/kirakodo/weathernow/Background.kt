@@ -21,6 +21,10 @@ object Background {
         }
     }
 
+    fun backgroundLocation(c: Context): Boolean =
+        androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+
     /** Android 11+: „Immer zulassen“ geht nur über die App-Einstellungen. */
     fun openAppSettings(c: Context) {
         runCatching {

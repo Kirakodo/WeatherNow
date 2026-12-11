@@ -100,6 +100,9 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                     LinkRow(if (bgOk) "Hintergrund-Prüfung aktiv ✓" else "Akku-Optimierung ausschalten") {
                         if (!bgOk) de.kirakodo.weathernow.Background.ask(ctx) else de.kirakodo.weathernow.Background.openAppSettings(ctx)
                     }
+                    if (!de.kirakodo.weathernow.Background.backgroundLocation(ctx)) {
+                        LinkRow("Standort auch bei geschlossener App") { de.kirakodo.weathernow.Background.openAppSettings(ctx) }
+                    }
                     LinkRow("Ton & Vibration") {
                         ctx.startActivity(
                             Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
