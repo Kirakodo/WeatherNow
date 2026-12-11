@@ -78,22 +78,35 @@ private val ESRI_LIGHT = EsriSource("EsriLightGray", "Canvas/World_Light_Gray_Ba
 private val ESRI_LIGHT_LABELS = EsriSource("EsriLightGrayRef", "Canvas/World_Light_Gray_Reference", 16)
 private val ESRI_SAT = EsriSource("EsriSat", "World_Imagery", 18)
 private val ESRI_SAT_LABELS = EsriSource("EsriPlaces", "Reference/World_Boundaries_and_Places", 18)
+private val ESRI_ROADS = EsriSource("EsriRoads", "Reference/World_Transportation", 18)
 
 private val STYLE_NAMES = listOf("Dunkel", "Satellit", "Hell")
 
-/** Dunkle Karte bläulich einfärben, wie im Vorbild. */
+/** Dunkle Karte petrol/nachtblau einfärben, wie im Vorbild. */
 private val NIGHT_TINT = ColorMatrixColorFilter(
     ColorMatrix(
         floatArrayOf(
-            0.55f, 0f, 0f, 0f, 8f,
-            0f, 0.85f, 0f, 0f, 30f,
-            0f, 0f, 1.05f, 0f, 48f,
+            0.50f, 0f, 0f, 0f, 6f,
+            0f, 0.95f, 0f, 0f, 34f,
+            0f, 0f, 1.05f, 0f, 50f,
             0f, 0f, 0f, 1f, 0f,
         ),
     ),
 )
 
 /** Zeichnet das eigene Radarbild verzerrungsfrei zwischen seine 4 Eckpunkte. */
+/** Ortsnamen auf der dunklen Karte heller machen (weiß statt grau). */
+private val LABEL_BRIGHT = ColorMatrixColorFilter(
+    ColorMatrix(
+        floatArrayOf(
+            1.35f, 0f, 0f, 0f, 20f,
+            0f, 1.35f, 0f, 0f, 20f,
+            0f, 0f, 1.35f, 0f, 20f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
 private class RadarBitmapOverlay : Overlay() {
     var bitmap: Bitmap? = null
     var corners: List<GeoPoint> = emptyList()
@@ -148,13 +161,22 @@ fun RadarScreen(state: UiState) {
             loadingLineColor = android.graphics.Color.TRANSPARENT
         }
     }
+    val roadProvider = remember { org.osmdroid.tileprovider.MapTileProviderBasic(ctx, ESRI_ROADS) }
+    val roads = remember {
+        org.osmdroid.views.overlay.TilesOverlay(roadProvider, ctx).apply {
+            loadingBackgroundColor = android.graphics.Color.TRANSPARENT
+            loadingLineColor = android.graphics.Color.TRANSPARENT
+        }
+    }
+    var showInfo by remember { mutableStateOf(false) }
     val map = remember {
         MapView(ctx).apply {
             setMultiTouchControls(true)
             zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 5.0
-            maxZoomLevel = 13.0
+            maxZoomLevel = 15.0
             controller.setZoom(8.0)
+            overlays.add(roads)
             overlays.add(radar)
             overlays.add(labels)
         }
@@ -163,9 +185,9 @@ fun RadarScreen(state: UiState) {
     LaunchedEffect(style) {
         prefs.mapStyle = style
         when (style) {
-            1 -> { map.setTileSource(ESRI_SAT); map.overlayManager.tilesOverlay.setColorFilter(null); labels.setColorFilter(null); labelProvider.tileSource = ESRI_SAT_LABELS }
-            2 -> { map.setTileSource(ESRI_LIGHT); map.overlayManager.tilesOverlay.setColorFilter(null); labels.setColorFilter(null); labelProvider.tileSource = ESRI_LIGHT_LABELS }
-            else -> { map.setTileSource(ESRI_DARK); map.overlayManager.tilesOverlay.setColorFilter(NIGHT_TINT); labels.setColorFilter(NIGHT_TINT); labelProvider.tileSource = ESRI_DARK_LABELS }
+            1 -> { roads.isEnabled = true; map.setTileSource(ESRI_SAT); map.overlayManager.tilesOverlay.setColorFilter(null); labels.setColorFilter(null); labelProvider.tileSource = ESRI_SAT_LABELS }
+            2 -> { roads.isEnabled = false; map.setTileSource(ESRI_LIGHT); map.overlayManager.tilesOverlay.setColorFilter(null); labels.setColorFilter(null); labelProvider.tileSource = ESRI_LIGHT_LABELS }
+            else -> { roads.isEnabled = false; map.setTileSource(ESRI_DARK); map.overlayManager.tilesOverlay.setColorFilter(NIGHT_TINT); labels.setColorFilter(LABEL_BRIGHT); labelProvider.tileSource = ESRI_DARK_LABELS }
         }
         map.invalidate()
     }
@@ -209,6 +231,22 @@ fun RadarScreen(state: UiState) {
 
     Box(Modifier.fillMaxSize()) {
         AndroidView({ map }, Modifier.fillMaxSize())
+
+        // Quellen hinter einem kleinen „i“
+        Box(
+            Modifier.align(Alignment.TopStart).padding(12.dp).size(32.dp).clip(CircleShape)
+                .background(wn.bg.copy(alpha = .92f)).clickable { showInfo = !showInfo },
+            contentAlignment = Alignment.Center,
+        ) { Text("i", color = wn.accent, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) }
+        if (showInfo) {
+            Text(
+                "Radar: Deutscher Wetterdienst\nKarte: © Esri, HERE, Garmin, OpenStreetMap",
+                color = wn.ink, fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 50.dp)
+                    .clip(RoundedCornerShape(12.dp)).background(wn.bg.copy(alpha = .95f))
+                    .clickable { showInfo = false }.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
 
         // Kartenstil umschalten
         Row(
@@ -257,27 +295,29 @@ fun RadarScreen(state: UiState) {
                     modifier = Modifier.weight(1f),
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("-30 Min", color = wn.muted, fontSize = 11.sp)
-                Text("jetzt", color = wn.muted, fontSize = 11.sp)
-                Text("+2 Std.", color = wn.muted, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth().padding(start = 56.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                val n = frames.size
+                if (n > 1) for (k in 0..4) {
+                    val ft = frames[(k * (n - 1) / 4.0).toInt()].time
+                    Text(HHMM.format(ft), color = wn.muted, fontSize = 11.sp)
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-                Legend(Color(0xFF7FC4FF), "leicht"); Legend(Color(0xFF3D8BFF), "mäßig"); Legend(Color(0xFF2338C8), "stark"); Legend(Color(0xFFE0405A), "sehr stark")
-                Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Leicht", color = wn.muted, fontSize = 11.sp)
+                Text("Mittel", color = wn.muted, fontSize = 11.sp)
+                Text("Stark", color = wn.muted, fontSize = 11.sp)
+            }
+            Box(
+                Modifier.padding(top = 4.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color(0xFF8CCBFF), Color(0xFF5FBEFF), Color(0xFF2F8CFF), Color(0xFF1E41CD), Color(0xFF2D1978), Color(0xFF5F0A37)),
+                    ),
+                ),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(14.dp))
                 Text(state.selected?.name ?: "", color = wn.muted, fontSize = 11.sp)
             }
-            Text("Radar: Deutscher Wetterdienst · Karte: © Esri, HERE, Garmin, OpenStreetMap", color = wn.muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
         }
     }
-}
-
-@Composable
-private fun Legend(c: Color, label: String) {
-    val wn = LocalWn.current
-    Box(Modifier.width(14.dp).height(8.dp).clip(CircleShape).background(c))
-    Spacer(Modifier.width(4.dp))
-    Text(label, color = wn.muted, fontSize = 11.sp)
-    Spacer(Modifier.width(8.dp))
 }

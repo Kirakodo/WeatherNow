@@ -62,7 +62,7 @@ class MapFrame(val time: Instant, val bitmap: Bitmap)
 class RadarArea(val frames: List<MapFrame>, val corners: List<Pair<Double, Double>>)
 
 object RadarMapRepository {
-    private const val HALF = 160 // Pixel = km in jede Richtung
+    private const val HALF = 230 // Pixel = km in jede Richtung
 
     suspend fun load(lat: Double, lon: Double, snow: Boolean): RadarArea = withContext(Dispatchers.IO) {
         val (r, c) = RadolanGrid.toPixel(lat, lon)
@@ -108,31 +108,63 @@ object RadarMapRepository {
         return ShortArray(bytes.size / 2) { i -> ((bytes[2 * i].toInt() and 0xFF) or ((bytes[2 * i + 1].toInt() and 0xFF) shl 8)).toShort() }
     }
 
-    /** Farben wie im Vorbild-Screenshot: Blautöne, transparent, sehr stark = rot. */
-    private val RAIN = intArrayOf(
-        0x9E8CCBFF.toInt(), 0xB46FB4FF.toInt(), 0xC84A90FF.toInt(), 0xD82F6BF5.toInt(), 0xE62338C8.toInt(), 0xEBE0405A.toInt(),
+    /** Stützpunkte mm/h -> Farbe (ARGB): weiches Hellblau, kräftiges Blau, dunkler Kern. */
+    private val STOPS = floatArrayOf(0.1f, 0.3f, 1f, 3f, 8f, 20f, 50f)
+    private val COLS = arrayOf(
+        intArrayOf(0, 120, 205, 255),
+        intArrayOf(120, 95, 190, 255),
+        intArrayOf(175, 55, 155, 255),
+        intArrayOf(205, 35, 110, 245),
+        intArrayOf(225, 30, 65, 205),
+        intArrayOf(235, 45, 25, 120),
+        intArrayOf(240, 95, 10, 55),
     )
-    private val SNOW = intArrayOf(
-        0x64E6E0FF, 0x96D2C8FF.toInt(), 0xB4B8A6FF.toInt(), 0xCC9F86FF.toInt(), 0xDC8063F0.toInt(), 0xE6E0405A.toInt(),
-    )
+    private val LOG_STOPS = FloatArray(STOPS.size) { kotlin.math.ln(STOPS[it]) }
 
-    private fun color(mmh: Float, snow: Boolean): Int {
-        // Blau wie in der Legende, auch bei Schnee (Schnee steht in der Vorhersage als Text)
-        val p = RAIN
-        return when {
-            mmh < 0.2f -> 0
-            mmh < 0.5f -> p[0]
-            mmh < 1f -> p[1]
-            mmh < 2f -> p[2]
-            mmh < 5f -> p[3]
-            mmh < 10f -> p[4]
-            else -> p[5]
-        }
+    private fun color(mmh: Float): Int {
+        if (mmh < STOPS[0]) return 0
+        val l = kotlin.math.ln(mmh)
+        var i = 0
+        while (i < STOPS.size - 2 && l > LOG_STOPS[i + 1]) i++
+        val f = ((l - LOG_STOPS[i]) / (LOG_STOPS[i + 1] - LOG_STOPS[i])).coerceIn(0f, 1f)
+        val a = COLS[i]; val b = COLS[i + 1]
+        fun mix(k: Int) = (a[k] + (b[k] - a[k]) * f).roundToInt()
+        return (mix(0) shl 24) or (mix(1) shl 16) or (mix(2) shl 8) or mix(3)
     }
 
-    private fun toBitmap(v: ShortArray, w: Int, h: Int, snow: Boolean): Bitmap {
-        val px = IntArray(w * h)
-        for (i in 0 until minOf(px.size, v.size)) px[i] = color((v[i].toInt() and 0xFFFF) * 0.12f, snow)
+    /** Box-Weichzeichner (zeilen- und spaltenweise), zweimal angewendet = fast Gauß. */
+    private fun blur(src: FloatArray, w: Int, h: Int, r: Int): FloatArray {
+        val tmp = FloatArray(src.size)
+        val out = FloatArray(src.size)
+        val n = 2 * r + 1
+        for (y in 0 until h) {
+            var sum = 0f
+            for (x in -r..r) sum += src[y * w + x.coerceIn(0, w - 1)]
+            for (x in 0 until w) {
+                tmp[y * w + x] = sum / n
+                sum += src[y * w + (x + r + 1).coerceAtMost(w - 1)] - src[y * w + (x - r).coerceAtLeast(0)]
+            }
+        }
+        for (x in 0 until w) {
+            var sum = 0f
+            for (y in -r..r) sum += tmp[y.coerceIn(0, h - 1) * w + x]
+            for (y in 0 until h) {
+                out[y * w + x] = sum / n
+                sum += tmp[(y + r + 1).coerceAtMost(h - 1) * w + x] - tmp[(y - r).coerceAtLeast(0) * w + x]
+            }
+        }
+        return out
+    }
+
+    private fun toBitmap(v: ShortArray, w: Int, h: Int, @Suppress("UNUSED_PARAMETER") snow: Boolean): Bitmap {
+        var mm = FloatArray(w * h)
+        for (i in 0 until minOf(mm.size, v.size)) {
+            val raw = v[i].toInt() and 0xFFFF
+            // 2500+ = Fehlwert/kein Radar
+            mm[i] = if (raw >= 2500) 0f else raw * 0.12f
+        }
+        mm = blur(blur(mm, w, h, 2), w, h, 2)
+        val px = IntArray(w * h) { color(mm[it]) }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 }
