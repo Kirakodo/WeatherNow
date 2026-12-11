@@ -206,8 +206,7 @@ fun UpdateBanner(state: UiState) {
     val st by de.kirakodo.weathernow.AppUpdater.status.collectAsState()
     val sub = when (val s = st) {
         is de.kirakodo.weathernow.AppUpdater.Status.Loading -> "Wird geladen … ${s.percent} %"
-        de.kirakodo.weathernow.AppUpdater.Status.Installing -> "Wird installiert …"
-        de.kirakodo.weathernow.AppUpdater.Status.NeedPermission -> "Bitte „Aus dieser Quelle zulassen“ einschalten"
+        de.kirakodo.weathernow.AppUpdater.Status.Done -> "Geladen: Benachrichtigung „WeatherNow-Update“ antippen"
         is de.kirakodo.weathernow.AppUpdater.Status.Error -> s.msg + " · erneut tippen"
         else -> "Antippen zum Aktualisieren"
     }
