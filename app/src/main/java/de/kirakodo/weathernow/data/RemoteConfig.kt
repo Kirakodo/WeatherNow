@@ -85,6 +85,6 @@ object RemoteConfig {
             stops[i] = e.getDouble(0).toFloat()
             IntArray(4) { k -> e.getInt(k + 1).coerceIn(0, 255) }
         }
-        if (stops.zipWithNext().any { (a, b) -> b <= a } || stops[0] <= 0f) null else stops to cols
+        if ((1 until stops.size).any { stops[it] <= stops[it - 1] } || stops[0] <= 0f) null else stops to cols
     }.getOrNull()
 }
