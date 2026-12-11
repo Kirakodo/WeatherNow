@@ -43,6 +43,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 - v0.3.8 (2026-12-11): Akku-Ausnahme wieder da (einmalige Frage „Zulassen“), damit Pushes bei geschlossener App zuverlässig kommen. Test, ob Play Protect damit ruhig bleibt.
 - v0.3.7 (2026-12-11): Update direkt in der App wie bei Jarvis (laden, prüfen, „Aktualisieren“ tippen). Damit Play Protect nicht anschlägt, ist alles wie bei Jarvis aufgebaut: gleiche Berechtigungen, gleiches Ziel-Android, kein Nachladen von Fern-Einstellungen mehr.
 - Server 1.3.1 (2026-12-11): `&format=kira` liefert eine kurze Funkzeile für ThinkKira-Geräte (Wetter-Seite am ThinkKiraGAT).
+- Server 1.4.0 (2026-12-11): Radar-API `/api/v1/radar` (DWD-Radar und -Vorhersage um einen Ort) für Jarvis.
 - Server 1.3.0 (2026-12-11): Wetter-API für eigene Geräte (Jarvis, ThinkKira): echte DWD-Stationswerte, Tageswerte und Regen-Vorhersage je Ort. Token per AMP-Konsole `apitoken neu NAME`, siehe docs/AMP-SERVER.md.
 - v0.3.6 (2026-12-11): Heimat-Adresse in den Einstellungen (mit Adress-Vorschlägen). Eigene Tuya-Wetterstation im Experten-Menü verbinden: Temperatur und Regen der Station fließen am Heimatort (bis 3 km) in die Vorhersage ein.
 - v0.3.5 (2026-12-11): Widget-Auswahl zeigt Beispielbilder statt Ladekreis. Radar: kein blauer Schleier mehr, wo kein Regen ist (Störechos unter 0,2 mm/h ausgeblendet), Regen am Rand des Radarbildes weich ausgeblendet statt hart abgeschnitten, Quellen-Hinweis kleiner und ohne Überlappung.
