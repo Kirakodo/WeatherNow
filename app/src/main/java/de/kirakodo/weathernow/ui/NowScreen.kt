@@ -174,7 +174,7 @@ private fun FeedbackCard(vm: AppViewModel, state: UiState, f: Forecast) {
     val wn = LocalWn.current
     WnCard(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
         if (state.feedbackThanks) {
-            Text("Danke! Die KI lernt für diesen Ort dazu.", color = wn.ink, fontSize = 14.sp)
+            Text("Danke! So wird WeatherNow immer besser.", color = wn.ink, fontSize = 14.sp)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Regnet oder schneit es gerade bei dir?", color = wn.ink, fontSize = 14.sp, modifier = Modifier.weight(1f))

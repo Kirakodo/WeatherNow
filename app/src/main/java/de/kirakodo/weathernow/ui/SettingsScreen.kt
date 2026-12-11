@@ -96,7 +96,7 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                 }
 
                 Section("Genauigkeit & Anzeige")
-                SwitchRow("KI-Verfeinerung", "rechnet auf dem Handy nach, lernt für deinen Ort", p.aiRefine) { p.aiRefine = it; changed(true) }
+                SwitchRow("KI-Verfeinerung", "genauere Vorhersage für deinen Ort", p.aiRefine) { p.aiRefine = it; changed(true) }
                 SwitchRow("Live-Status in Statusleiste", "Icon mit Minuten bis Regen", p.liveStatus) { p.liveStatus = it; changed(true) }
 
                 Section("App-Update")
