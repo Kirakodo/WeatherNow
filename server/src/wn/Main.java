@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 
 /** WeatherNow-Server für AMP: rechnet die stärkere KI-Vorhersage für die App. */
 public final class Main {
-    static final String VERSION = "1.1.0";
+    static final String VERSION = "1.1.1";
 
     private final Log log;
     private final String appKey;

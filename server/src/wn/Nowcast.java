@@ -29,7 +29,10 @@ public final class Nowcast {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
 
     static final class Frame { final Instant t; final float[][] g; Frame(Instant t, float[][] g) { this.t = t; this.g = g; } }
-    static final class Radar { final List<Frame> frames; final long loaded; Radar(List<Frame> f) { frames = f; loaded = System.currentTimeMillis(); } }
+    static final class Radar {
+        final List<Frame> frames; final long loaded; final int cy, cx;
+        Radar(List<Frame> f, int cy, int cx) { frames = f; this.cy = cy; this.cx = cx; loaded = System.currentTimeMillis(); }
+    }
     static final class Pending { final String cell; final long target; final int bucket; final float own, dwd; Pending(String c, long t, int b, float o, float d) { cell = c; target = t; bucket = b; own = o; dwd = d; } }
 
     private final Map<String, Radar> cache = new ConcurrentHashMap<>();
@@ -75,30 +78,70 @@ public final class Nowcast {
     // ------------------------------------------------------------------------------------------
     private Radar load(double lat, double lon) throws Exception {
         Instant now = Instant.now();
-        String start = now.minus(40, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES).toString();
+        String start = now.minus(35, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES).toString();
         String end = now.plus(125, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES).toString();
         String base = System.getenv().getOrDefault("WN_RADAR_URL", "https://api.brightsky.dev/radar");
-        String url = base + "?lat=" + lat + "&lon=" + lon + "&distance=40000&format=plain"
+        // "compressed" (zlib, 2-Byte-Werte) statt "plain": kleiner und von Bright Sky auch bei grossem Ausschnitt angenommen
+        String url = base + "?lat=" + fmt(lat) + "&lon=" + fmt(lon) + "&distance=40000&format=compressed"
             + "&date=" + URLEncoder.encode(start, StandardCharsets.UTF_8) + "&last_date=" + URLEncoder.encode(end, StandardCharsets.UTF_8);
         HttpResponse<String> res = HTTP.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(40))
             .header("User-Agent", "WeatherNow-Server").header("Accept", "application/json").build(), HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() / 100 != 2) throw new IllegalStateException("Bright Sky HTTP " + res.statusCode());
+        if (res.statusCode() / 100 != 2) {
+            String body = res.body() == null ? "" : res.body().replaceAll("\\s+", " ");
+            throw new IllegalStateException("Bright Sky HTTP " + res.statusCode() + (body.isEmpty() ? "" : ": " + body.substring(0, Math.min(200, body.length()))));
+        }
         Map<String, Object> json = Json.obj(Json.parse(res.body()));
+        List<Object> bb = Json.list(json.get("bbox"));
+        if (bb.size() != 4) throw new IllegalStateException("Bright Sky: kein Ausschnitt (bbox) in der Antwort");
+        int top = (int) Json.num(bb.get(0), 0), left = (int) Json.num(bb.get(1), 0), bottom = (int) Json.num(bb.get(2), 0), right = (int) Json.num(bb.get(3), 0);
+        int h = bottom - top + 1, w = right - left + 1;
         List<Frame> frames = new ArrayList<>();
         for (Object fo : Json.list(json.get("radar"))) {
             Map<String, Object> f = Json.obj(fo);
             Instant t = OffsetDateTime.parse(Json.str(f.get("timestamp"), "")).toInstant();
-            List<Object> rows = Json.list(f.get("precipitation_5"));
-            float[][] g = new float[rows.size()][];
-            for (int y = 0; y < rows.size(); y++) {
-                List<Object> row = Json.list(rows.get(y));
-                g[y] = new float[row.size()];
-                for (int x = 0; x < row.size(); x++) g[y][x] = (float) (Json.num(row.get(x), 0) * 0.12); // mm/h
+            Object pv = f.get("precipitation_5");
+            float[][] g = new float[h][w];
+            if (pv instanceof String) {
+                byte[] raw = inflate(java.util.Base64.getDecoder().decode((String) pv));
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                    int i = 2 * (y * w + x);
+                    if (i + 1 >= raw.length) break;
+                    int v = (raw[i] & 0xFF) | ((raw[i + 1] & 0xFF) << 8);
+                    g[y][x] = v * 0.12f; // 0,01 mm/5 min -> mm/h
+                }
+            } else {
+                List<Object> rows = Json.list(pv);
+                for (int y = 0; y < Math.min(h, rows.size()); y++) {
+                    List<Object> row = Json.list(rows.get(y));
+                    for (int x = 0; x < Math.min(w, row.size()); x++) g[y][x] = (float) (Json.num(row.get(x), 0) * 0.12);
+                }
             }
             frames.add(new Frame(t, g));
         }
         frames.sort((a, b) -> a.t.compareTo(b.t));
-        return new Radar(frames);
+        int cy = h / 2, cx = w / 2;
+        Map<String, Object> pos = Json.obj(json.get("latlon_position"));
+        if (pos != null && pos.get("x") != null && pos.get("y") != null) {
+            int px = (int) Math.round(Json.num(pos.get("x"), cx)), py = (int) Math.round(Json.num(pos.get("y"), cy));
+            if (px >= 0 && px < w && py >= 0 && py < h) { cx = px; cy = py; }
+        }
+        return new Radar(frames, cy, cx);
+    }
+
+    private static String fmt(double v) { return String.format(java.util.Locale.ROOT, "%.4f", v); }
+
+    private static byte[] inflate(byte[] in) throws Exception {
+        java.util.zip.Inflater inf = new java.util.zip.Inflater();
+        inf.setInput(in);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(in.length * 4);
+        byte[] buf = new byte[65536];
+        while (!inf.finished()) {
+            int n = inf.inflate(buf);
+            if (n == 0 && (inf.needsInput() || inf.needsDictionary())) break;
+            out.write(buf, 0, n);
+        }
+        inf.end();
+        return out.toByteArray();
     }
 
     private Map<String, Object> compute(Radar r, Instant now, String cell) {
@@ -107,7 +150,7 @@ public final class Nowcast {
         for (Frame f : fr) if (!f.t.isAfter(now)) obs.add(f);
         if (fr.isEmpty()) throw new IllegalStateException("keine Radardaten");
         int h = fr.get(0).g.length, w = h > 0 ? fr.get(0).g[0].length : 0;
-        int cy = h / 2, cx = w / 2;
+        int cy = r.cy, cx = r.cx;
 
         // Zugbahn aus bis zu 3 Bildpaaren (neuere zählen mehr)
         double vy = 0, vx = 0, wsum = 0;
@@ -180,8 +223,7 @@ public final class Nowcast {
         Map<Long, Float> observed = new LinkedHashMap<>();
         for (Frame f : r.frames) {
             if (f.t.isAfter(now) || f.g.length == 0) continue;
-            int cy = f.g.length / 2, cx = f.g[0].length / 2;
-            observed.put(f.t.getEpochSecond() / 300 * 300, f.g[cy][cx]);
+            observed.put(f.t.getEpochSecond() / 300 * 300, f.g[r.cy][r.cx]);
         }
         synchronized (pending) {
             Iterator<Pending> it = pending.iterator();
