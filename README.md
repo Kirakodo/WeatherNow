@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.2.0 – Testversion.
+> Status: v0.2.1 – Testversion.
 
 ## Download
 
@@ -15,7 +15,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 
 - **Jetzt:** 2-Stunden-Ring, minutengenau: „Regen beginnt in 14 Min“, Beginn / Stärkste / Ende
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten + Liste aller Wechsel (trocken, leicht, mäßig, stark)
-- **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, Karte Dunkel / Satellit / Hell
+- **Radar:** eigenes Radarbild aus den DWD-Daten, -30 Min bis +2 Std., Play-Animation, Karte Dunkel / Satellit / Hell (mit Ortsnamen)
 - **Orte:** Suche, Favoriten, Glocke = Push pro Ort
 - **Push:** „Regen in X Min“ (Vorwarnzeit 5/10/15/30 Min), „Regen endet in X Min“, Ruhezeit, Niesel ignorieren
 - **Live-Status-Icon** in der Statusleiste (Zahl im Ring) und **Homescreen-Widget**
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.2.1 (2026-12-11): Karte ohne „API KEY REQUIRED“ (Esri-Kacheln mit Ortsnamen), Niederschlag immer blau wie in der Legende. Server 1.1.0 zeigt Adressen und Verbindungsanleitung in der AMP-Konsole.
 - v0.2.0 (2026-12-11): neues Logo „Radar“, optionaler AMP-Server (Einstellungen → AMP-Server; Vorlage für AMP im Repo, Anleitung in docs/AMP-SERVER.md).
 - v0.1.1 (2026-12-11): Radar wieder sichtbar (selbst gezeichnet aus DWD-Daten), Kartenstile Dunkel/Satellit/Hell, weniger Fehlalarme (höhere Schwelle, Abgleich mit Wetterstation, kurze Ausreißer raus), eigener Standort-Punkt, App-Logo als PNG.
 - v0.1.0 (2026-12-11): Erste Testversion mit allen Seiten, Push, Live-Icon, Widget und Handy-KI.
