@@ -78,29 +78,31 @@ object AppUpdater {
             c.connectTimeout = 15000; c.readTimeout = 30000
             c.setRequestProperty("User-Agent", "WeatherNow-App")
             val code = c.responseCode
-            if (code in 300..399) { u = URL(URL(u), c.getHeaderField("Location")).toString(); c.disconnect() }
+            if (code in 300..399) {
+                val loc = c.getHeaderField("Location"); c.disconnect()
+                if (loc == null || !loc.startsWith("https://")) throw IllegalStateException("Umleitung ohne https")
+                u = loc
+            }
             else if (code == 200) return c
             else throw IllegalStateException("HTTP $code")
         }
         throw IllegalStateException("zu viele Weiterleitungen")
     }
 
+    @Suppress("DEPRECATION")
+    private fun code(p: android.content.pm.PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong()
+
+    /** Wie bei Jarvis: erst komplett in den Cache laden, prüfen, dann installieren. */
     private fun install(c: Context) {
+        val dir = java.io.File(c.cacheDir, "update").apply { mkdirs() }
+        val apk = java.io.File(dir, "WeatherNow.apk")
         val conn = open(UpdateChecker.APK_URL)
         val total = conn.contentLengthLong
-        val installer = c.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(c.packageName)
-            if (total > 0) setSize(total)
-            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-        }
-        val id = installer.createSession(params)
-        val session = installer.openSession(id)
+        var done = 0L
         try {
             conn.inputStream.use { input ->
-                session.openWrite("WeatherNow.apk", 0, if (total > 0) total else -1).use { out ->
+                java.io.FileOutputStream(apk).use { out ->
                     val buf = ByteArray(64 * 1024)
-                    var done = 0L
                     var last = -1
                     while (true) {
                         val n = input.read(buf)
@@ -110,19 +112,42 @@ object AppUpdater {
                         val p = if (total > 0) (done * 100 / total).toInt() else 0
                         if (p != last) { last = p; _status.value = Status.Loading(p) }
                     }
-                    session.fsync(out)
                 }
             }
-            _status.value = Status.Installing
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-            val pi = PendingIntent.getBroadcast(c, id, Intent(c, UpdateResultReceiver::class.java), flags)
-            session.commit(pi.intentSender)
+        } finally { conn.disconnect() }
+        if (total > 0 && done != total) throw IllegalStateException("Download unvollständig")
+
+        // Nur installieren, wenn es wirklich WeatherNow und neuer ist
+        val pm = c.packageManager
+        val neu = pm.getPackageArchiveInfo(apk.path, 0)
+        val alt = pm.getPackageInfo(c.packageName, 0)
+        if (neu == null || neu.packageName != c.packageName) { apk.delete(); throw IllegalStateException("Datei ist keine WeatherNow-App") }
+        if (code(neu) <= code(alt)) { apk.delete(); _status.value = Status.Error("WeatherNow ist schon aktuell"); return }
+
+        _status.value = Status.Installing
+        val installer = pm.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(c.packageName)
+            setSize(apk.length())
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            if (Build.VERSION.SDK_INT >= 33) setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+        }
+        val id = installer.createSession(params)
+        try {
+            installer.openSession(id).use { session ->
+                java.io.FileInputStream(apk).use { input ->
+                    session.openWrite("WeatherNow.apk", 0, apk.length()).use { out ->
+                        input.copyTo(out, 64 * 1024)
+                        session.fsync(out)
+                    }
+                }
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+                val pi = PendingIntent.getBroadcast(c, id, Intent(c, UpdateResultReceiver::class.java), flags)
+                session.commit(pi.intentSender)
+            }
         } catch (e: Exception) {
-            session.abandon()
+            runCatching { installer.abandonSession(id) }
             throw e
-        } finally {
-            session.close()
-            conn.disconnect()
         }
     }
 
@@ -150,6 +175,8 @@ class UpdateResultReceiver : BroadcastReceiver() {
 /** Nach einem Update: Hintergrundprüfung sofort wieder einplanen. */
 class UpdatedReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) de.kirakodo.weathernow.work.CheckWorker.runNow(c)
+        if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        java.io.File(java.io.File(c.cacheDir, "update"), "WeatherNow.apk").delete()
+        de.kirakodo.weathernow.work.CheckWorker.runNow(c)
     }
 }
