@@ -1,6 +1,5 @@
 package de.kirakodo.weathernow
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,19 +11,11 @@ object Background {
     fun unrestricted(c: Context): Boolean =
         c.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(c.packageName) == true
 
-    /** Fragt Android, WeatherNow von der Akku-Optimierung auszunehmen (ein Dialog, „Zulassen“ tippen). */
-    @SuppressLint("BatteryLife")
+    /** Öffnet die Android-Liste „Akku-Optimierung“ (ohne Sonder-Berechtigung): dort WeatherNow auf „Nicht optimieren“. */
     fun ask(c: Context) {
-        runCatching {
-            c.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure {
-            runCatching { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }
+        runCatching { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { openAppSettings(c) }
     }
-
-    fun backgroundLocation(c: Context): Boolean =
-        androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
 
     /** Android 11+: „Immer zulassen“ geht nur über die App-Einstellungen. */
     fun openAppSettings(c: Context) {

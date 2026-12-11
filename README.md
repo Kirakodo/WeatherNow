@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.3.2 – Testversion.
+> Status: v0.3.3 – Testversion.
 
 ## Download
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.3.3 (2026-12-11): Play-Protect-Warnung behoben: Berechtigungen „Standort im Hintergrund“ und „Akku-Ausnahme anfragen“ entfernt (zusammen mit dem App-Updater hat Play Protect das als schädlich eingestuft). Hintergrund-Prüfung nutzt den zuletzt bekannten Standort; Akku-Optimierung lässt sich weiter in den Einstellungen ausschalten.
 - v0.3.2 (2026-12-11): App-Update wie bei Jarvis: Datei wird erst komplett geladen und geprüft (nur echte, neuere WeatherNow-Version, nur https), dann installiert.
 - v0.3.1 (2026-12-11): Update direkt in der App: Banner „Update verfügbar“ oder Push antippen, die App lädt und installiert die neue Version selbst (einmal „Aktualisieren“ bestätigen, ab Android 12 später ohne Nachfrage). Kein Browser, kein Deinstallieren. Neu: Fern-Einstellungen (`config/app.json`) für Hinweise, Regen-Schwellen, Modell-Gewichtung und Radarfarben ohne neue Version, siehe docs/FERN-EINSTELLUNGEN.md.
 - v0.3.0 (2026-12-11): Neue Radarkarte: weiche, blaue Regenflächen statt Pixel (dunkler Kern bei starkem Regen), größerer Ausschnitt, Zoom bis auf Ortsebene, Straßen auf der Satellitenkarte, hellere Ortsnamen auf der dunklen Karte, Legende als Farbverlauf, Uhrzeiten unter dem Zeitstrahl, Quellenangabe hinter dem „i“.
