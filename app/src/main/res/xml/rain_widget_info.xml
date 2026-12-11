@@ -9,7 +9,7 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:previewLayout="@layout/glance_default_loading_layout"
+    android:previewImage="@drawable/widget_preview_timeline"
     android:description="@string/widget_desc"
     android:configure="de.kirakodo.weathernow.widget.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"
