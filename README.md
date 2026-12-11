@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.3.12 – Testversion.
+> Status: v0.3.13 – Testversion.
 
 ## Download
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.3.13 (2026-12-11): Tuya-Wetterstation wieder entfernt (Experten-Menü, Vorhersage); gespeicherte Tuya-Zugangsdaten werden vom Handy gelöscht. Heimat-Adresse/„Zuhause“ bleibt.
 - v0.3.12 (2026-12-11): Orte: „Zuhause festlegen“ direkt in der Liste (Adresse suchen) und im Bearbeiten-Modus jeden Ort per Haus-Symbol zu „Zuhause“ machen. AMP-Server: Neustart/Stopp aus AMP gilt nicht mehr als Absturz.
 - v0.3.11 (2026-12-11): Standort auch bei geschlossener App wieder möglich (Einstellungen → Hintergrund & Töne → Standort → „Immer zulassen“), damit Warnungen für „Mein Standort“ unterwegs stimmen.
 - v0.3.10 (2026-12-11): App-Update robuster: klappt die direkte Installation nicht, öffnet der nächste Tipp den normalen Android-Installer mit der bereits geladenen Datei; Fehler werden mit Grund angezeigt; nach dem Update kommt „WeatherNow aktualisiert“.

@@ -25,31 +25,13 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putLong("homeLon", java.lang.Double.doubleToRawLongBits(v)).apply()
     val hasHome get() = !homeLat.isNaN() && !homeLon.isNaN()
 
-    // Tuya-Wetterstation (Experten-Menü)
-    var tuyaRegion: String
-        get() = sp.getString("tuyaRegion", "eu")!!
-        set(v) = sp.edit().putString("tuyaRegion", v).apply()
-    var tuyaClientId: String
-        get() = sp.getString("tuyaId", "")!!
-        set(v) = sp.edit().putString("tuyaId", v.trim()).apply()
-    var tuyaSecret: String
-        get() = sp.getString("tuyaSecret", "")!!
-        set(v) = sp.edit().putString("tuyaSecret", v.trim()).apply()
-    var tuyaDeviceId: String
-        get() = sp.getString("tuyaDevice", "")!!
-        set(v) = sp.edit().putString("tuyaDevice", v.trim()).apply()
-    var tuyaAtHome: Boolean
-        get() = sp.getBoolean("tuyaAtHome", true)
-        set(v) = sp.edit().putBoolean("tuyaAtHome", v).apply()
-    var tuyaLast: String
-        get() = sp.getString("tuyaLast", "")!!
-        set(v) = sp.edit().putString("tuyaLast", v).apply()
-    var tuyaRainTotal: Double
-        get() = sp.getFloat("tuyaRainTotal", 0f).toDouble()
-        set(v) = sp.edit().putFloat("tuyaRainTotal", v.toFloat()).apply()
-    var tuyaRainTotalAt: Long
-        get() = sp.getLong("tuyaRainTotalAt", 0L)
-        set(v) = sp.edit().putLong("tuyaRainTotalAt", v).apply()
+    /** Alte Tuya-Zugangsdaten (Funktion entfernt) vom Gerät löschen. */
+    fun dropTuya() {
+        if (!sp.contains("tuyaId") && !sp.contains("tuyaSecret")) return
+        val e = sp.edit()
+        listOf("tuyaRegion", "tuyaId", "tuyaSecret", "tuyaDevice", "tuyaAtHome", "tuyaLast", "tuyaRainTotal", "tuyaRainTotalAt").forEach { e.remove(it) }
+        e.apply()
+    }
 
     var pushEnabled: Boolean
         get() = sp.getBoolean("push", true)

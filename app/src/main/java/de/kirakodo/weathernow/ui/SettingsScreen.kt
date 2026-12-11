@@ -242,7 +242,6 @@ fun HiddenSettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
         key(tick) {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 AmpSection(vm) { tick++; vm.settingsChanged(true) }
-                TuyaSection(vm) { vm.settingsChanged(true) }
                 vm.state.value.forecast?.let { f ->
                     Section("Aktuelle Vorhersage")
                     Text("Quellen: ${f.sources.ifBlank { "–" }}", color = wn.muted, fontSize = 12.sp)
@@ -265,7 +264,7 @@ private fun fieldColors(): androidx.compose.material3.TextFieldColors {
     )
 }
 
-/** Heimat-Adresse mit Vorschlägen beim Tippen. Dort wird die eigene Wetterstation eingerechnet. */
+/** Heimat-Adresse mit Vorschlägen beim Tippen. */
 @Composable
 private fun HomeSection(vm: AppViewModel) {
     val wn = LocalWn.current
@@ -282,7 +281,6 @@ private fun HomeSection(vm: AppViewModel) {
     }
     if (!editing && p.hasHome) {
         Text(label, color = wn.ink, fontSize = 15.sp)
-        Text("Hier wird deine eigene Wetterstation eingerechnet (falls verbunden).", color = wn.muted, fontSize = 12.sp)
         Row(Modifier.padding(top = 6.dp)) {
             OutlinedButton(onClick = { editing = true; query = "" }) { Text("Ändern", color = wn.ink) }
             androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 8.dp))
@@ -305,91 +303,4 @@ private fun HomeSection(vm: AppViewModel) {
             }
         }
     }
-}
-
-/** Experten-Menü: eigene Tuya-Wetterstation verbinden. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun TuyaSection(vm: AppViewModel, onChanged: () -> Unit) {
-    val wn = LocalWn.current
-    val p = vm.prefs
-    val scope = rememberCoroutineScope()
-    var region by remember { mutableStateOf(p.tuyaRegion) }
-    var id by remember { mutableStateOf(p.tuyaClientId) }
-    var secret by remember { mutableStateOf(p.tuyaSecret) }
-    var device by remember { mutableStateOf(p.tuyaDeviceId) }
-    var atHome by remember { mutableStateOf(p.tuyaAtHome) }
-    var busy by remember { mutableStateOf(false) }
-    var msg by remember { mutableStateOf<String?>(null) }
-    var raw by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
-
-    Section("Eigene Wetterstation (Tuya)")
-    Text(
-        "Verbindet deine Tuya-Wetterstation über die Tuya-Cloud. Temperatur und Regen deiner Station fließen dann am Heimatort in die Vorhersage ein.",
-        color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp),
-    )
-    androidx.compose.foundation.layout.FlowRow(
-        Modifier.fillMaxWidth().padding(bottom = 6.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-    ) {
-        de.kirakodo.weathernow.data.TuyaClient.REGIONS.forEach { (k, v) ->
-            val a = k == region
-            Text(
-                v.first, color = if (a) wn.onAccent else wn.ink, fontSize = 12.sp, maxLines = 1, softWrap = false,
-                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                    .background(if (a) wn.accent else wn.surface).clickable { region = k }.padding(horizontal = 10.dp, vertical = 6.dp),
-            )
-        }
-    }
-    OutlinedTextField(id, { id = it }, label = { Text("Access ID / Client ID") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(secret, { secret = it }, label = { Text("Access Secret") }, singleLine = true, colors = fieldColors(),
-        visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-    OutlinedTextField(device, { device = it }, label = { Text("Geräte-ID der Wetterstation") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text("Station gehört zu „Zuhause“", color = wn.ink, fontSize = 15.sp)
-            Text(if (p.hasHome) p.homeLabel else "Erst in den Einstellungen die Heimat-Adresse eintragen", color = wn.muted, fontSize = 12.sp)
-        }
-        WnSwitch(atHome) { atHome = it; p.tuyaAtHome = it; onChanged() }
-    }
-    Row {
-        Button(
-            onClick = {
-                p.tuyaRegion = region; p.tuyaClientId = id; p.tuyaSecret = secret; p.tuyaDeviceId = device
-                busy = true; msg = null
-                scope.launch {
-                    val r = withContext(Dispatchers.IO) { runCatching { de.kirakodo.weathernow.data.TuyaClient.read(p) } }
-                    busy = false
-                    r.onSuccess { x ->
-                        raw = x.raw
-                        msg = "Verbunden. " + listOfNotNull(
-                            x.tempC?.let { "%.1f °C".format(java.util.Locale.GERMANY, it) },
-                            x.humidity?.let { "%.0f %% Luftfeuchte".format(java.util.Locale.GERMANY, it) },
-                            x.rainMmh?.let { "Regen %.1f mm/h".format(java.util.Locale.GERMANY, it) },
-                        ).joinToString(" · ")
-                        onChanged()
-                    }.onFailure { msg = it.message ?: "Verbindung fehlgeschlagen" }
-                }
-            },
-            enabled = !busy && id.isNotBlank() && secret.isNotBlank() && device.isNotBlank(),
-            colors = ButtonDefaults.buttonColors(containerColor = wn.accent),
-        ) { Text(if (busy) "Teste …" else "Speichern & testen", color = wn.onAccent) }
-        if (de.kirakodo.weathernow.data.TuyaClient.configured(p)) {
-            androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 8.dp))
-            OutlinedButton(onClick = {
-                p.tuyaClientId = ""; p.tuyaSecret = ""; p.tuyaDeviceId = ""; p.tuyaLast = ""
-                id = ""; secret = ""; device = ""; raw = emptyList(); msg = "Getrennt"; onChanged()
-            }) { Text("Trennen", color = wn.ink) }
-        }
-    }
-    msg?.let { Text(it, color = wn.ink, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
-    if (raw.isNotEmpty()) {
-        Text("Werte der Station:", color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-        raw.forEach { (k, v) -> Text("$k: $v", color = wn.muted, fontSize = 11.sp) }
-    }
-    Text(
-        "So bekommst du die Daten: iot.tuya.com → Cloud → Projekt anlegen (Rechenzentrum wie oben) → „Devices“ → „Link App Account“ (QR-Code mit der Tuya/Smart-Life-App scannen) → Access ID, Secret und Geräte-ID abschreiben.",
-        color = wn.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp),
-    )
 }
