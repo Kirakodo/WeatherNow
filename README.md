@@ -34,7 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
-- v0.3.14 (2026-12-11): Auswahl-Knöpfe (z. B. „Automatisch“) passen die Schrift an, nichts stößt mehr an den Rand.
+- v0.3.14 (2026-12-11): Auswahl-Knöpfe (z. B. „Automatisch“) passen die Schrift an, nichts stößt mehr an den Rand. Orte: Zahnrad und Stift wieder rechts.
 - v0.3.13 (2026-12-11): Tuya-Wetterstation wieder entfernt (Experten-Menü, Vorhersage); gespeicherte Tuya-Zugangsdaten werden vom Handy gelöscht. Heimat-Adresse/„Zuhause“ bleibt.
 - v0.3.12 (2026-12-11): Orte: „Zuhause festlegen“ direkt in der Liste (Adresse suchen) und im Bearbeiten-Modus jeden Ort per Haus-Symbol zu „Zuhause“ machen. AMP-Server: Neustart/Stopp aus AMP gilt nicht mehr als Absturz.
 - v0.3.11 (2026-12-11): Standort auch bei geschlossener App wieder möglich (Einstellungen → Hintergrund & Töne → Standort → „Immer zulassen“), damit Warnungen für „Mein Standort“ unterwegs stimmen.
