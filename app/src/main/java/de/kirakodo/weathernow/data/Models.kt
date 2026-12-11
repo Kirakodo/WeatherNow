@@ -45,6 +45,8 @@ data class Forecast(
     val temperature: Double?,
     val confidence: Int,
     val threshold: Float,
+    /** Woraus die Vorhersage zusammengesetzt ist, z. B. "DWD-Radar + 3 Wettermodelle" */
+    val sources: String = "",
 ) {
     val raining get() = minutes[0] >= threshold
 
@@ -112,7 +114,7 @@ data class Forecast(
         .put("placeId", placeId).put("created", createdAtMillis)
         .put("minutes", JSONArray().apply { minutes.forEach { put(it.toDouble()) } })
         .put("snow", isSnow).put("temp", temperature ?: JSONObject.NULL)
-        .put("conf", confidence).put("thr", threshold.toDouble())
+        .put("conf", confidence).put("thr", threshold.toDouble()).put("src", sources)
 
     companion object {
         fun fromJson(o: JSONObject): Forecast {
@@ -121,7 +123,7 @@ data class Forecast(
                 o.getString("placeId"), o.getLong("created"),
                 FloatArray(a.length()) { a.getDouble(it).toFloat() },
                 o.optBoolean("snow"), if (o.isNull("temp")) null else o.optDouble("temp"),
-                o.optInt("conf", 70), o.optDouble("thr", 0.1).toFloat(),
+                o.optInt("conf", 70), o.optDouble("thr", 0.1).toFloat(), o.optString("src"),
             )
         }
 

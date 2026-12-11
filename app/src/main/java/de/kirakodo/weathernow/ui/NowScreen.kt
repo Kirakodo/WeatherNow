@@ -122,7 +122,8 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
                 InfoCard("Ende", f.endMin?.let { f.timeAt(it) } ?: if (s == null) "–" else "offen", f.endMin?.let { "danach trocken" } ?: "")
             }
             Text(
-                "Stand ${HHMM.format(java.time.Instant.ofEpochMilli(f.createdAtMillis))} · ${f.confidence} % sicher" + (f.temperature?.let { String.format(Locale.GERMANY, " · %.0f °C", it) } ?: ""),
+                "Stand ${HHMM.format(java.time.Instant.ofEpochMilli(f.createdAtMillis))} · ${f.confidence} % sicher" + (f.temperature?.let { String.format(Locale.GERMANY, " · %.0f °C", it) } ?: "") +
+                    (if (f.sources.isNotBlank()) "\n${f.sources}" else ""),
                 color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp),
             )
         }

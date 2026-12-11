@@ -4,7 +4,7 @@
 
 Android-App für minutengenaue Regen- und Schneewarnungen: **Wann beginnt es, wann hört es auf?**
 
-> Status: v0.2.3 – Testversion.
+> Status: v0.2.4 – Testversion.
 
 ## Download
 
@@ -22,7 +22,7 @@ https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk
 - **KI auf dem Handy:** eigene Zugbahn-Hochrechnung der Regenzellen, Umgebungsauswertung, lernt über „Regnet es gerade?“
 - **Optionaler AMP-Server:** stärkere KI-Vorhersage vom eigenen Server, App läuft auch ohne ([Anleitung](docs/AMP-SERVER.md))
 - **Design:** Hell / Dunkel / Automatisch
-- Datenquelle: Deutscher Wetterdienst (Radar RV, 1 km, 5 Min) über die Bright-Sky-API
+- Datenquellen: Deutscher Wetterdienst (Radar RV, 1 km, 5 Min, und Wetterstationen) über die Bright-Sky-API, Wettermodelle ICON-D2, HARMONIE-AROME (KNMI, DMI) und AROME (Météo-France) über Open-Meteo
 
 ## Installation
 
@@ -34,6 +34,7 @@ Details: [docs/KONZEPT.md](docs/KONZEPT.md) · AMP-Server: [docs/AMP-SERVER.md](
 
 ## Änderungen
 
+- v0.2.4 (2026-12-11): Ansage vergleicht mehrere Wetterdienste: DWD-Radar + Wettermodelle (DWD ICON-D2, KNMI, DMI, Météo-France über Open-Meteo) + Wetterstation (+ AMP-Server). Nahe Minuten zählt das Radar, weiter weg die Modelle. Schnee/Regen wird aus den Modellen bestimmt (weniger falscher Schnee). Quellen stehen unter der Vorhersage.
 - v0.2.3 (2026-12-11): Ortssuche mit Adress-Vorschlägen beim Tippen (auch Straße + Hausnummer, Orte in der Nähe zuerst), schnellerer Ortswechsel, doppelte Orte werden nicht nochmal angelegt, Symbole auf der Orte-Seite links, Ort-Wähler oben auf „Jetzt“ und „Zeitstrahl“ (Liste zum Aufklappen).
 - v0.2.2 (2026-12-11): Einstellungen: Text läuft nicht mehr unter die Schalter.
 - v0.2.1 (2026-12-11): Karte ohne „API KEY REQUIRED“ (Esri-Kacheln mit Ortsnamen), Niederschlag immer blau wie in der Legende. Server 1.1.0 zeigt Adressen und Verbindungsanleitung in der AMP-Konsole.

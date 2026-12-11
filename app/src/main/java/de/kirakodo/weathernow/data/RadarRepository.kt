@@ -26,9 +26,12 @@ object RadarRepository {
         val now = Instant.now()
         val radar = loadRadar(place.lat, place.lon, now)
         val current = runCatching { loadCurrent(place.lat, place.lon) }.getOrNull()
-        val temp = current?.optDouble("temperature")?.takeIf { !it.isNaN() }
+        val models = WeatherModels.load(place.lat, place.lon, now)
+        val temp = current?.optDouble("temperature")?.takeIf { !it.isNaN() } ?: models?.temperature
         val cond = current?.optString("condition") ?: ""
-        val snow = cond == "snow" || cond == "sleet" || (temp != null && temp <= 1.0)
+        // Schnee: Station meldet Schnee, sonst sagen die Modelle, ob es als Schnee fällt; erst zuletzt die Temperatur
+        val snow = cond == "snow" || cond == "sleet" ||
+            (models?.snowShare?.let { it >= 0.5f } ?: (cond != "rain" && temp != null && temp <= 0.5))
 
         val baseThr = if (prefs.ignoreDrizzle) 0.5f else 0.2f
         val result = if (prefs.aiRefine) {
@@ -39,12 +42,32 @@ object RadarRepository {
         val thr = if (prefs.aiRefine) baseThr * prefs.thresholdBias(place.id) else baseThr
         val minutes = result.first
         var conf = result.second
+        val sources = mutableListOf("DWD-Radar")
         // Optional: stärkere KI-Vorhersage vom eigenen AMP-Server dazumischen (die App braucht ihn nicht).
         val server = if (prefs.aiRefine) AmpClient.forecast(prefs, place.lat, place.lon) else null
         if (server != null) {
             val w = (0.35f + 0.4f * (server.confidence / 100f)).coerceIn(0.35f, 0.75f)
             for (i in minutes.indices) if (i < server.minutes.size) minutes[i] = (1 - w) * minutes[i] + w * server.minutes[i]
             conf = ((conf + server.confidence) / 2 + 5).coerceAtMost(98)
+            sources += "AMP-Server"
+        }
+        // Zweite Meinung: Wettermodelle. Nahe Minuten zählt das Radar, weiter weg die Modelle mehr.
+        if (models != null && prefs.aiRefine) {
+            val cons = models.consensus()
+            val radarWetHour = (0..60).any { minutes[it] >= thr }
+            val modelsWet = models.wetCount(thr)
+            // Radar sieht nur schwachen Niederschlag, kein Modell sieht etwas -> wahrscheinlich Fehlecho/Verdunstung
+            if (modelsWet == 0 && radarWetHour && (0..60).maxOf { minutes[it] } < 1.0f) {
+                for (i in 0..60) minutes[i] *= 0.5f
+                conf = (conf - 8).coerceAtLeast(35)
+            }
+            for (i in minutes.indices) {
+                val w = 0.05f + 0.40f * (i / 120f)
+                minutes[i] = (1 - w) * minutes[i] + w * cons[i]
+            }
+            val agree = radarWetHour == (modelsWet * 2 >= models.perModel.size)
+            conf = (conf + if (agree) 5 else -5).coerceIn(30, 97)
+            sources += models.perModel.keys.joinToString(", ") { WeatherModels.MODELS[it] ?: it }
         }
         // Abgleich mit der nächsten Wetterstation: misst sie gerade nichts, ist schwacher Radar-Niederschlag
         // oft nur in der Höhe (kommt nicht am Boden an) -> die nächsten Minuten als trocken werten.
@@ -54,6 +77,7 @@ object RadarRepository {
             for (i in 0 until 10) if (minutes[i] < 1.5f) minutes[i] = 0f
             conf = (conf - 10).coerceAtLeast(40)
         }
+        if (current != null) sources += "Wetterstation"
         // Kurze Ausreißer (unter 4 Minuten) entfernen, die meist Radar-Rauschen sind
         removeBlips(minutes, thr, 4)
         val f = Forecast(
@@ -64,6 +88,7 @@ object RadarRepository {
             temperature = temp,
             confidence = conf,
             threshold = thr,
+            sources = sources.joinToString(" + "),
         )
         prefs.saveForecast(f)
         f
