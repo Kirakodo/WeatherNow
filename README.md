@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.24** – Testversion.
+> **Stand: v0.3.25** – Testversion.
 
 ## Einblick
 
@@ -34,7 +34,7 @@
 - **KI auf dem Handy:** Zugbahn-Hochrechnung der Regenzellen, Abgleich mehrerer Wetterdienste, lernt über „Regnet es gerade?“
 
 **Orte**
-- Suche mit Adress-Vorschlägen beim Tippen, beliebig viele Orte mit eigenem Namen und Adresse, Push pro Ort, ein „Zuhause“ (auch auf der Karte) und „Mein Standort“ (live)
+- Suche mit Adress-Vorschlägen beim Tippen, beliebig viele Orte mit eigenem Namen und Adresse, Push pro Ort, ein „Zuhause“ und „Mein Standort“ (live)
 - Glocke = Push pro Ort
 
 **Benachrichtigungen**
@@ -90,13 +90,14 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.25 (2026-12-12): Wegen Play-Protect-Warnung App-Code zurück auf den Stand von v0.3.21 (plus Updater-Fix aus v0.3.24). Die Neuerungen aus v0.3.22 (Push „Regen jetzt“, Ortsname im Push, Orte auf der Karte) kommen nach dem Test schrittweise wieder.
 - v0.3.24 (2026-12-12): App-Update: eine früher geladene, ältere Update-Datei wird nicht mehr erneut installiert, es wird immer die neueste Version geladen.
 - v0.3.23 (2026-12-12): Play-Protect-Warnung behoben: der Extra-Wecker für die Regen-Prüfung aus v0.3.22 ist wieder raus. Alles andere aus v0.3.22 bleibt (Push „Regen jetzt“, Ortsname im Push, Orte auf der Karte).
-- v0.3.22 (2026-12-11): Regen-Push zuverlässiger: Regnet es beim Prüfen schon, kommt „Regen jetzt“. Push nennt den Ort und öffnet ihn beim Antippen, alle Orte mit Glocke werden parallel geprüft. Einstellungen zeigen die letzte Hintergrund-Prüfung. Zuhause wird nur noch unter Orte festgelegt. Radar-Karte zeigt gespeicherte Orte als Reißzwecke und Zuhause als Haus.
 
 <details>
 <summary>Ältere Versionen</summary>
 
+- v0.3.22 (2026-12-11): Regen-Push zuverlässiger: Regnet es beim Prüfen schon, kommt „Regen jetzt“. Push nennt den Ort und öffnet ihn beim Antippen, alle Orte mit Glocke werden parallel geprüft. Einstellungen zeigen die letzte Hintergrund-Prüfung. Zuhause wird nur noch unter Orte festgelegt. Radar-Karte zeigt gespeicherte Orte als Reißzwecke und Zuhause als Haus.
 - v0.3.21 (2026-12-11): Push „Update verfügbar“ kommt auch bei geschlossener App schnell: der Hintergrund sieht alle 15 Minuten nach (vorher alle 3 Stunden).
 - v0.3.20 (2026-12-11): Widgets: gewählte Farbe gilt sofort und ist in jedem Widget sichtbar (Ring, Ortsname, Kacheln), jetzt 10 Farben zur Auswahl. Neues App-Logo (Radar-Tropfen).
 - v0.3.19 (2026-12-11): Update-Hinweis kommt fast sofort: bei jedem Öffnen und alle 2 Minuten, solange die App offen ist (ohne GitHub-API-Limit).

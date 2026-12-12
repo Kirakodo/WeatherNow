@@ -175,9 +175,9 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
                     Text("${vm.prefs.leadMinutes} Min vorher" + if (vm.prefs.notifyEnd) ", bei Ende" else "", color = wn.muted, fontSize = 12.sp)
                 }
                 val p = place
-                WnSwitch(p?.notify == true && vm.prefs.pushEnabled) { on ->
-                    if (p != null && p.notify != on) vm.toggleNotify(p)
-                    if (on && !vm.prefs.pushEnabled) { vm.prefs.pushEnabled = true; vm.settingsChanged() }
+                WnSwitch(p?.notify == true && vm.prefs.pushEnabled) {
+                    if (p != null) vm.toggleNotify(p)
+                    if (it && !vm.prefs.pushEnabled) { vm.prefs.pushEnabled = true; vm.settingsChanged() }
                 }
             }
         }

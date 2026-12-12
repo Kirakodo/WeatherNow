@@ -187,27 +187,13 @@ class Prefs(context: Context) {
         sp.getString("fc_$placeId", null)?.let { runCatching { Forecast.fromJson(JSONObject(it)) }.getOrNull() }
 
     // ---------- Benachrichtigungen: nicht doppelt melden ----------
-    /** Für diesen Ort wurde zum aktuellen Regen schon gewarnt (bis es wieder trocken ist). */
-    fun rainAlerted(placeId: String) = sp.getBoolean("alerted_$placeId", false)
-    fun setRainAlerted(placeId: String, v: Boolean) = sp.edit().putBoolean("alerted_$placeId", v).apply()
-
-    /** Letzte Hintergrund-Prüfung (zum Nachsehen in den Einstellungen). */
-    var lastCheckAt: Long
-        get() = sp.getLong("lastCheckAt", 0L)
-        set(v) = sp.edit().putLong("lastCheckAt", v).apply()
-    var lastCheckInfo: String
-        get() = sp.getString("lastCheckInfo", "")!!
-        set(v) = sp.edit().putString("lastCheckInfo", v).apply()
-
-    // in Reihenfolge gespeichert, damit beim Kürzen nur die ältesten Einträge wegfallen
-    private fun notifiedList(): List<String> {
-        val l = sp.getString("notifiedList", null)?.split('\n')?.filter { it.isNotBlank() }
-        return l ?: sp.getStringSet("notified", emptySet())!!.toList()
-    }
-    fun wasNotified(key: String): Boolean = key in notifiedList()
+    fun wasNotified(key: String): Boolean = sp.getStringSet("notified", emptySet())!!.contains(key)
     fun markNotified(key: String) {
-        val l = (notifiedList().filterNot { it == key } + key).takeLast(300)
-        sp.edit().putString("notifiedList", l.joinToString("\n")).remove("notified").apply()
+        val set = sp.getStringSet("notified", emptySet())!!.toMutableSet()
+        set.add(key)
+        // nur die letzten 200 Einträge behalten
+        val trimmed = if (set.size > 200) set.toList().takeLast(200).toSet() else set
+        sp.edit().putStringSet("notified", trimmed).apply()
     }
 
     // ---------- KI: pro Ort gelernte Korrektur ----------

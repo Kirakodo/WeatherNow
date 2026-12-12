@@ -72,10 +72,6 @@ class MainActivity : ComponentActivity() {
 
     /** Aus der Update-Benachrichtigung geöffnet: Update gleich starten. */
     private fun handleUpdateIntent(i: android.content.Intent?) {
-        i?.getStringExtra(EXTRA_PLACE)?.let { id ->
-            i.removeExtra(EXTRA_PLACE)
-            vm.prefs.places.firstOrNull { it.id == id }?.let { vm.select(it) }
-        }
         if (i?.getBooleanExtra(EXTRA_UPDATE, false) == true) {
             i.removeExtra(EXTRA_UPDATE)
             AppUpdater.start(this)
@@ -84,6 +80,5 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_UPDATE = "wn_update"
-        const val EXTRA_PLACE = "wn_place"
     }
 }

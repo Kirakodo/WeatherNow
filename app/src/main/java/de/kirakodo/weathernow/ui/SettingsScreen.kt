@@ -67,6 +67,8 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                     SwitchRow("Live-Status in der Statusleiste", "Minuten bis Regen als Symbol", p.liveStatus) { p.liveStatus = it; changed(true) }
                 }
 
+                Group("Zuhause") { HomeSection(vm) }
+
                 Group("Benachrichtigungen") {
                     SwitchRow("Regen-Warnungen", "für Orte mit Glocke", p.pushEnabled) { p.pushEnabled = it; changed() }
                     if (p.pushEnabled) {
@@ -79,14 +81,6 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                         SwitchRow("Nieselregen ignorieren", "erst ab 0,5 mm/h", p.ignoreDrizzle) { p.ignoreDrizzle = it; changed(true) }
                         SwitchRow("Ruhezeit", "22 bis 7 Uhr still", p.quietHours) { p.quietHours = it; changed() }
                     }
-                    val last = p.lastCheckAt
-                    Text(
-                        if (last == 0L) "Hintergrund-Prüfung: noch nicht gelaufen"
-                        else "Letzte Hintergrund-Prüfung: " + java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-                            .format(java.time.Instant.ofEpochMilli(last).atZone(java.time.ZoneId.systemDefault())) +
-                            (p.lastCheckInfo.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                        color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
-                    )
                 }
 
                 Group("Tages-Info") {
@@ -270,3 +264,43 @@ private fun fieldColors(): androidx.compose.material3.TextFieldColors {
     )
 }
 
+/** Heimat-Adresse mit Vorschlägen beim Tippen. */
+@Composable
+private fun HomeSection(vm: AppViewModel) {
+    val wn = LocalWn.current
+    val p = vm.prefs
+    val ctx = LocalContext.current
+    var label by remember { mutableStateOf(p.homeLabel) }
+    var query by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(!p.hasHome) }
+    var results by remember { mutableStateOf<List<de.kirakodo.weathernow.data.Place>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(query) {
+        if (query.trim().length < 3) { results = emptyList(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(300)
+        results = runCatching { de.kirakodo.weathernow.data.LocationHelper.search(ctx, query, p.selectedPlace().lat, p.selectedPlace().lon) }.getOrDefault(emptyList())
+    }
+    if (!editing && p.hasHome) {
+        Text(label, color = wn.ink, fontSize = 15.sp)
+        Row(Modifier.padding(top = 6.dp)) {
+            OutlinedButton(onClick = { editing = true; query = "" }) { Text("Ändern", color = wn.ink) }
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 8.dp))
+            OutlinedButton(onClick = {
+                p.clearHome(); label = ""; editing = true; vm.settingsChanged(true)
+            }) { Text("Entfernen", color = wn.ink) }
+        }
+    } else {
+        Text("Deine Heimat-Adresse (optional). Wird nur auf dem Handy gespeichert.", color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+        OutlinedTextField(query, { query = it }, label = { Text("Straße, Hausnummer, Ort") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+        results.take(5).forEach { r ->
+            Column(
+                Modifier.fillMaxWidth().clickable {
+                    p.setHome(listOf(r.name, r.subtitle).filter { it.isNotBlank() }.joinToString(", "), r.lat, r.lon)
+                    label = p.homeLabel; editing = false; results = emptyList(); vm.settingsChanged(true)
+                }.padding(vertical = 8.dp),
+            ) {
+                Text(r.name, color = wn.ink, fontSize = 15.sp)
+                if (r.subtitle.isNotBlank()) Text(r.subtitle, color = wn.muted, fontSize = 12.sp)
+            }
+        }
+    }
+}

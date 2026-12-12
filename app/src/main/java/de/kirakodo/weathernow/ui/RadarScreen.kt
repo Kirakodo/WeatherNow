@@ -143,52 +143,6 @@ private fun dotDrawable(ctx: android.content.Context, color: Int): BitmapDrawabl
     return BitmapDrawable(ctx.resources, bmp)
 }
 
-/** Kleine Reißzwecke für gespeicherte Orte. */
-private fun pinDrawable(ctx: android.content.Context): BitmapDrawable {
-    val d = ctx.resources.displayMetrics.density
-    val w = (16 * d).toInt(); val h = (24 * d).toInt()
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-    val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    val cx = w / 2f; val r = 6 * d
-    // Nadel
-    p.color = android.graphics.Color.rgb(90, 90, 90); p.strokeWidth = 2 * d; p.strokeCap = Paint.Cap.ROUND
-    c.drawLine(cx, r + 4 * d, cx, h - 1.5f * d, p)
-    // Kopf mit weißem Rand
-    p.style = Paint.Style.FILL
-    p.color = android.graphics.Color.WHITE; c.drawCircle(cx, r + 1.5f * d, r + 1.5f * d, p)
-    p.color = android.graphics.Color.rgb(232, 64, 90); c.drawCircle(cx, r + 1.5f * d, r, p)
-    p.color = android.graphics.Color.argb(150, 255, 255, 255); c.drawCircle(cx - 2 * d, r - 0.5f * d, 1.8f * d, p)
-    return BitmapDrawable(ctx.resources, bmp)
-}
-
-/** Haus-Symbol für „Zuhause“ (blau umrandet, wenn gerade gewählt). */
-private fun houseDrawable(ctx: android.content.Context, selected: Boolean): BitmapDrawable {
-    val d = ctx.resources.displayMetrics.density
-    val s = (30 * d).toInt()
-    val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-    val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    val bg = if (selected) android.graphics.Color.rgb(47, 107, 255) else android.graphics.Color.rgb(255, 160, 40)
-    // runder Hintergrund mit Spitze nach unten
-    val cx = s / 2f; val r = 11 * d
-    p.color = android.graphics.Color.WHITE
-    c.drawCircle(cx, r + 1.5f * d, r + 1.5f * d, p)
-    val tip = android.graphics.Path().apply { moveTo(cx - 5 * d, r * 1.6f); lineTo(cx, s.toFloat() - 0.5f); lineTo(cx + 5 * d, r * 1.6f); close() }
-    c.drawPath(tip, p)
-    p.color = bg
-    c.drawCircle(cx, r + 1.5f * d, r, p)
-    // Haus
-    p.color = android.graphics.Color.WHITE
-    val top = r + 1.5f * d - 6.5f * d
-    val roof = android.graphics.Path().apply { moveTo(cx, top); lineTo(cx + 7 * d, top + 6 * d); lineTo(cx - 7 * d, top + 6 * d); close() }
-    c.drawPath(roof, p)
-    c.drawRect(cx - 4.8f * d, top + 6 * d, cx + 4.8f * d, top + 12.5f * d, p)
-    p.color = bg
-    c.drawRect(cx - 1.5f * d, top + 8.5f * d, cx + 1.5f * d, top + 12.5f * d, p)
-    return BitmapDrawable(ctx.resources, bmp)
-}
-
 @Composable
 fun RadarScreen(state: UiState) {
     val wn = LocalWn.current
@@ -238,29 +192,16 @@ fun RadarScreen(state: UiState) {
         }
         map.invalidate()
     }
-    // Gespeicherte Orte als Reißzwecke, Zuhause als Haus, gewählter Ort/Standort als blauer Punkt
-    LaunchedEffect(state.places, state.selected?.id) {
-        map.overlays.removeAll { it is Marker }
-        val sel = state.selected
-        for (p in state.places) {
-            if (p.isGps && p.id != sel?.id) continue
-            val home = p.id == de.kirakodo.weathernow.data.Prefs.HOME_ID
-            map.overlays.add(Marker(map).apply {
-                position = GeoPoint(p.lat, p.lon); title = if (p.isGps) "Mein Standort" else p.name
-                snippet = p.addressLine
-                when {
-                    home -> { icon = houseDrawable(ctx, p.id == sel?.id); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) }
-                    p.id == sel?.id -> { icon = dotDrawable(ctx, android.graphics.Color.rgb(47, 107, 255)); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) }
-                    else -> { icon = pinDrawable(ctx); setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) }
-                }
-            })
-        }
-        map.invalidate()
-    }
     LaunchedEffect(state.selected?.id, state.forecast?.isSnow) {
         val p = state.selected ?: return@LaunchedEffect
         val gp = GeoPoint(p.lat, p.lon)
         map.controller.setCenter(gp)
+        map.overlays.removeAll { it is Marker }
+        map.overlays.add(Marker(map).apply {
+            position = gp; title = p.name
+            icon = dotDrawable(ctx, android.graphics.Color.rgb(47, 107, 255))
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        })
         loadError = null
         runCatching { RadarMapRepository.load(p.lat, p.lon, state.forecast?.isSnow == true) }
             .onSuccess { a ->
