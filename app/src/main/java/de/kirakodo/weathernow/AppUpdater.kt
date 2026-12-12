@@ -53,6 +53,12 @@ object AppUpdater {
         waitingForPermission = false
         // Hat der direkte Weg nicht geklappt: geladene Datei über den normalen Android-Installer öffnen
         val cachedApk = java.io.File(java.io.File(a.cacheDir, "update"), "WeatherNow.apk")
+        // Alte geladene Datei (z. B. eine zurückgezogene Version) nie wieder anbieten: nur nehmen, wenn sie die neueste ist
+        if (cachedApk.exists()) {
+            val latest = de.kirakodo.weathernow.data.Prefs(a).latestVersion.removePrefix("v")
+            val cachedVer = runCatching { a.packageManager.getPackageArchiveInfo(cachedApk.path, 0)?.versionName }.getOrNull()
+            if (cachedVer == null || latest.isBlank() || cachedVer.removePrefix("v") != latest) { cachedApk.delete(); useViewer = false }
+        }
         if (useViewer && cachedApk.exists()) {
             useViewer = false
             _status.value = Status.Error("Android-Installer geöffnet: dort „Aktualisieren“ tippen")
