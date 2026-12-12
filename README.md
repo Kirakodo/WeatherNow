@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.26** – Testversion.
+> **Stand: v0.3.27** – Testversion.
 
 ## Einblick
 
@@ -90,13 +90,14 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.27 (2026-12-12): Vorbereitung für Google Play: eigene Play-Version (App-Bundle, ohne eigenen Updater), Datenschutzerklärung, Link „Datenschutz“ in den Einstellungen. Die APK hier bleibt wie bisher.
 - v0.3.26 (2026-12-12): Neuerungen aus v0.3.22 wieder drin (ohne Wecker): Push „Regen jetzt“, Ortsname im Push (Antippen öffnet den Ort), alle Orte mit Glocke parallel geprüft, letzte Hintergrund-Prüfung in den Einstellungen, Zuhause nur noch unter Orte, Karte mit Reißzwecken und Haus.
 - v0.3.25 (2026-12-12): Wegen Play-Protect-Warnung App-Code zurück auf den Stand von v0.3.21 (plus Updater-Fix aus v0.3.24). Die Neuerungen aus v0.3.22 (Push „Regen jetzt“, Ortsname im Push, Orte auf der Karte) kommen nach dem Test schrittweise wieder.
-- v0.3.24 (2026-12-12): App-Update: eine früher geladene, ältere Update-Datei wird nicht mehr erneut installiert, es wird immer die neueste Version geladen.
 
 <details>
 <summary>Ältere Versionen</summary>
 
+- v0.3.24 (2026-12-12): App-Update: eine früher geladene, ältere Update-Datei wird nicht mehr erneut installiert, es wird immer die neueste Version geladen.
 - v0.3.23 (2026-12-12): Play-Protect-Warnung behoben: der Extra-Wecker für die Regen-Prüfung aus v0.3.22 ist wieder raus. Alles andere aus v0.3.22 bleibt (Push „Regen jetzt“, Ortsname im Push, Orte auf der Karte).
 - v0.3.22 (2026-12-11): Regen-Push zuverlässiger: Regnet es beim Prüfen schon, kommt „Regen jetzt“. Push nennt den Ort und öffnet ihn beim Antippen, alle Orte mit Glocke werden parallel geprüft. Einstellungen zeigen die letzte Hintergrund-Prüfung. Zuhause wird nur noch unter Orte festgelegt. Radar-Karte zeigt gespeicherte Orte als Reißzwecke und Zuhause als Haus.
 - v0.3.21 (2026-12-11): Push „Update verfügbar“ kommt auch bei geschlossener App schnell: der Hintergrund sieht alle 15 Minuten nach (vorher alle 3 Stunden).
