@@ -106,7 +106,7 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                     LinkRow(if (bgOk) "Hintergrund-Prüfung aktiv ✓" else "Akku-Optimierung ausschalten") {
                         if (!bgOk) de.kirakodo.weathernow.Background.ask(ctx) else de.kirakodo.weathernow.Background.openAppSettings(ctx)
                     }
-                    if (!de.kirakodo.weathernow.Background.backgroundLocation(ctx)) {
+                    if (!de.kirakodo.weathernow.Store.PLAY && !de.kirakodo.weathernow.Background.backgroundLocation(ctx)) {
                         LinkRow("Standort auch bei geschlossener App") { de.kirakodo.weathernow.Background.openAppSettings(ctx) }
                     }
                     LinkRow("Ton & Vibration") {
@@ -119,6 +119,9 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                 }
 
                 Group("App") {
+                    if (de.kirakodo.weathernow.Store.PLAY) {
+                        LinkRow("Im Play Store bewerten") { (ctx as? android.app.Activity)?.let { de.kirakodo.weathernow.AppUpdater.start(it) } }
+                    } else {
                     SwitchRow("Bei neuer Version melden", null, p.pushUpdate) { p.pushUpdate = it; changed() }
                     if (state.updateVersion != null) {
                         LinkRow("Jetzt auf v${state.updateVersion} aktualisieren") {
@@ -127,8 +130,10 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                     } else {
                         LinkRow("Nach Update suchen") { vm.checkUpdate(true) }
                     }
+                    }
                     LinkRow("Neuigkeiten") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/releases"))) }
                     LinkRow("Hilfe & Kontakt") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/issues"))) }
+                    LinkRow("Datenschutz") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/blob/main/docs/DATENSCHUTZ.md"))) }
                 }
                 Text("WeatherNow ${BuildConfigInfo.versionName(ctx)} · Daten: Deutscher Wetterdienst", color = wn.muted, fontSize = 12.sp,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)

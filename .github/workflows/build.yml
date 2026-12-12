@@ -17,8 +17,12 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Build APK
-        run: ./gradlew assembleRelease --stacktrace
+        run: ./gradlew assembleGithubRelease bundlePlayRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: WeatherNow-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/github/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WeatherNow-play-aab
+          path: app/build/outputs/bundle/playRelease/*.aab

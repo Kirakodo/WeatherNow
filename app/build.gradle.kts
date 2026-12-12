@@ -10,12 +10,12 @@ val appVersionCode: Int = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "de.kirakodo.weathernow"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "de.kirakodo.weathernow"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 34   // GitHub-APK bleibt wie bisher (Play-Protect-geprüft); Play-Version: siehe productFlavors
         versionCode = appVersionCode
         versionName = appVersionName
     }
@@ -28,6 +28,20 @@ android {
                 keyAlias = System.getenv("WN_KEY_ALIAS")
                 keyPassword = System.getenv("WN_KEY_PASSWORD")
             }
+        }
+    }
+
+    // github = APK für GitHub-Releases (eigener Updater), play = App-Bundle für Google Play (ohne Updater)
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            buildConfigField("boolean", "IS_PLAY", "false")
+        }
+        create("play") {
+            dimension = "store"
+            targetSdk = 36   // Pflicht für neue Apps im Play Store
+            buildConfigField("boolean", "IS_PLAY", "true")
         }
     }
 
@@ -47,6 +61,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

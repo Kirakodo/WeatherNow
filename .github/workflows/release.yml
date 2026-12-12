@@ -44,10 +44,12 @@ jobs:
           WN_KEYSTORE_PASSWORD: ${{ secrets.WN_KEYSTORE_PASSWORD }}
           WN_KEY_ALIAS: ${{ secrets.WN_KEY_ALIAS }}
           WN_KEY_PASSWORD: ${{ secrets.WN_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PversionName=${{ steps.v.outputs.name }} --stacktrace
+        run: ./gradlew assembleGithubRelease bundlePlayRelease -PversionName=${{ steps.v.outputs.name }} --stacktrace
 
-      - name: APK umbenennen
-        run: cp app/build/outputs/apk/release/*.apk WeatherNow.apk
+      - name: Dateien umbenennen
+        run: |
+          cp app/build/outputs/apk/github/release/*.apk WeatherNow.apk
+          cp app/build/outputs/bundle/playRelease/*.aab WeatherNow-play.aab
 
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
@@ -55,4 +57,6 @@ jobs:
           tag_name: ${{ steps.v.outputs.tag }}
           name: WeatherNow ${{ steps.v.outputs.tag }}
           generate_release_notes: true
-          files: WeatherNow.apk
+          files: |
+            WeatherNow.apk
+            WeatherNow-play.aab

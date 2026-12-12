@@ -14,6 +14,11 @@ object Background {
     /** Fragt Android, WeatherNow von der Akku-Optimierung auszunehmen (ein Dialog, „Zulassen“ tippen). */
     @android.annotation.SuppressLint("BatteryLife")
     fun ask(c: Context) {
+        if (Store.PLAY) {
+            // Play-Version ohne Sonderberechtigung: Liste „Akku-Optimierung“ öffnen, dort WeatherNow auf „Nicht optimieren“
+            runCatching { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return
+        }
         runCatching {
             c.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${c.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.onFailure {
