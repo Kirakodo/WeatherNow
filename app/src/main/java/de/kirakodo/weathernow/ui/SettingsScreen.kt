@@ -89,6 +89,10 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                     )
                 }
 
+                Group("Sonne") {
+                    SwitchRow("Sonnen-Vorhersage", "Anzeige + Push, wann die Sonne rauskommt (ca. 15 Min genau)", p.sunForecast) { p.sunForecast = it; changed(true) }
+                }
+
                 Group("Tages-Info") {
                     SwitchRow("Morgens kurz informieren", "einmal täglich für den gewählten Ort", p.dailySummary) { p.dailySummary = it; changed() }
                     if (p.dailySummary) {

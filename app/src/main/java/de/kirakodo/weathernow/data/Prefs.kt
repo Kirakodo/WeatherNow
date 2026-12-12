@@ -57,6 +57,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("pushPause", false)
         set(v) = sp.edit().putBoolean("pushPause", v).apply()
 
+    /** Sonnen-Vorhersage (Anzeige + Push), Standard aus */
+    var sunForecast: Boolean
+        get() = sp.getBoolean("sun", false)
+        set(v) = sp.edit().putBoolean("sun", v).apply()
+
+    fun sunAlerted(placeId: String) = sp.getBoolean("sunAlerted_$placeId", false)
+    fun setSunAlerted(placeId: String, v: Boolean) = sp.edit().putBoolean("sunAlerted_$placeId", v).apply()
+
     var dailySummary: Boolean
         get() = sp.getBoolean("daily", false)
         set(v) = sp.edit().putBoolean("daily", v).apply()

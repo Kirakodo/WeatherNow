@@ -100,6 +100,37 @@ object ExtraSources {
         }
     }.getOrNull()
 
+    /**
+     * Sonnen-Vorhersage aus Sonnenscheindauer je 15 Min (Open-Meteo, in Mitteleuropa ICON-D2).
+     * Wolken sieht kein Radar, daher nur auf etwa 15 Min genau.
+     * state: 0 = keine Sonne in den nächsten 6 Std., 1 = Sonne scheint, 2 = Sonne kommt um atMillis.
+     */
+    class Sun(val state: Int, val atMillis: Long)
+
+    fun sun(lat: Double, lon: Double, now: Instant): Sun? = runCatching {
+        val url = String.format(
+            java.util.Locale.ROOT,
+            "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&minutely_15=sunshine_duration,is_day" +
+                "&forecast_minutely_15=24&past_minutely_15=1&timezone=UTC",
+            lat, lon,
+        )
+        val j = JSONObject(RadarRepository.cachedGet(url, 10 * 60_000L)).getJSONObject("minutely_15")
+        val times = j.getJSONArray("time")
+        val sun = j.getJSONArray("sunshine_duration")
+        val day = j.optJSONArray("is_day")
+        // Zeitstempel = Ende des 15-Min-Abschnitts, Wert = Sonnensekunden darin
+        val ends = LongArray(times.length()) { LocalDateTime.parse(times.getString(it)).toEpochSecond(ZoneOffset.UTC) }
+        fun secs(i: Int) = if (sun.isNull(i)) 0.0 else sun.getDouble(i)
+        fun sunny(i: Int) = (day == null || day.optInt(i, 1) == 1) && secs(i) >= 450.0
+        val cur = ends.indexOfFirst { it > now.epochSecond }
+        if (cur < 0 || (cur until ends.size).all { sun.isNull(it) }) return null
+        if (sunny(cur)) return Sun(1, 0L)
+        val k = (cur until ends.size).firstOrNull { sunny(it) } ?: return Sun(0, 0L)
+        // Sonne kommt innerhalb des Abschnitts und bleibt: Beginn = Ende minus Sonnenzeit, auf 5 Min gerundet
+        val at = maxOf(now.epochSecond, ends[k] - secs(k).toLong())
+        Sun(2, ((at + 150) / 300 * 300) * 1000L)
+    }.getOrNull()
+
     private fun parse(s: String?): Instant? =
         if (s.isNullOrBlank() || s == "null") null else runCatching { OffsetDateTime.parse(s).toInstant() }.getOrNull()
 }

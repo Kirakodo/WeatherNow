@@ -32,6 +32,7 @@ private const val C_RAIN = 0xFF3D8BFF.toInt()
 private const val C_SNOW = 0xFFB8C7FF.toInt()
 private const val C_HEAVY = 0xFFE0405A.toInt()
 private const val C_DRY = 0xFF4CD38A.toInt()
+private const val C_SUN = 0xFFFFC233.toInt()
 
 /** Alle Push-Arten an einer Stelle; kurze Texte, damit sie auch auf der Uhr gut lesbar sind. */
 fun notifyFor(c: Context, prefs: Prefs, name: String, f: Forecast) {
@@ -128,6 +129,28 @@ fun notifyFor(c: Context, prefs: Prefs, name: String, f: Forecast) {
     }
 }
 
+/**
+ * Sonne kommt raus: einmal pro Wolken-Phase und Ort, etwa 15 Min vorher (Wolken-Vorhersage ist nur
+ * auf ca. 15 Min genau). Zurückgesetzt wird, wenn die Sonne länger weg ist (über 1 Std. oder gar nicht).
+ */
+fun notifySun(c: Context, prefs: Prefs, name: String, f: Forecast) {
+    val alerted = prefs.sunAlerted(f.placeId)
+    if (f.sunState == 1) return // scheint schon: Merker behalten, damit kurzes Flackern keinen neuen Push auslöst
+    val inMin = if (f.sunState == 2) ((f.sunAtMillis - System.currentTimeMillis()) / 60_000L).toInt().coerceAtLeast(0) else null
+    if (inMin == null || inMin > 60) { if (alerted) prefs.setSunAlerted(f.placeId, false); return }
+    if (alerted || inMin > maxOf(prefs.leadMinutes, 15)) return
+    prefs.setSunAlerted(f.placeId, true)
+    val at = Instant.ofEpochMilli(f.sunAtMillis)
+    Notifications.push(
+        c, "sun_${f.placeId}".hashCode(), Notifications.Kind.SUN,
+        title = if (inMin <= 2) "$name: Sonne kommt raus" else "$name: Sonne in ca. $inMin Min",
+        shortText = "gegen ${HM.format(at)} Uhr",
+        longText = "$name: Die Sonne kommt voraussichtlich gegen ${HM.format(at)} Uhr raus (ca. ±15 Min).",
+        ringText = "☀", ringProgress = 1f - inMin / 60f, ringColor = C_SUN,
+        eventAtMillis = f.sunAtMillis, expireAtMillis = f.sunAtMillis + 30 * 60_000L, placeId = f.placeId,
+    )
+}
+
 /** Einmal am Tag zur eingestellten Stunde: wie wird es die nächsten 2 Stunden? */
 fun dailyInfo(c: Context, prefs: Prefs, name: String, f: Forecast) {
     val now = java.time.LocalDateTime.now()
@@ -195,6 +218,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             if (f == null) continue
             prefs.saveForecast(f)
             if (p.notify && prefs.pushEnabled && !quiet) runCatching { notifyFor(c, prefs, p.name, f) }
+            if (p.notify && prefs.sunForecast && !quiet) runCatching { notifySun(c, prefs, p.name, f) }
             if (p.id == selected.id) {
                 if (prefs.pushEnabled && prefs.dailySummary) dailyInfo(c, prefs, p.name, f)
                 if (prefs.liveStatus) Notifications.live(c, p, f) else Notifications.cancelLive(c)

@@ -61,6 +61,9 @@ data class Forecast(
     val chance: Int = -1,
     /** Aktive DWD-Warnung (Gewitter, Starkregen, Schnee …), leer = keine */
     val warning: String = "",
+    /** Sonne: -1 = aus/unbekannt, 0 = keine in 6 Std., 1 = scheint, 2 = kommt um sunAtMillis */
+    val sunState: Int = -1,
+    val sunAtMillis: Long = 0L,
 ) {
     val raining get() = minutes[0] >= threshold
 
@@ -130,6 +133,7 @@ data class Forecast(
         .put("snow", isSnow).put("temp", temperature ?: JSONObject.NULL)
         .put("conf", confidence).put("thr", threshold.toDouble()).put("src", sources)
         .put("chance", chance).put("warn", warning)
+        .put("sun", sunState).put("sunAt", sunAtMillis)
 
     companion object {
         fun fromJson(o: JSONObject): Forecast {
@@ -140,6 +144,7 @@ data class Forecast(
                 o.optBoolean("snow"), if (o.isNull("temp")) null else o.optDouble("temp"),
                 o.optInt("conf", 70), o.optDouble("thr", 0.1).toFloat(), o.optString("src"),
                 o.optInt("chance", -1), o.optString("warn"),
+                o.optInt("sun", -1), o.optLong("sunAt", 0L),
             )
         }
 

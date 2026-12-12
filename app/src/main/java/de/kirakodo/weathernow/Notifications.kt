@@ -24,6 +24,7 @@ object Notifications {
     const val CH_HEAVY = "warn_heavy"   // Starkregen
     const val CH_PAUSE = "warn_pause"   // Regenpause
     const val CH_DAILY = "daily"        // Tages-Info
+    const val CH_SUN = "sun"            // Sonne kommt raus
     const val CH_UPDATE = "update"
     const val CH_LIVE = "live"
     private const val LIVE_ID = 1
@@ -31,7 +32,7 @@ object Notifications {
     private const val ACCENT = 0xFF35C8F5.toInt()
 
     /** Arten von Meldungen (je eigener Android-Kanal: Ton/Vibration einzeln einstellbar). */
-    enum class Kind(val channel: String) { START(CH_WARN), END(CH_END), HEAVY(CH_HEAVY), PAUSE(CH_PAUSE), DAILY(CH_DAILY) }
+    enum class Kind(val channel: String) { START(CH_WARN), END(CH_END), HEAVY(CH_HEAVY), PAUSE(CH_PAUSE), DAILY(CH_DAILY), SUN(CH_SUN) }
 
     fun createChannels(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -39,6 +40,7 @@ object Notifications {
         nm.createNotificationChannel(NotificationChannel(CH_END, "Regen/Schnee endet", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_HEAVY, "Starkregen-Warnung", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_PAUSE, "Regenpause", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_SUN, "Sonne kommt raus", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_DAILY, "Tages-Info am Morgen", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_UPDATE, "App-Update", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_LIVE, "Live-Status", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })

@@ -150,6 +150,25 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
                     (f.temperature?.let { String.format(Locale.GERMANY, " · %.0f °C", it) } ?: ""),
                 color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp),
             )
+            if (vm.prefs.sunForecast && f.sunState >= 0) {
+                WnCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("☀", color = androidx.compose.ui.graphics.Color(0xFFFFC233), fontSize = 22.sp)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                when (f.sunState) {
+                                    1 -> "Die Sonne scheint"
+                                    2 -> "Sonne kommt gegen ${HHMM.format(java.time.Instant.ofEpochMilli(f.sunAtMillis))} Uhr raus"
+                                    else -> "Keine Sonne in den nächsten 6 Std."
+                                },
+                                color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                            )
+                            Text("Wolken-Vorhersage, ca. ±15 Min", color = wn.muted, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
             if (f.warning.isNotBlank()) {
                 WnCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

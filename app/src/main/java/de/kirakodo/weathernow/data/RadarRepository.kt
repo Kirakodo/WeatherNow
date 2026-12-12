@@ -28,6 +28,7 @@ object RadarRepository {
 
     suspend fun forecast(place: Place, prefs: Prefs): Forecast = withContext(Dispatchers.IO) {
         val now = Instant.now()
+        var sunData: ExtraSources.Sun? = null
         // Alle Quellen gleichzeitig abfragen, damit die Ansage trotz mehr Quellen schnell bleibt
         val (radar, current, models, extra) = coroutineScope {
             val r = async { loadRadar(place.lat, place.lon, now) }
@@ -36,7 +37,8 @@ object RadarRepository {
             val w = async { ExtraSources.dwdWarning(place.lat, place.lon, now) }
             val e = async { ExtraSources.rainChance(place.lat, place.lon, now) }
             val n = async { ExtraSources.metNowcast(place.lat, place.lon, now) }
-            Quad(r.await(), c.await(), m.await(), Triple(w.await(), e.await(), n.await()))
+            val s = async { if (prefs.sunForecast) ExtraSources.sun(place.lat, place.lon, now) else null }
+            Quad(r.await(), c.await(), m.await(), Triple(w.await(), e.await(), n.await())).also { sunData = s.await() }
         }
         val (warning, chance, metNow) = extra
         val temp = current?.optDouble("temperature")?.takeIf { !it.isNaN() } ?: models?.temperature
@@ -131,6 +133,8 @@ object RadarRepository {
             sources = sources.joinToString(" + "),
             chance = chance?.let { (it * 100).toInt() } ?: -1,
             warning = warning?.title ?: "",
+            sunState = sunData?.state ?: -1,
+            sunAtMillis = sunData?.atMillis ?: 0L,
         )
         prefs.saveForecast(f)
         f
