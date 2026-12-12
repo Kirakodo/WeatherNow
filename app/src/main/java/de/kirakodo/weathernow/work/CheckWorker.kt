@@ -11,6 +11,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import de.kirakodo.weathernow.Notifications
 import de.kirakodo.weathernow.data.Forecast
 import de.kirakodo.weathernow.data.LocationHelper
@@ -38,21 +41,39 @@ fun notifyFor(c: Context, prefs: Prefs, name: String, f: Forecast) {
     val thr = f.threshold
     val s = f.startMin
 
-    // 1) Beginnt
-    if (prefs.pushStart && s != null && !f.raining && s <= prefs.leadMinutes) {
-        val key = "start_${f.placeId}_${at(s).epochSecond / 900}"
-        if (!prefs.wasNotified(key)) {
-            prefs.markNotified(key)
+    // 1) Beginnt bzw. regnet schon. Einmal pro Regen-Ereignis: gemerkt wird pro Ort, ob schon gewarnt wurde.
+    //    Zurückgesetzt wird erst, wenn es dort wieder klar trocken ist. So kommt auch dann ein Push, wenn
+    //    Android die Prüfung verschoben hat und es beim nächsten Durchlauf schon regnet.
+    val alerted = prefs.rainAlerted(f.placeId)
+    if (s == null || (!f.raining && s > prefs.leadMinutes + 20)) {
+        if (alerted) prefs.setRainAlerted(f.placeId, false)
+    } else if (!alerted && (f.raining || s <= prefs.leadMinutes)) {
+        prefs.setRainAlerted(f.placeId, true)
+        if (prefs.pushStart) {
+            val key = "start_${f.placeId}_${System.currentTimeMillis() / 60_000}"
             val dur = f.endMin?.let { "ca. ${it - s} Min" } ?: "länger"
-            Notifications.push(
-                c, key.hashCode(), Notifications.Kind.START,
-                title = "${f.kind} in $s Min",
-                shortText = "ab ${HM.format(at(s))} · ${intensityLabel(f.peakMmh)} · $dur",
-                longText = "$name: ab ${HM.format(at(s))} ${intensityLabel(f.peakMmh)}er ${f.kind}, dauert $dur" +
-                    (f.endMin?.let { " (bis ${HM.format(at(it))})" } ?: "") + ". ${f.confidence} % sicher.",
-                ringText = "$s", ringProgress = 1f - s / 60f, ringColor = col,
-                eventAtMillis = at(s).toEpochMilli(), expireAtMillis = at(s).plusSeconds(600).toEpochMilli(),
-            )
+            if (f.raining) {
+                Notifications.push(
+                    c, "start_${f.placeId}".hashCode(), Notifications.Kind.START,
+                    title = "$name: ${f.kind} jetzt",
+                    shortText = "${intensityLabel(f.minutes[0])} · " + (f.endMin?.let { "bis ${HM.format(at(it))}" } ?: "hält an"),
+                    longText = "$name: Es ${if (f.isSnow) "schneit" else "regnet"} jetzt (${intensityLabel(f.minutes[0])})" +
+                        (f.endMin?.let { ", voraussichtlich bis ${HM.format(at(it))}" } ?: ", hält länger an") + ". ${f.confidence} % sicher.",
+                    ringText = "0", ringProgress = 1f, ringColor = col,
+                    expireAtMillis = (f.endMin?.let { at(it) } ?: created.plusSeconds(3600)).toEpochMilli(), placeId = f.placeId,
+                )
+            } else {
+                Notifications.push(
+                    c, "start_${f.placeId}".hashCode(), Notifications.Kind.START,
+                    title = "$name: ${f.kind} in $s Min",
+                    shortText = "ab ${HM.format(at(s))} · ${intensityLabel(f.peakMmh)} · $dur",
+                    longText = "$name: ab ${HM.format(at(s))} ${intensityLabel(f.peakMmh)}er ${f.kind}, dauert $dur" +
+                        (f.endMin?.let { " (bis ${HM.format(at(it))})" } ?: "") + ". ${f.confidence} % sicher.",
+                    ringText = "$s", ringProgress = 1f - s / 60f, ringColor = col,
+                    eventAtMillis = at(s).toEpochMilli(), expireAtMillis = at(s).plusSeconds(600).toEpochMilli(), placeId = f.placeId,
+                )
+            }
+            prefs.markNotified(key)
         }
     }
 
@@ -67,11 +88,11 @@ fun notifyFor(c: Context, prefs: Prefs, name: String, f: Forecast) {
                 val what = if (f.isSnow) "Starker Schnee" else "Starkregen"
                 Notifications.push(
                     c, key.hashCode(), Notifications.Kind.HEAVY,
-                    title = if (h == 0) "$what jetzt" else "$what in $h Min",
+                    title = if (h == 0) "$name: $what jetzt" else "$name: $what in $h Min",
                     shortText = String.format(java.util.Locale.GERMANY, "ab %s · bis %.0f mm/h", HM.format(at(h)), peak),
                     longText = String.format(java.util.Locale.GERMANY, "%s: ab %s %s, bis zu %.0f mm/h. Besser drinnen bleiben. %d %% sicher.", name, HM.format(at(h)), what, peak, f.confidence),
                     ringText = if (h == 0) "!" else "$h", ringProgress = 1f - h / 60f, ringColor = C_HEAVY,
-                    eventAtMillis = at(h).toEpochMilli(), expireAtMillis = at(h).plusSeconds(1800).toEpochMilli(),
+                    eventAtMillis = at(h).toEpochMilli(), expireAtMillis = at(h).plusSeconds(1800).toEpochMilli(), placeId = f.placeId,
                 )
             }
         }
@@ -87,21 +108,21 @@ fun notifyFor(c: Context, prefs: Prefs, name: String, f: Forecast) {
             prefs.markNotified(key)
             Notifications.push(
                 c, key.hashCode(), Notifications.Kind.PAUSE,
-                title = "Pause in $e Min",
+                title = "$name: Pause in $e Min",
                 shortText = "${HM.format(at(e))}–${HM.format(at(again!!))} trocken",
                 longText = "$name: ${f.kind}pause von ${HM.format(at(e))} bis ${HM.format(at(again))} (${again - e} Min), danach wieder ${f.kind}.",
                 ringText = "${again - e}", ringProgress = (again - e) / 60f, ringColor = C_DRY,
-                eventAtMillis = at(e).toEpochMilli(), expireAtMillis = at(again).toEpochMilli(),
+                eventAtMillis = at(e).toEpochMilli(), expireAtMillis = at(again).toEpochMilli(), placeId = f.placeId,
             )
         } else if (!isPause && prefs.notifyEnd && !prefs.wasNotified(key)) {
             prefs.markNotified(key)
             Notifications.push(
                 c, key.hashCode(), Notifications.Kind.END,
-                title = "${f.kind} endet in $e Min",
+                title = "$name: ${f.kind} endet in $e Min",
                 shortText = "ab ${HM.format(at(e))} trocken",
                 longText = "$name: ab ${HM.format(at(e))} trocken" + if (again == null) ", die nächsten 2 Std. kein ${f.kind} mehr." else ".",
                 ringText = "$e", ringProgress = 1f - e / 60f, ringColor = C_DRY,
-                eventAtMillis = at(e).toEpochMilli(), expireAtMillis = at(e).plusSeconds(900).toEpochMilli(),
+                eventAtMillis = at(e).toEpochMilli(), expireAtMillis = at(e).plusSeconds(900).toEpochMilli(), placeId = f.placeId,
             )
         }
     }
@@ -150,14 +171,30 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
     override suspend fun doWork(): Result {
         val c = applicationContext
         val prefs = Prefs(c)
+        // nicht doppelt laufen, wenn Wecker und WorkManager kurz hintereinander starten
+        if (System.currentTimeMillis() - prefs.lastCheckAt < 60_000L) { scheduleNext(c); return Result.success() }
+        prefs.lastCheckAt = System.currentTimeMillis()
         runCatching { LocationHelper.refreshGps(c, prefs) }
         val places = prefs.places
         val selected = prefs.selectedPlace()
         val widgetPlaces = de.kirakodo.weathernow.widget.WidgetConfig.placeIds(c)
         val toCheck = (places.filter { it.notify || it.id in widgetPlaces } + selected).distinctBy { it.id }
-        for (p in toCheck) {
-            val f = runCatching { RadarRepository.forecast(p, prefs) }.getOrNull() ?: continue
-            if (p.notify && prefs.pushEnabled && !isQuiet(prefs)) maybeNotify(c, prefs, p.name, f)
+        // Alle Orte parallel laden (höchstens 3 gleichzeitig), damit auch viele Orte mit Glocke
+        // in jedem Durchlauf geprüft werden; ein Fehler bei einem Ort hält die anderen nicht auf.
+        val gate = kotlinx.coroutines.sync.Semaphore(3)
+        val results = kotlinx.coroutines.coroutineScope {
+            toCheck.map { p ->
+                async { gate.withPermit { p to runCatching { RadarRepository.forecast(p, prefs) }.getOrNull() } }
+            }.awaitAll()
+        }
+        val quiet = isQuiet(prefs)
+        prefs.lastCheckInfo = "${results.count { it.second != null }}/${results.size} Orte" +
+            (if (!prefs.pushEnabled) ", Push aus" else if (quiet) ", Ruhezeit" else "") +
+            (if (!Notifications.allowed(c)) ", Mitteilungen nicht erlaubt" else "")
+        for ((p, f) in results) {
+            if (f == null) continue
+            prefs.saveForecast(f)
+            if (p.notify && prefs.pushEnabled && !quiet) runCatching { notifyFor(c, prefs, p.name, f) }
             if (p.id == selected.id) {
                 if (prefs.pushEnabled && prefs.dailySummary) dailyInfo(c, prefs, p.name, f)
                 if (prefs.liveStatus) Notifications.live(c, p, f) else Notifications.cancelLive(c)
@@ -183,8 +220,6 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         return h >= 22 || h < 7
     }
 
-    private fun maybeNotify(c: Context, prefs: Prefs, name: String, f: Forecast) = notifyFor(c, prefs, name, f)
-
     companion object {
         private val net = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
@@ -195,7 +230,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 PeriodicWorkRequestBuilder<CheckWorker>(15, TimeUnit.MINUTES).setConstraints(net).build(),
             )
             scheduleNext(c)
-        }
+            }
 
         fun scheduleNext(c: Context) {
             WorkManager.getInstance(c).enqueueUniqueWork(
