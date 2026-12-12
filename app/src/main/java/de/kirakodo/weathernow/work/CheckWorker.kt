@@ -168,22 +168,11 @@ fun sendTest(c: Context) {
 /** Prüft alle ~5 Minuten die Vorhersage aller Orte mit Glocke und sendet Push bei Beginn/Ende. */
 class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 
-    /** Nur für Android 11 und älter nötig, wenn die Prüfung als „eilig“ läuft: stille, kurze Meldung. */
-    override suspend fun getForegroundInfo(): androidx.work.ForegroundInfo {
-        val n = androidx.core.app.NotificationCompat.Builder(applicationContext, Notifications.CH_LIVE)
-            .setSmallIcon(de.kirakodo.weathernow.R.drawable.ic_stat_rain)
-            .setContentTitle("Regen-Prüfung läuft …")
-            .setSilent(true).setOngoing(true)
-            .build()
-        return androidx.work.ForegroundInfo(4243, n)
-    }
-
     override suspend fun doWork(): Result {
         val c = applicationContext
         val prefs = Prefs(c)
-        CheckAlarm.schedule(c)
         // nicht doppelt laufen, wenn Wecker und WorkManager kurz hintereinander starten
-        if (System.currentTimeMillis() - prefs.lastCheckAt < 90_000L) return Result.success()
+        if (System.currentTimeMillis() - prefs.lastCheckAt < 60_000L) { scheduleNext(c); return Result.success() }
         prefs.lastCheckAt = System.currentTimeMillis()
         runCatching { LocationHelper.refreshGps(c, prefs) }
         val places = prefs.places
@@ -241,8 +230,7 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 PeriodicWorkRequestBuilder<CheckWorker>(15, TimeUnit.MINUTES).setConstraints(net).build(),
             )
             scheduleNext(c)
-            CheckAlarm.schedule(c)
-        }
+            }
 
         fun scheduleNext(c: Context) {
             WorkManager.getInstance(c).enqueueUniqueWork(
@@ -251,11 +239,10 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             )
         }
 
-        fun runNow(c: Context, expedited: Boolean = false) {
-            val b = OneTimeWorkRequestBuilder<CheckWorker>().setConstraints(net)
-            if (expedited) b.setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        fun runNow(c: Context) {
             WorkManager.getInstance(c).enqueueUniqueWork(
-                if (expedited) "wn_alarm" else "wn_now", if (expedited) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE, b.build(),
+                "wn_now", ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<CheckWorker>().setConstraints(net).build(),
             )
         }
     }

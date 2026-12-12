@@ -47,9 +47,6 @@
             android:name=".UpdateResultReceiver"
             android:exported="false" />
         <receiver
-            android:name=".work.CheckAlarm"
-            android:exported="false" />
-        <receiver
             android:name=".UpdatedReceiver"
             android:exported="false">
             <intent-filter>
