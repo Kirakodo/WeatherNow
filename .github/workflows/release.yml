@@ -46,7 +46,8 @@ jobs:
           WN_KEY_PASSWORD: ${{ secrets.WN_KEY_PASSWORD }}
         run: |
           ./gradlew assembleGithubRelease -PversionName=${{ steps.v.outputs.name }} --stacktrace
-          ./gradlew bundlePlayRelease -Pminify=true -PversionName=${{ steps.v.outputs.name }} --stacktrace
+          NDK=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1); echo "NDK $NDK"
+          ./gradlew bundlePlayRelease -Pminify=true -PndkVersion=$NDK -PversionName=${{ steps.v.outputs.name }} --stacktrace
 
       - name: Dateien umbenennen
         run: |

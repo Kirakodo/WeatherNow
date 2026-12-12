@@ -11,6 +11,8 @@ val appVersionCode: Int = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 android {
     namespace = "de.kirakodo.weathernow"
     compileSdk = 36
+    // NDK nur fürs Auslesen der Debug-Symbole; CI gibt die installierte Version mit (-PndkVersion=…)
+    (project.findProperty("ndkVersion") as String?)?.let { ndkVersion = it }
 
     defaultConfig {
         applicationId = "de.kirakodo.weathernow"

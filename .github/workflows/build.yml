@@ -19,8 +19,9 @@ jobs:
       - name: Build APK
         run: |
           ./gradlew assembleGithubRelease --stacktrace
-          ./gradlew bundlePlayRelease -Pminify=true --stacktrace
-          unzip -l app/build/outputs/bundle/playRelease/*.aab | grep BUNDLE-METADATA
+          NDK=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1); echo "NDK $NDK"
+          ./gradlew bundlePlayRelease -Pminify=true -PndkVersion=$NDK --stacktrace
+          unzip -l app/build/outputs/bundle/playRelease/*.aab | grep -E "proguard.map|debugsymbols"
       - uses: actions/upload-artifact@v4
         with:
           name: WeatherNow-apk
