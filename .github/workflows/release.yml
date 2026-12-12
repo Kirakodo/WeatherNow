@@ -44,7 +44,9 @@ jobs:
           WN_KEYSTORE_PASSWORD: ${{ secrets.WN_KEYSTORE_PASSWORD }}
           WN_KEY_ALIAS: ${{ secrets.WN_KEY_ALIAS }}
           WN_KEY_PASSWORD: ${{ secrets.WN_KEY_PASSWORD }}
-        run: ./gradlew assembleGithubRelease bundlePlayRelease -PversionName=${{ steps.v.outputs.name }} --stacktrace
+        run: |
+          ./gradlew assembleGithubRelease -PversionName=${{ steps.v.outputs.name }} --stacktrace
+          ./gradlew bundlePlayRelease -Pminify=true -PversionName=${{ steps.v.outputs.name }} --stacktrace
 
       - name: Dateien umbenennen
         run: |

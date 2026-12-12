@@ -47,7 +47,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 nur für das Play-Bundle (eigener Gradle-Aufruf mit -Pminify=true): Mapping-Datei landet
+            // automatisch im AAB. Die GitHub-APK bleibt unverändert ohne R8.
+            isMinifyEnabled = project.findProperty("minify") == "true"
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Native Debug-Symbole (Bibliotheken) ins AAB, damit Play Abstürze lesbar zeigt
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
