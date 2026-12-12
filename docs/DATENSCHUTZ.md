@@ -5,7 +5,11 @@ Stand: 12.12.2026
 WeatherNow zeigt minutengenau, wann Regen oder Schnee beginnt und endet. Die App hat **kein Konto, keine Werbung, kein Tracking und keine Analyse-Dienste**.
 
 ## Verantwortlich
-Sven (GitHub: Kirakodo) · Kontakt: https://github.com/Kirakodo/WeatherNow/issues
+Sven Wichmann  
+Nuthestraße 1  
+14558 Nuthetal  
+E-Mail: Contact@devsven.de  
+GitHub: https://github.com/Kirakodo/WeatherNow/issues
 
 ## Welche Daten die App verarbeitet
 | Daten | Wozu | Wohin |
