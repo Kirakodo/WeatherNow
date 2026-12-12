@@ -88,3 +88,19 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }
+
+// Die androidx-Bibliotheken (graphics.path, datastore) kommen schon ohne Debug-Infos. AGP legt dann gar keine
+// Symboldatei ins AAB, und die Play Console warnt. Darum die (gestrippten) .so selbst als Symboldatei beilegen:
+// sie tragen Build-ID und Export-Symbole, das reicht Play für die Zuordnung von Absturzberichten.
+tasks.matching { it.name == "extractPlayReleaseNativeSymbolTables" }.configureEach {
+    doLast {
+        val libs = layout.buildDirectory.dir("intermediates/merged_native_libs/playRelease/mergePlayReleaseNativeLibs/out/lib").get().asFile
+        val out = outputs.files.files.first { it.isDirectory || !it.exists() }
+        libs.listFiles()?.forEach { abi ->
+            abi.listFiles { f -> f.name.endsWith(".so") }?.forEach { so ->
+                val target = File(out, "${abi.name}/${so.name}.sym")
+                if (!target.exists()) so.copyTo(target)
+            }
+        }
+    }
+}

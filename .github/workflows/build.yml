@@ -20,7 +20,7 @@ jobs:
         run: |
           ./gradlew assembleGithubRelease --stacktrace
           NDK=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1); echo "NDK $NDK"
-          ./gradlew bundlePlayRelease -Pminify=true -PndkVersion=$NDK --stacktrace --info | grep -iE "symbol|objcopy|debug metadata|NativeDebug" || true
+          ./gradlew bundlePlayRelease -Pminify=true -PndkVersion=$NDK --stacktrace
           unzip -l app/build/outputs/bundle/playRelease/*.aab | grep -E "proguard.map|debugsymbols"
       - uses: actions/upload-artifact@v4
         with:
