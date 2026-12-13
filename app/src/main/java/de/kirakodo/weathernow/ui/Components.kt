@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -94,10 +95,10 @@ fun WnCard(modifier: Modifier = Modifier, padding: Dp = 14.dp, content: @Composa
 @Composable
 fun RowScope.InfoCard(label: String, big: String, small: String) {
     val wn = LocalWn.current
-    WnCard(Modifier.weight(1f), padding = 12.dp) {
+    WnCard(Modifier.weight(1f).fillMaxHeight(), padding = 12.dp) {
         Column {
-            Text(label, color = wn.muted, fontSize = 12.sp)
-            Text(big, color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Text(label, color = wn.muted, fontSize = 12.sp, maxLines = 1)
+            Text(big, color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
             Text(small, color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
         }
     }

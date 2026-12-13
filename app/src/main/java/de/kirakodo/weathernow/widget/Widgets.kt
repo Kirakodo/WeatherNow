@@ -180,7 +180,7 @@ private fun sub(f: Forecast): String {
     val s = f.startMin ?: return "Die nächsten 2 Std. trocken"
     val c = Instant.ofEpochMilli(f.createdAtMillis)
     val a = HM.format(c.plusSeconds(s * 60L))
-    val time = f.endMin?.let { "$a – ${HM.format(c.plusSeconds(it * 60L))} Uhr" } ?: "ab $a Uhr"
+    val time = f.endMin?.let { "$a – ${HM.format(c.plusSeconds(it * 60L))} Uhr" } ?: if (f.raining) "mind. bis ${HM.format(c.plusSeconds(120 * 60L))} Uhr" else "ab $a Uhr"
     return "$time · ${intensityLabel(f.peakMmh)}"
 }
 

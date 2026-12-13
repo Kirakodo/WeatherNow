@@ -39,7 +39,7 @@ fun TimelineScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onSha
             return@Column
         }
         val s = f.startMin
-        val title = if (s == null) "Kein ${f.kind} bis ${f.timeAt(120)}" else f.endMin?.let { "${f.kind} ${f.timeAt(s)} – ${f.timeAt(it)}" } ?: "${f.kind} ab ${f.timeAt(s)}"
+        val title = if (s == null) "Kein ${f.kind} bis ${f.timeAt(120)}" else f.endMin?.let { "${f.kind} ${f.timeAt(s)} – ${f.timeAt(it)}" } ?: if (f.raining) "${f.kind} mind. bis ${f.timeAt(120)}" else "${f.kind} ab ${f.timeAt(s)}"
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(title, color = wn.ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 36.sp)
             Text(

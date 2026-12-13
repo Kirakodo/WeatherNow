@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,11 +127,18 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
                         val (num, unit) = f.bigNumber()
                         Text(f.ringLabel(), color = wn.muted, fontSize = 14.sp, textAlign = TextAlign.Center)
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text(num, color = wn.ink, fontSize = 60.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(" $unit", color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
+                            val long = num.length >= 4 // z. B. „120+“: kleiner, damit „Min“ nicht umbricht
+                            Text(num, color = wn.ink, fontSize = if (long) 46.sp else 60.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            Text(" $unit", color = wn.ink, fontSize = if (long) 18.sp else 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = if (long) 8.dp else 10.dp))
                         }
                         val s = f.startMin
-                        val sub = if (s == null) "nächste 2 Std." else f.endMin?.let { "${f.timeAt(s)} bis ${f.timeAt(it)} Uhr" } ?: "ab ${f.timeAt(s)} Uhr"
+                        val e = f.endMin
+                        val sub = when {
+                            s == null -> "nächste 2 Std."
+                            e != null -> "${f.timeAt(s)} bis ${f.timeAt(e)} Uhr"
+                            f.raining -> "mind. bis ${f.timeAt(120)} Uhr"
+                            else -> "ab ${f.timeAt(s)} Uhr"
+                        }
                         Text(sub, color = wn.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     }
                 }
@@ -138,7 +146,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
         }
 
         if (f != null) {
-            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val s = f.startMin
                 InfoCard("Beginn", s?.let { if (f.raining) "jetzt" else f.timeAt(it) } ?: "–", s?.let { intensityLabel(f.minutes[it]) + "er " + f.kind } ?: "trocken")
                 InfoCard("Stärkste", f.peakMin?.let { f.timeAt(it) } ?: "–", if (f.peakMmh > 0f) String.format(Locale.GERMANY, "ca. %.1f mm/h", f.peakMmh) else "–")
@@ -174,7 +182,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Warning, null, tint = androidx.compose.ui.graphics.Color(0xFFF5A623))
                         Spacer(Modifier.width(12.dp))
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text("DWD-Warnung", color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text(f.warning, color = wn.muted, fontSize = 12.sp)
                         }
