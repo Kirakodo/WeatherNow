@@ -130,7 +130,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
                             Text(" $unit", color = wn.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
                         }
                         val s = f.startMin
-                        val sub = if (s == null) "nächste 2 Std." else "${f.timeAt(s)} bis ${f.endMin?.let { f.timeAt(it) } ?: "offen"} Uhr"
+                        val sub = if (s == null) "nächste 2 Std." else f.endMin?.let { "${f.timeAt(s)} bis ${f.timeAt(it)} Uhr" } ?: "ab ${f.timeAt(s)} Uhr"
                         Text(sub, color = wn.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     }
                 }

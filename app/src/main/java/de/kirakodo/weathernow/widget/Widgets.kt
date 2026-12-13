@@ -180,8 +180,8 @@ private fun sub(f: Forecast): String {
     val s = f.startMin ?: return "Die nächsten 2 Std. trocken"
     val c = Instant.ofEpochMilli(f.createdAtMillis)
     val a = HM.format(c.plusSeconds(s * 60L))
-    val e = f.endMin?.let { HM.format(c.plusSeconds(it * 60L)) } ?: "offen"
-    return "$a – $e Uhr · ${intensityLabel(f.peakMmh)}"
+    val time = f.endMin?.let { "$a – ${HM.format(c.plusSeconds(it * 60L))} Uhr" } ?: "ab $a Uhr"
+    return "$time · ${intensityLabel(f.peakMmh)}"
 }
 
 @Composable

@@ -47,7 +47,7 @@ fun WeatherNowRoot(vm: AppViewModel, state: UiState) {
         if (f != null && p != null) {
             val text = buildString {
                 append("${p.name}: ${f.headline()}")
-                f.startMin?.let { s -> append(" (${f.timeAt(s)} bis ${f.endMin?.let { f.timeAt(it) } ?: "offen"} Uhr)") }
+                f.startMin?.let { s -> append(f.endMin?.let { " (${f.timeAt(s)} bis ${f.timeAt(it)} Uhr)" } ?: " (ab ${f.timeAt(s)} Uhr)") }
                 append(" – WeatherNow")
             }
             ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Teilen"))
