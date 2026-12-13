@@ -6,7 +6,7 @@ import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Play-Store-Version: kein eigener Updater, Updates kommen nur über Google Play. */
+/** Store-Version (Google Play / Galaxy Store): kein eigener Updater, Updates kommen nur über den Store. */
 object AppUpdater {
     sealed class Status {
         object Idle : Status()
@@ -23,8 +23,8 @@ object AppUpdater {
 
     /** Öffnet die Store-Seite der App. */
     fun start(a: Activity) {
-        runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${a.packageName}"))) }
-            .onFailure { runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Store.PLAY_URL))) } }
+        runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Store.APP_URI))) }
+            .onFailure { runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Store.WEB_URL))) } }
     }
 
     fun onPause(a: Activity) {}

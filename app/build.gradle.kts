@@ -33,18 +33,37 @@ android {
         }
     }
 
-    // github = APK für GitHub-Releases (eigener Updater), play = App-Bundle für Google Play (ohne Updater)
+    // github = APK für GitHub-Releases (eigener Updater), play = App-Bundle für Google Play,
+    // galaxy = APK für den Samsung Galaxy Store. play und galaxy: ohne Updater und Sonderberechtigungen (Quellordner src/store).
     flavorDimensions += "store"
     productFlavors {
         create("github") {
             dimension = "store"
-            buildConfigField("boolean", "IS_PLAY", "false")
+            buildConfigField("boolean", "IS_STORE", "false")
+            buildConfigField("String", "STORE_NAME", "\"GitHub\"")
+            buildConfigField("String", "STORE_APP_URI", "\"https://github.com/Kirakodo/WeatherNow/releases/latest\"")
+            buildConfigField("String", "STORE_WEB_URL", "\"https://github.com/Kirakodo/WeatherNow/releases/latest\"")
         }
         create("play") {
             dimension = "store"
             targetSdk = 36   // Pflicht für neue Apps im Play Store
-            buildConfigField("boolean", "IS_PLAY", "true")
+            buildConfigField("boolean", "IS_STORE", "true")
+            buildConfigField("String", "STORE_NAME", "\"Play Store\"")
+            buildConfigField("String", "STORE_APP_URI", "\"market://details?id=de.kirakodo.weathernow\"")
+            buildConfigField("String", "STORE_WEB_URL", "\"https://play.google.com/store/apps/details?id=de.kirakodo.weathernow\"")
         }
+        create("galaxy") {
+            dimension = "store"
+            targetSdk = 36
+            buildConfigField("boolean", "IS_STORE", "true")
+            buildConfigField("String", "STORE_NAME", "\"Galaxy Store\"")
+            buildConfigField("String", "STORE_APP_URI", "\"samsungapps://ProductDetail/de.kirakodo.weathernow\"")
+            buildConfigField("String", "STORE_WEB_URL", "\"https://galaxystore.samsung.com/detail/de.kirakodo.weathernow\"")
+        }
+    }
+    sourceSets {
+        getByName("play").java.srcDir("src/store/java")
+        getByName("galaxy").java.srcDir("src/store/java")
     }
 
     buildTypes {
@@ -56,6 +75,17 @@ android {
             // Native Debug-Symbole (Bibliotheken) ins AAB, damit Play Abstürze lesbar zeigt
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+    // Galaxy-Store-APK: eigener Schlüssel, falls in CI hinterlegt (WN_GALAXY_KEYSTORE), sonst derselbe wie oben.
+    // Samsung signiert nicht neu: der Schlüssel der ersten Einreichung muss für immer bleiben.
+    val galaxyKeystore: String? = System.getenv("WN_GALAXY_KEYSTORE")
+    if (galaxyKeystore != null && file(galaxyKeystore).exists()) {
+        signingConfigs.create("galaxy") {
+            storeFile = file(galaxyKeystore)
+            storePassword = System.getenv("WN_GALAXY_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("WN_GALAXY_KEY_ALIAS")
+            keyPassword = System.getenv("WN_GALAXY_KEY_PASSWORD")
         }
     }
 
@@ -87,6 +117,13 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+}
+
+// Galaxy-Schlüssel (falls vorhanden) für die Galaxy-Variante setzen; der Build-Typ würde den Flavor sonst überstimmen
+androidComponents {
+    onVariants(selector().withFlavor("store" to "galaxy")) { variant ->
+        android.signingConfigs.findByName("galaxy")?.let { variant.signingConfig.setConfig(it) }
+    }
 }
 
 // Die androidx-Bibliotheken (graphics.path, datastore) kommen schon ohne Debug-Infos. AGP legt dann gar keine

@@ -110,7 +110,7 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                     LinkRow(if (bgOk) "Hintergrund-Prüfung aktiv ✓" else "Akku-Optimierung ausschalten") {
                         if (!bgOk) de.kirakodo.weathernow.Background.ask(ctx) else de.kirakodo.weathernow.Background.openAppSettings(ctx)
                     }
-                    if (!de.kirakodo.weathernow.Store.PLAY && !de.kirakodo.weathernow.Background.backgroundLocation(ctx)) {
+                    if (!de.kirakodo.weathernow.Store.APP_STORE && !de.kirakodo.weathernow.Background.backgroundLocation(ctx)) {
                         LinkRow("Standort auch bei geschlossener App") { de.kirakodo.weathernow.Background.openAppSettings(ctx) }
                     }
                     LinkRow("Ton & Vibration") {
@@ -123,8 +123,8 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                 }
 
                 Group("App") {
-                    if (de.kirakodo.weathernow.Store.PLAY) {
-                        LinkRow("Im Play Store bewerten") { (ctx as? android.app.Activity)?.let { de.kirakodo.weathernow.AppUpdater.start(it) } }
+                    if (de.kirakodo.weathernow.Store.APP_STORE) {
+                        LinkRow("Im ${de.kirakodo.weathernow.Store.NAME} bewerten") { (ctx as? android.app.Activity)?.let { de.kirakodo.weathernow.AppUpdater.start(it) } }
                     } else {
                     SwitchRow("Bei neuer Version melden", null, p.pushUpdate) { p.pushUpdate = it; changed() }
                     if (state.updateVersion != null) {

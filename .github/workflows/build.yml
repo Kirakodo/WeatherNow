@@ -18,7 +18,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build APK
         run: |
-          ./gradlew assembleGithubRelease --stacktrace
+          ./gradlew assembleGithubRelease assembleGalaxyRelease --stacktrace
           NDK=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1); echo "NDK $NDK"
           ./gradlew bundlePlayRelease -Pminify=true -PndkVersion=$NDK --stacktrace
           unzip -l app/build/outputs/bundle/playRelease/*.aab | grep -E "proguard.map|debugsymbols"
@@ -30,3 +30,7 @@ jobs:
         with:
           name: WeatherNow-play-aab
           path: app/build/outputs/bundle/playRelease/*.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WeatherNow-galaxy-apk
+          path: app/build/outputs/apk/galaxy/release/*.apk

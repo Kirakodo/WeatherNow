@@ -13,7 +13,7 @@ object UpdateChecker {
 
     /** Neuere Version oder null. force = Abstand ignorieren. */
     fun check(c: Context, prefs: Prefs, force: Boolean = false, maxAgeMs: Long = 3 * 3600_000L): Info? {
-        if (de.kirakodo.weathernow.Store.PLAY) return null   // Play-Version: Updates nur über Google Play
+        if (de.kirakodo.weathernow.Store.APP_STORE) return null   // Store-Version: Updates nur über den Store
         val now = System.currentTimeMillis()
         if (force || now - prefs.updateCheckedAt > maxAgeMs || now < prefs.updateCheckedAt) {
             runCatching {

@@ -1,7 +1,11 @@
 package de.kirakodo.weathernow
 
-/** Welche Ausgabe läuft: GitHub-APK (mit eigenem Updater) oder Play-Store-Version (Updates nur über Google Play). */
+/** Welche Ausgabe läuft: GitHub-APK (mit eigenem Updater) oder Store-Version (Google Play / Galaxy Store, Updates nur über den Store). */
 object Store {
-    val PLAY: Boolean get() = BuildConfig.IS_PLAY
-    const val PLAY_URL = "https://play.google.com/store/apps/details?id=de.kirakodo.weathernow"
+    /** true = Store-Version: kein eigener Updater, keine Sonderberechtigungen. */
+    val APP_STORE: Boolean get() = BuildConfig.IS_STORE
+    val NAME: String get() = BuildConfig.STORE_NAME
+    /** App-Seite im Store-App (z. B. market://… oder samsungapps://…) und als Webseite. */
+    val APP_URI: String get() = BuildConfig.STORE_APP_URI
+    val WEB_URL: String get() = BuildConfig.STORE_WEB_URL
 }
