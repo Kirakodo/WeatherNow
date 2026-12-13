@@ -18,6 +18,7 @@ import androidx.glance.GlanceId
 import androidx.glance.currentState
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
+import androidx.glance.LocalSize
 import androidx.glance.ImageProvider
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -80,7 +81,19 @@ private class Look(c: Context, cfg: WidgetConfig) {
     val accentInt = WidgetConfig.ACCENTS[cfg.accent.coerceIn(0, WidgetConfig.ACCENTS.lastIndex)].toInt()
     val accent = ColorProvider(Color(accentInt))
     val scale = if (cfg.textSize == 1) 1.2f else 1f
+    private val fontScale = c.resources.configuration.fontScale.coerceIn(0.8f, 2f)
     fun sp(v: Int): TextUnit = (v * scale).sp
+    /** Ungefähre Höhe einer Textzeile in dp (inkl. System-Schriftgröße). */
+    fun line(v: Int): Int = (v * scale * fontScale * 1.32f).toInt() + 1
+}
+
+/** Platz im Widget (ohne Innenabstand), um je nach Größe Teile weg- oder kleinerzulassen. */
+private class Space(val w: Int, val h: Int)
+
+@Composable
+private fun space(): Space {
+    val s = LocalSize.current
+    return Space((s.width.value - 24).toInt().coerceAtLeast(0), (s.height.value - 24).toInt().coerceAtLeast(0))
 }
 
 /** Gemeinsame Basis: liest Einstellungen + Vorhersage und zeichnet je nach Art. */
@@ -190,24 +203,36 @@ private fun Empty(look: Look) = Text("App öffnen zum Laden", style = TextStyle(
 /** 1) Klein: nur Ring mit Minuten. */
 @Composable
 private fun Small(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
+    val sp = space()
+    val showName = cfg.showPlace && sp.h >= 60 + look.line(10)
+    val ringDp = minOf(sp.w, sp.h - if (showName) look.line(10) else 0).coerceAtLeast(16)
     Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
-        Image(ImageProvider(ring(f, look)), "Regen-Ring", GlanceModifier.defaultWeight().fillMaxWidth())
-        if (cfg.showPlace) Text(placeName(place), maxLines = 1, style = TextStyle(color = look.accent, fontSize = look.sp(10)))
+        Image(ImageProvider(ring(f, look)), "Regen-Ring", GlanceModifier.size(ringDp.dp))
+        if (showName) Text(placeName(place), maxLines = 1, style = TextStyle(color = look.accent, fontSize = look.sp(10)))
     }
 }
 
 /** 2) Ring: Ring + Satz. */
 @Composable
 private fun RingW(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
+    val sp = space()
+    val showHeader = sp.h >= look.line(12) + 56
+    val rest = sp.h - if (showHeader) look.line(12) else 0
+    val showText = sp.w >= 150
+    val ringDp = minOf(rest, if (showText) 96 else sp.w).coerceAtLeast(16)
+    val textLines = (rest / look.line(15)).coerceIn(1, 5)
     Column(GlanceModifier.fillMaxSize()) {
-        Header(look, cfg, place, f)
+        if (showHeader) Header(look, cfg, place, f)
         Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
-            Image(ImageProvider(ring(f, look)), "Regen-Ring", GlanceModifier.size(84.dp))
-            Spacer(GlanceModifier.width(10.dp))
-            Column(GlanceModifier.defaultWeight()) {
-                if (f == null) Empty(look) else {
-                    Text(f.headline(), style = TextStyle(color = look.ink, fontSize = look.sp(15), fontWeight = FontWeight.Bold), maxLines = 3)
-                    Text(sub(f), style = TextStyle(color = look.accent, fontSize = look.sp(12)), maxLines = 2)
+            Image(ImageProvider(ring(f, look)), "Regen-Ring", GlanceModifier.size(ringDp.dp))
+            if (showText) {
+                Spacer(GlanceModifier.width(10.dp))
+                Column(GlanceModifier.defaultWeight()) {
+                    if (f == null) Empty(look) else {
+                        val head = minOf(3, textLines)
+                        Text(f.headline(), style = TextStyle(color = look.ink, fontSize = look.sp(15), fontWeight = FontWeight.Bold), maxLines = head)
+                        if (textLines > head) Text(sub(f), style = TextStyle(color = look.accent, fontSize = look.sp(12)), maxLines = minOf(2, textLines - head))
+                    }
                 }
             }
         }
@@ -217,42 +242,86 @@ private fun RingW(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
 /** 3) Leiste: Satz + 2-Stunden-Balken (breit, flach). */
 @Composable
 private fun BarW(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
-    Column(GlanceModifier.fillMaxSize()) {
-        Header(look, cfg, place, f)
+    val sp = space()
+    val head = look.line(15)
+    // Reihenfolge der Wichtigkeit: Satz, Balken, Kopfzeile.
+    val showHeader = sp.h >= look.line(12) + head + 14
+    val barH = (sp.h - head - (if (showHeader) look.line(12) else 0) - 2).coerceAtMost(40)
+    Column(GlanceModifier.fillMaxSize(), verticalAlignment = if (showHeader) Alignment.Top else Alignment.CenterVertically) {
+        if (showHeader) Header(look, cfg, place, f)
         if (f == null) { Empty(look); return@Column }
         Text(f.headline(), style = TextStyle(color = look.ink, fontSize = look.sp(15), fontWeight = FontWeight.Bold), maxLines = 1)
-        Spacer(GlanceModifier.defaultWeight())
-        Bars(look, f, 22)
+        if (barH >= 8) {
+            Spacer(GlanceModifier.defaultWeight())
+            Bars(look, f, barH)
+        } else if (sp.h >= head + look.line(12)) {
+            Text(sub(f), style = TextStyle(color = look.accent, fontSize = look.sp(12)), maxLines = 1)
+        }
     }
 }
 
 /** 4) Info: Beginn / Stärkste / Ende als Kacheln. */
 @Composable
 private fun InfoW(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
-    Column(GlanceModifier.fillMaxSize()) {
-        Header(look, cfg, place, f)
+    val sp = space()
+    val hdr = look.line(12)
+    val head = look.line(15)
+    val tileFull = look.line(11) + look.line(16) + 12   // Bezeichnung über Wert
+    val tileFlat = look.line(13) + 10                   // Bezeichnung und Wert nebeneinander
+    val tileOneLineW = sp.w >= 240                      // „Max 18:40“ passt dreimal nebeneinander
+    val withHeader = sp.h >= hdr + head + 6 + tileFlat
+    val avail = sp.h - head - 6 - if (withHeader) hdr else 0
+    val mode = when {
+        avail >= tileFull -> 2
+        avail >= tileFlat && tileOneLineW -> 1
+        else -> 0
+    }
+    val subH = look.line(12)
+    val showHdr = if (mode == 0) sp.h >= hdr + head + subH else withHeader || mode == 2
+    val showSub = mode == 0 && sp.h - head - (if (showHdr) hdr else 0) >= subH
+    Column(GlanceModifier.fillMaxSize(), verticalAlignment = if (showHdr) Alignment.Top else Alignment.CenterVertically) {
+        if (showHdr) Header(look, cfg, place, f)
         if (f == null) { Empty(look); return@Column }
         Text(f.headline(), style = TextStyle(color = look.ink, fontSize = look.sp(15), fontWeight = FontWeight.Bold), maxLines = 1)
-        Spacer(GlanceModifier.height(6.dp))
         val s = f.startMin
+        val begin = s?.let { if (f.raining) "jetzt" else f.at(it) } ?: "–"
+        val peak = f.peakMin?.let { f.at(it) } ?: "–"
+        val end = f.endMin?.let { f.at(it) } ?: if (s == null) "–" else "offen"
+        if (mode == 0) {
+            // Zu flach für Kacheln: Zeiten als eine Zeile, statt leerer Balken.
+            if (showSub) Text(sub(f), style = TextStyle(color = look.accent, fontSize = look.sp(12)), maxLines = 1)
+            return@Column
+        }
+        Spacer(GlanceModifier.height(6.dp))
         Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-            Tile(look, "Beginn", s?.let { if (f.raining) "jetzt" else f.at(it) } ?: "–")
+            Tile(look, "Beginn", begin, mode == 2)
             Spacer(GlanceModifier.width(6.dp))
-            Tile(look, "Stärkste", f.peakMin?.let { f.at(it) } ?: "–")
+            Tile(look, if (mode == 2) "Stärkste" else "Max", peak, mode == 2)
             Spacer(GlanceModifier.width(6.dp))
-            Tile(look, "Ende", f.endMin?.let { f.at(it) } ?: if (s == null) "–" else "offen")
+            Tile(look, "Ende", end, mode == 2)
         }
     }
 }
 
 @Composable
-private fun androidx.glance.layout.RowScope.Tile(look: Look, label: String, value: String) {
-    Column(
-        GlanceModifier.defaultWeight().fillMaxHeight().background(ColorProvider(look.track)).cornerRadius(12.dp).padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = TextStyle(color = look.muted, fontSize = look.sp(11)))
-        Text(value, style = TextStyle(color = look.accent, fontSize = look.sp(16), fontWeight = FontWeight.Bold))
+private fun androidx.glance.layout.RowScope.Tile(look: Look, label: String, value: String, tall: Boolean) {
+    if (tall) {
+        Column(
+            GlanceModifier.defaultWeight().fillMaxHeight().background(ColorProvider(look.track)).cornerRadius(12.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, maxLines = 1, style = TextStyle(color = look.muted, fontSize = look.sp(11)))
+            Text(value, maxLines = 1, style = TextStyle(color = look.accent, fontSize = look.sp(16), fontWeight = FontWeight.Bold))
+        }
+    } else {
+        Row(
+            GlanceModifier.defaultWeight().fillMaxHeight().background(ColorProvider(look.track)).cornerRadius(10.dp).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("$label ", maxLines = 1, style = TextStyle(color = look.muted, fontSize = look.sp(11)))
+            Text(value, maxLines = 1, style = TextStyle(color = look.accent, fontSize = look.sp(13), fontWeight = FontWeight.Bold))
+        }
     }
 }
 
@@ -261,14 +330,23 @@ private fun Forecast.at(m: Int) = HM.format(Instant.ofEpochMilli(createdAtMillis
 /** 5) Zeitstrahl: Satz, Unterzeile, große Balken mit Uhrzeiten. */
 @Composable
 private fun TimelineW(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
+    val sp = space()
+    val hdr = look.line(12); val head = look.line(17); val subH = look.line(12); val lbl = look.line(10)
+    // Wichtigkeit: Satz, Balken, Unterzeile, Kopfzeile, Uhrzeiten. Balken mind. 12 dp.
+    var rest = sp.h - head - 12
+    val showSub = rest >= subH; if (showSub) rest -= subH
+    val showHeader = rest >= hdr; if (showHeader) rest -= hdr
+    val showLabels = rest >= lbl + 8; if (showLabels) rest -= lbl
+    val barH = (rest + 12).coerceIn(0, 56)
     Column(GlanceModifier.fillMaxSize()) {
-        Header(look, cfg, place, f)
+        if (showHeader) Header(look, cfg, place, f)
         if (f == null) { Empty(look); return@Column }
         Text(f.headline(), style = TextStyle(color = look.ink, fontSize = look.sp(17), fontWeight = FontWeight.Bold), maxLines = 1)
-        Text(sub(f), style = TextStyle(color = look.accent, fontSize = look.sp(12)), maxLines = 1)
+        if (showSub) Text(sub(f), style = TextStyle(color = look.accent, fontSize = look.sp(12)), maxLines = 1)
+        if (barH < 8) return@Column
         Spacer(GlanceModifier.defaultWeight())
-        Bars(look, f, 40)
-        Row(GlanceModifier.fillMaxWidth()) {
+        Bars(look, f, barH)
+        if (showLabels) Row(GlanceModifier.fillMaxWidth()) {
             Text("jetzt", style = TextStyle(color = look.muted, fontSize = look.sp(10)), modifier = GlanceModifier.defaultWeight())
             Text(f.at(60), style = TextStyle(color = look.muted, fontSize = look.sp(10)), modifier = GlanceModifier.defaultWeight())
             Text(f.at(120), style = TextStyle(color = look.muted, fontSize = look.sp(10)))
@@ -279,10 +357,16 @@ private fun TimelineW(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?)
 /** 6) Orte: alle Favoriten mit Status. */
 @Composable
 private fun PlacesW(look: Look, cfg: WidgetConfig, all: List<Pair<Place, Forecast?>>) {
-    Column(GlanceModifier.fillMaxSize()) {
-        Text("Meine Orte", style = TextStyle(color = look.accent, fontSize = look.sp(12)))
-        Spacer(GlanceModifier.height(4.dp))
-        all.take(5).forEach { (p, f) ->
+    val sp = space()
+    val rowH = look.line(13) + 6
+    val showTitle = sp.h >= look.line(12) + 4 + rowH * minOf(2, all.size.coerceAtLeast(1))
+    val fit = ((sp.h - if (showTitle) look.line(12) + 4 else 0) / rowH).coerceIn(1, 5)
+    Column(GlanceModifier.fillMaxSize(), verticalAlignment = if (showTitle) Alignment.Top else Alignment.CenterVertically) {
+        if (showTitle) {
+            Text("Meine Orte", style = TextStyle(color = look.accent, fontSize = look.sp(12)))
+            Spacer(GlanceModifier.height(4.dp))
+        }
+        all.take(fit).forEach { (p, f) ->
             Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 val dot = when {
                     f == null -> look.track
