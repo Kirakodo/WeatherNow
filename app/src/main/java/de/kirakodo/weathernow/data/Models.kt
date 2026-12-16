@@ -64,7 +64,29 @@ data class Forecast(
     /** Sonne: -1 = aus/unbekannt, 0 = keine in 6 Std., 1 = scheint, 2 = kommt um sunAtMillis */
     val sunState: Int = -1,
     val sunAtMillis: Long = 0L,
+    /** Wann die Daten wirklich geladen wurden (bei offline weitergerechneter Vorhersage älter als createdAtMillis). */
+    val dataAtMillis: Long = createdAtMillis,
 ) {
+    /** Daten älter als 5 Minuten (z. B. offline weitergezählt). */
+    val stale: Boolean get() = System.currentTimeMillis() - dataAtMillis > 5 * 60_000L
+
+    /**
+     * Gespeicherte Vorhersage auf „jetzt“ vorrücken (offline): Minute 0 ist wieder die aktuelle Minute,
+     * so zählt die Anzeige auch ohne Internet weiter. Ende der Daten = letzter Wert bleibt stehen.
+     * null, wenn die Daten älter als die 2 Std. Vorhersage sind.
+     */
+    fun aged(now: Long = System.currentTimeMillis()): Forecast? {
+        val k = ((now - createdAtMillis) / 60_000L).toInt()
+        if (k <= 0) return this
+        if (k >= minutes.size) return null
+        val last = minutes.size - 1
+        return copy(
+            createdAtMillis = createdAtMillis + k * 60_000L,
+            minutes = FloatArray(minutes.size) { minutes[minOf(it + k, last)] },
+            dataAtMillis = dataAtMillis,
+        )
+    }
+
     val raining get() = minutes[0] >= threshold
 
     /** Minute (ab jetzt), in der Niederschlag beginnt, oder null. */

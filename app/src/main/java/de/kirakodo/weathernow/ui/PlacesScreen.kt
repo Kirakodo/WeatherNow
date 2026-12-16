@@ -105,7 +105,7 @@ fun PlacesScreen(vm: AppViewModel, state: UiState, onOpen: () -> Unit, onSetting
         }
 
         if (searching && results.isEmpty()) Label("Suche …")
-        if (!searching && results.isEmpty() && query.trim().length >= 2) Label("Nichts gefunden")
+        if (!searching && results.isEmpty() && query.trim().length >= 2) Label(if (state.offline) "Offline – Ortssuche braucht Internet" else "Nichts gefunden")
         if (results.isNotEmpty()) {
             Label(if (pickHome) "Antippen = als Zuhause speichern" else "Vorschläge · antippen zum Speichern")
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

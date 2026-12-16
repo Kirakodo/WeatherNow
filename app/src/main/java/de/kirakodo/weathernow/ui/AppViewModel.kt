@@ -8,6 +8,7 @@ import de.kirakodo.weathernow.Notifications
 import de.kirakodo.weathernow.data.Forecast
 import de.kirakodo.weathernow.data.Learning
 import de.kirakodo.weathernow.data.LocationHelper
+import de.kirakodo.weathernow.data.Net
 import de.kirakodo.weathernow.data.Place
 import de.kirakodo.weathernow.data.Prefs
 import de.kirakodo.weathernow.data.RadarRepository
@@ -32,6 +33,8 @@ data class UiState(
     val feedbackThanks: Boolean = false,
     /** Neuere App-Version, falls vorhanden */
     val updateVersion: String? = null,
+    /** Kein Internet: es werden die zuletzt geladenen Daten weitergezählt. */
+    val offline: Boolean = false,
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -39,14 +42,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
     private var loadJob: Job? = null
+    private val stopWatch: () -> Unit
 
     init {
         // Heimat aus v0.3.6 als Ort „Zuhause“ übernehmen
         if (prefs.hasHome && prefs.places.none { it.id == de.kirakodo.weathernow.data.Prefs.HOME_ID }) prefs.setHome(prefs.homeLabel, prefs.homeLat, prefs.homeLon)
         prefs.dropTuya()
         reloadPlaces()
-        val cached = prefs.places.associate { it.id to prefs.loadForecast(it.id) }.filterValues { it != null }.mapValues { it.value!! }
-        _state.update { it.copy(theme = prefs.themeMode, forecasts = cached, forecast = cached[prefs.selectedPlaceId]) }
+        // Zuletzt geladene Vorhersagen sofort zeigen (auch ohne Internet), auf „jetzt“ vorgerückt
+        val cached = agedCache()
+        _state.update { it.copy(theme = prefs.themeMode, forecasts = cached, forecast = cached[prefs.selectedPlaceId], offline = !Net.online(app)) }
+        // Internet wieder da: sofort neu laden statt bis zur nächsten Minute zu warten
+        stopWatch = Net.watch(app) { if (_state.value.offline) refresh() }
         checkUpdate(false)
         // Bleibt die App lange offen, trotzdem regelmäßig nach Updates sehen
         viewModelScope.launch { while (true) { kotlinx.coroutines.delay(2 * 60_000L); if (inForeground) checkUpdate(false) } }
@@ -58,13 +65,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    override fun onCleared() { stopWatch(); super.onCleared() }
+
+    /** Gespeicherte Vorhersagen aller Orte, auf die aktuelle Minute vorgerückt (zu alte fallen weg). */
+    private fun agedCache(): Map<String, Forecast> =
+        prefs.places.mapNotNull { p -> prefs.loadForecast(p.id)?.aged()?.let { p.id to it } }.toMap()
+
+    /** Offline oder Dienst nicht erreichbar: weiter mit den zuletzt geladenen Daten. */
+    private fun useCache(offline: Boolean, error: String?) {
+        val cached = agedCache()
+        _state.update { it.copy(loading = false, offline = offline, error = error, forecasts = cached, forecast = cached[prefs.selectedPlaceId]) }
+        de.kirakodo.weathernow.widget.Widgets.updateAll(getApplication())
+    }
+
     private fun reloadPlaces() = _state.update { it.copy(places = prefs.places, selected = prefs.selectedPlace()) }
 
     fun refresh(gps: Boolean = true) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = null) }
             val ctx = getApplication<Application>()
+            if (!Net.online(ctx)) {
+                reloadPlaces()
+                useCache(offline = true, error = null)
+                return@launch
+            }
+            _state.update { it.copy(loading = true, error = null, offline = false) }
             if (gps) runCatching { LocationHelper.refreshGps(ctx, prefs) }
             reloadPlaces()
             val place = prefs.selectedPlace()
@@ -74,12 +99,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (prefs.liveStatus) Notifications.live(ctx, place, f)
                 de.kirakodo.weathernow.widget.Widgets.updateAll(ctx)
             }.onFailure { e ->
-                _state.update { it.copy(loading = false, error = "Keine Verbindung zum Wetterdienst (${e.message ?: "Fehler"})") }
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                val off = !Net.online(ctx)
+                useCache(offline = off, error = if (off) null else "Keine Verbindung zum Wetterdienst (${e.message ?: "Fehler"})")
             }
+            if (!Net.online(ctx)) return@launch
             // Favoriten im Hintergrund nachladen (für die Orte-Liste)
             // nur Orte, deren Vorhersage älter als 5 Minuten ist (schneller Ortswechsel, weniger Datenverbrauch)
             val fresh = System.currentTimeMillis() - 5 * 60_000
-            for (p in prefs.places.filter { it.id != place.id && (_state.value.forecasts[it.id]?.createdAtMillis ?: 0) < fresh }) {
+            for (p in prefs.places.filter { it.id != place.id && (_state.value.forecasts[it.id]?.dataAtMillis ?: 0) < fresh }) {
                 runCatching { RadarRepository.forecast(p, prefs) }.onSuccess { f ->
                     _state.update { it.copy(forecasts = it.forecasts + (f.placeId to f)) }
                 }
@@ -91,6 +119,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile var inForeground = false
 
     fun checkUpdate(force: Boolean) {
+        if (!Net.online(getApplication())) return
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             de.kirakodo.weathernow.data.RemoteConfig.refresh(getApplication(), force)
             val u = de.kirakodo.weathernow.data.UpdateChecker.check(getApplication(), prefs, force, if (force) 0L else 60_000L)
@@ -104,7 +133,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val cached = _state.value.forecasts[p.id]
         _state.update { it.copy(forecast = cached, error = null) }
         // Ortswechsel: sofort die vorhandene Vorhersage zeigen, nur neu laden, wenn sie älter als 2 Minuten ist
-        if (cached == null || System.currentTimeMillis() - cached.createdAtMillis > 2 * 60_000) refresh(gps = p.isGps)
+        if (cached == null || System.currentTimeMillis() - cached.dataAtMillis > 2 * 60_000) refresh(gps = p.isGps)
     }
 
     /** Ort speichern (neu oder bearbeitet). asHome = als einziges Zuhause festlegen. */

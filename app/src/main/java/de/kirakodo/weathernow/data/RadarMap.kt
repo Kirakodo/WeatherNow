@@ -59,23 +59,42 @@ object RadolanGrid {
 class MapFrame(val time: Instant, val bitmap: Bitmap)
 
 /** Ausschnitt: Bilder + die 4 Ecken (lat/lon) oben-links, oben-rechts, unten-rechts, unten-links. */
-class RadarArea(val frames: List<MapFrame>, val corners: List<Pair<Double, Double>>)
+class RadarArea(val frames: List<MapFrame>, val corners: List<Pair<Double, Double>>, val cached: Boolean = false)
 
 object RadarMapRepository {
     private const val HALF = 230 // Pixel = km in jede Richtung
 
+    /** Ordner für das zuletzt geladene Radar (offline zeigen), setzt WeatherNowApp. */
+    @Volatile var cacheDir: java.io.File? = null
+    private fun cacheFile() = cacheDir?.let { java.io.File(it, "radar_last.txt") }
+
     suspend fun load(lat: Double, lon: Double, snow: Boolean): RadarArea = withContext(Dispatchers.IO) {
         val (r, c) = RadolanGrid.toPixel(lat, lon)
-        val top = (r.roundToInt() - HALF).coerceIn(0, RadolanGrid.ROWS - 1)
-        val bottom = (r.roundToInt() + HALF).coerceIn(0, RadolanGrid.ROWS - 1)
-        val left = (c.roundToInt() - HALF).coerceIn(0, RadolanGrid.COLS - 1)
-        val right = (c.roundToInt() + HALF).coerceIn(0, RadolanGrid.COLS - 1)
+        var top = (r.roundToInt() - HALF).coerceIn(0, RadolanGrid.ROWS - 1)
+        var bottom = (r.roundToInt() + HALF).coerceIn(0, RadolanGrid.ROWS - 1)
+        var left = (c.roundToInt() - HALF).coerceIn(0, RadolanGrid.COLS - 1)
+        var right = (c.roundToInt() + HALF).coerceIn(0, RadolanGrid.COLS - 1)
         val now = Instant.now()
         val start = now.minus(35, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES)
         val end = now.plus(125, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES)
         val url = "https://api.brightsky.dev/radar?bbox=$top,$left,$bottom,$right&format=compressed" +
             "&date=${URLEncoder.encode(start.toString(), "UTF-8")}&last_date=${URLEncoder.encode(end.toString(), "UTF-8")}"
-        val json = JSONObject(RadarRepository.get(url))
+        var cached = false
+        val text = try {
+            RadarRepository.get(url).also { t ->
+                // Für offline merken: erste Zeile = Ausschnitt, danach die Antwort
+                runCatching { cacheFile()?.writeText("$top,$left,$bottom,$right\n$t") }
+            }
+        } catch (e: Exception) {
+            // Kein Internet: zuletzt geladenes Radar zeigen (mit seinem eigenen Ausschnitt)
+            val saved = runCatching { cacheFile()?.takeIf { it.exists() }?.readText() }.getOrNull() ?: throw e
+            val head = saved.substringBefore('\n').split(',').mapNotNull { it.toIntOrNull() }
+            if (head.size != 4) throw e
+            top = head[0]; left = head[1]; bottom = head[2]; right = head[3]
+            cached = true
+            saved.substringAfter('\n')
+        }
+        val json = JSONObject(text)
         val arr = json.getJSONArray("radar")
         val h = bottom - top + 1
         val w = right - left + 1
@@ -90,7 +109,7 @@ object RadarMapRepository {
             RadolanGrid.toLatLon(bottom + 1.0, right + 1.0),
             RadolanGrid.toLatLon(bottom + 1.0, left.toDouble()),
         )
-        RadarArea(frames, corners)
+        RadarArea(frames, corners, cached)
     }
 
     private fun decode(b64: String): ShortArray {

@@ -117,12 +117,13 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
         TopBar(vm, state, onPlaces, onShare, onSettings)
         UpdateBanner(state)
         NoticeBanner()
+        OfflineBanner(state)
 
         RainRing(f, Modifier.padding(top = 8.dp).size(290.dp).align(Alignment.CenterHorizontally)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(56.dp)) {
                 when {
                     f == null && state.loading -> CircularProgressIndicator(color = wn.accent)
-                    f == null -> Text("Noch keine Daten", color = wn.muted, textAlign = TextAlign.Center)
+                    f == null -> Text(if (state.offline) "Offline\nkeine aktuellen Daten" else "Noch keine Daten", color = wn.muted, textAlign = TextAlign.Center)
                     else -> {
                         val (num, unit) = f.bigNumber()
                         Text(f.ringLabel(), color = wn.muted, fontSize = 14.sp, textAlign = TextAlign.Center)
@@ -153,7 +154,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
                 InfoCard("Ende", f.endMin?.let { f.timeAt(it) } ?: if (s == null) "–" else "offen", f.endMin?.let { "danach trocken" } ?: "")
             }
             Text(
-                "Stand ${HHMM.format(java.time.Instant.ofEpochMilli(f.createdAtMillis))} · ${f.confidence} % sicher" +
+                "Stand ${HHMM.format(java.time.Instant.ofEpochMilli(f.dataAtMillis))} · ${f.confidence} % sicher" +
                     (if (f.chance >= 0) " · ${f.kind}risiko ${f.chance} %" else "") +
                     (f.temperature?.let { String.format(Locale.GERMANY, " · %.0f °C", it) } ?: ""),
                 color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp),
@@ -266,6 +267,29 @@ fun UpdateBanner(state: UiState) {
         }
         if (de.kirakodo.weathernow.AppUpdater.busy()) CircularProgressIndicator(color = wn.onAccent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
         else Icon(Icons.Filled.ArrowDropDown, null, tint = wn.onAccent)
+    }
+}
+
+/** Kein Internet: Hinweis, dass mit den zuletzt geladenen Daten weitergezählt wird. */
+@Composable
+fun OfflineBanner(state: UiState) {
+    if (!state.offline && (state.error == null || state.forecast?.stale != true)) return
+    val wn = LocalWn.current
+    val f = state.forecast
+    val title = if (state.offline) "Offline" else "Daten nicht aktuell"
+    val sub = if (f != null) "Letzte Daten von ${HHMM.format(java.time.Instant.ofEpochMilli(f.dataAtMillis))} Uhr, die Anzeige zählt weiter. Aktualisiert sich, sobald wieder Internet da ist."
+        else "Ohne Internet gibt es noch keine Vorhersage. Aktualisiert sich, sobald wieder Internet da ist."
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(wn.surface)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Warning, null, tint = wn.muted, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(sub, color = wn.muted, fontSize = 12.sp)
+        }
     }
 }
 

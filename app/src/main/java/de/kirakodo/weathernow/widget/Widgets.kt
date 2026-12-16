@@ -110,8 +110,9 @@ abstract class WnWidget(private val kind: WidgetKind) : GlanceAppWidget() {
             val cfg = WidgetConfig.load(context, appWidgetId)
             val prefs = Prefs(context)
             val place = prefs.places.firstOrNull { it.id == cfg.placeId } ?: prefs.selectedPlace()
-            val f = prefs.loadForecast(place.id)
-            val all = prefs.places.map { it to prefs.loadForecast(it.id) }
+            // Offline: letzte Vorhersage auf „jetzt“ vorrücken, statt veraltete Minuten zu zeigen
+            val f = prefs.loadForecast(place.id)?.aged()
+            val all = prefs.places.map { it to prefs.loadForecast(it.id)?.aged() }
             val look = Look(context, cfg)
             Box(
                 GlanceModifier.fillMaxSize().background(look.bg).cornerRadius(22.dp).padding(12.dp)
@@ -183,7 +184,7 @@ private fun Header(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
         else Spacer(GlanceModifier.defaultWeight())
         val parts = listOfNotNull(
             if (cfg.showTemp) f?.temperature?.let { String.format(java.util.Locale.GERMANY, "%.0f°", it) } else null,
-            if (cfg.showTime) f?.let { HM.format(Instant.ofEpochMilli(it.createdAtMillis)) } else null,
+            if (cfg.showTime) f?.let { HM.format(Instant.ofEpochMilli(it.dataAtMillis)) } else null,
         )
         if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = TextStyle(color = look.muted, fontSize = look.sp(12)))
     }

@@ -257,7 +257,7 @@ fun RadarScreen(state: UiState) {
         }
         map.invalidate()
     }
-    LaunchedEffect(state.selected?.id, state.forecast?.isSnow) {
+    LaunchedEffect(state.selected?.id, state.forecast?.isSnow, state.offline) {
         val p = state.selected ?: return@LaunchedEffect
         val gp = GeoPoint(p.lat, p.lon)
         map.controller.setCenter(gp)
@@ -271,7 +271,7 @@ fun RadarScreen(state: UiState) {
                 radar.bitmap = a.frames.getOrNull(idx)?.bitmap
                 map.invalidate()
             }
-            .onFailure { loadError = "Radar konnte nicht geladen werden" }
+            .onFailure { loadError = if (de.kirakodo.weathernow.data.Net.online(ctx)) "Radar konnte nicht geladen werden" else "Offline – noch kein Radar gespeichert" }
     }
     LaunchedEffect(idx, area) {
         radar.bitmap = area?.frames?.getOrNull(idx)?.bitmap
@@ -343,6 +343,7 @@ fun RadarScreen(state: UiState) {
                 when {
                     loadError != null -> Text(loadError!!, color = wn.muted, fontSize = 13.sp)
                     area == null -> CircularProgressIndicator(color = wn.accent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    area?.cached == true -> Text("Offline · letztes Radar", color = wn.muted, fontSize = 13.sp)
                     else -> Text(if (relMin == 0L) "jetzt" else if (relMin < 0) "$relMin Min" else "+$relMin Min (Vorhersage)", color = wn.muted, fontSize = 13.sp)
                 }
             }

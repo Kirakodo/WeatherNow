@@ -34,8 +34,9 @@ fun TimelineScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onSha
     val f = state.forecast
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopBar(vm, state, onPlaces, onShare, onSettings)
+        OfflineBanner(state)
         if (f == null) {
-            Text(if (state.loading) "Lade Radardaten…" else "Noch keine Daten", color = wn.muted, modifier = Modifier.padding(20.dp))
+            Text(if (state.loading) "Lade Radardaten…" else if (state.offline) "Offline – keine aktuellen Daten" else "Noch keine Daten", color = wn.muted, modifier = Modifier.padding(20.dp))
             return@Column
         }
         val s = f.startMin
