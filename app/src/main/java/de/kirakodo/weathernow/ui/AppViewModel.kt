@@ -72,7 +72,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.places.mapNotNull { p -> prefs.loadForecast(p.id)?.aged()?.let { p.id to it } }.toMap()
 
     /** Offline oder Dienst nicht erreichbar: weiter mit den zuletzt geladenen Daten. */
-    private fun useCache(offline: Boolean, error: String?) {
+    private suspend fun useCache(offline: Boolean, error: String?) {
         val cached = agedCache()
         _state.update { it.copy(loading = false, offline = offline, error = error, forecasts = cached, forecast = cached[prefs.selectedPlaceId]) }
         de.kirakodo.weathernow.widget.Widgets.updateAll(getApplication())
