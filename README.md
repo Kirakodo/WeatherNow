@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.29** – Testversion.
+> **Stand: v0.3.30** – Testversion.
 
 ## Einblick
 
@@ -100,13 +100,14 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.30 (2026-12-16): Neue Start-Animation (Radar-Tropfen, Tippen überspringt). Offline-Modus: ohne Internet öffnet die App mit den zuletzt geladenen Daten und zählt weiter (Ring, Zeitstrahl, Orte, Widgets), Hinweis „Offline“, lädt sofort neu, wenn Internet zurück ist; Radar zeigt das letzte Bild. Dazu: Ring „ab HH:MM Uhr“, „120+ Min“ ohne Umbruch, Widgets passen sich ihrer Größe an.
 - v0.3.29 (2026-12-12): Play-Store-Version: kleineres App-Bundle (R8) mit Mapping-Datei und Debug-Symbolen, damit Absturzberichte in der Play Console lesbar sind. Die APK hier ist unverändert.
 - v0.3.28 (2026-12-12): Neu: Sonnen-Vorhersage (Einstellungen → Sonne, Standard aus). Zeigt, wann die Sonne rauskommt, und meldet es per Push, etwa 15 Min vorher (Wolken-Vorhersage, ca. ±15 Min genau).
-- v0.3.27 (2026-12-12): Vorbereitung für Google Play: eigene Play-Version (App-Bundle, ohne eigenen Updater), Datenschutzerklärung, Link „Datenschutz“ in den Einstellungen. Die APK hier bleibt wie bisher.
 
 <details>
 <summary>Ältere Versionen</summary>
 
+- v0.3.27 (2026-12-12): Vorbereitung für Google Play: eigene Play-Version (App-Bundle, ohne eigenen Updater), Datenschutzerklärung, Link „Datenschutz“ in den Einstellungen. Die APK hier bleibt wie bisher.
 - v0.3.26 (2026-12-12): Neuerungen aus v0.3.22 wieder drin (ohne Wecker): Push „Regen jetzt“, Ortsname im Push (Antippen öffnet den Ort), alle Orte mit Glocke parallel geprüft, letzte Hintergrund-Prüfung in den Einstellungen, Zuhause nur noch unter Orte, Karte mit Reißzwecken und Haus.
 - v0.3.25 (2026-12-12): Wegen Play-Protect-Warnung App-Code zurück auf den Stand von v0.3.21 (plus Updater-Fix aus v0.3.24). Die Neuerungen aus v0.3.22 (Push „Regen jetzt“, Ortsname im Push, Orte auf der Karte) kommen nach dem Test schrittweise wieder.
 - v0.3.24 (2026-12-12): App-Update: eine früher geladene, ältere Update-Datei wird nicht mehr erneut installiert, es wird immer die neueste Version geladen.
