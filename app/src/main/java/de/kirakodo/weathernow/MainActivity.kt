@@ -9,10 +9,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.kirakodo.weathernow.data.ThemeMode
 import de.kirakodo.weathernow.ui.AppViewModel
+import de.kirakodo.weathernow.ui.SplashAnimation
 import de.kirakodo.weathernow.ui.WeatherNowRoot
 import de.kirakodo.weathernow.ui.WnTheme
 
@@ -48,7 +55,13 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            WnTheme(dark) { WeatherNowRoot(vm, state) }
+            var splash by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+            WnTheme(dark) {
+                Box(Modifier.fillMaxSize()) {
+                    WeatherNowRoot(vm, state)
+                    if (splash) SplashAnimation { splash = false }
+                }
+            }
         }
     }
 
