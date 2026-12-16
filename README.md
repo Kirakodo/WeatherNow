@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Kirakodo/WeatherNow/releases/latest/download/WeatherNow.apk"><img src="https://img.shields.io/badge/Download-WeatherNow.apk-2F6BFF?style=for-the-badge&logo=android&logoColor=white" alt="APK herunterladen"></a>
+  <a href="#testversion"><img src="https://img.shields.io/badge/Google%20Play-Testversion%20anmelden-2F6BFF?style=for-the-badge&logo=googleplay&logoColor=white" alt="Für die Testversion anmelden"></a>
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
@@ -63,14 +63,22 @@ Sechs Homescreen-Widgets, jedes einzeln einstellbar (Ort, Design, Deckkraft, Far
 | **Ring** | **Mini** |
 | <img src="docs/images/widget-ring.png" width="180" alt="Widget Ring"> | <img src="docs/images/widget-small.png" width="100" alt="Widget Mini"> |
 
-## Installation
+## Testversion
 
-1. Auf dem Handy den **Download-Knopf** oben antippen.
-2. Installation aus unbekannten Quellen erlauben, wenn Android fragt.
-3. App öffnen, **Standort** und **Benachrichtigungen** erlauben.
-4. Einmal „Zulassen“ bei der Akku-Frage, damit Warnungen auch bei geschlossener App kommen.
+WeatherNow ist im geschlossenen Test bei Google Play. So machst du mit (Android-Handy, Google-Konto nötig):
 
-Updates kommen direkt in der App: Banner „Update verfügbar“ antippen, fertig.
+<p align="center">
+  <a href="https://groups.google.com/g/devsven"><img src="https://img.shields.io/badge/1.%20Gruppe%20beitreten-devsven-2F6BFF?style=for-the-badge&logo=google&logoColor=white" alt="Google-Gruppe beitreten"></a>
+  <a href="https://play.google.com/apps/testing/de.kirakodo.weathernow"><img src="https://img.shields.io/badge/2.%20Tester%20werden-Google%20Play-4FD1FF?style=for-the-badge&logo=googleplay&logoColor=white" alt="Tester werden"></a>
+  <a href="https://play.google.com/store/apps/details?id=de.kirakodo.weathernow"><img src="https://img.shields.io/badge/3.%20Installieren-Play%20Store-34A853?style=for-the-badge&logo=googleplay&logoColor=white" alt="Im Play Store installieren"></a>
+</p>
+
+1. **Gruppe beitreten:** Link 1 öffnen, mit deinem Google-Konto anmelden, **„Gruppe beitreten“** tippen. Damit bist du als Tester angemeldet.
+2. **Tester werden:** Link 2 öffnen (gleiches Google-Konto), **„Tester werden“** tippen. Es kann ein paar Minuten dauern, bis das klappt.
+3. **Installieren:** Link 3 auf dem Android-Handy öffnen und WeatherNow aus dem Play Store installieren.
+4. App öffnen, **Standort** und **Benachrichtigungen** erlauben.
+
+Updates kommen automatisch über den Play Store. Bitte mindestens 14 Tage installiert lassen, das braucht Google für die Freigabe.
 
 ## Datenquellen
 
