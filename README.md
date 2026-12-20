@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.30** – Testversion.
+> **Stand: v0.3.31** – Testversion.
 
 ## Einblick
 
@@ -100,6 +100,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.31 (2026-12-20): Play-Store-Version wird jetzt automatisch in den geschlossenen Test hochgeladen. App unverändert zu v0.3.30.
 - v0.3.30 (2026-12-16): Neue Start-Animation (Radar-Tropfen, Tippen überspringt). Offline-Modus: ohne Internet öffnet die App mit den zuletzt geladenen Daten und zählt weiter (Ring, Zeitstrahl, Orte, Widgets), Hinweis „Offline“, lädt sofort neu, wenn Internet zurück ist; Radar zeigt das letzte Bild. Dazu: Ring „ab HH:MM Uhr“, „120+ Min“ ohne Umbruch, Widgets passen sich ihrer Größe an.
 - v0.3.29 (2026-12-12): Play-Store-Version: kleineres App-Bundle (R8) mit Mapping-Datei und Debug-Symbolen, damit Absturzberichte in der Play Console lesbar sind. Die APK hier ist unverändert.
 - v0.3.28 (2026-12-12): Neu: Sonnen-Vorhersage (Einstellungen → Sonne, Standard aus). Zeigt, wann die Sonne rauskommt, und meldet es per Push, etwa 15 Min vorher (Wolken-Vorhersage, ca. ±15 Min genau).
