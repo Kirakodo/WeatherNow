@@ -79,6 +79,16 @@ jobs:
             WeatherNow-play.aab
             WeatherNow-galaxy.apk
 
+      - name: Play-Text „Was ist neu“ aus README holen
+        if: env.PLAY_JSON != ''
+        run: |
+          # Eintrag „- vX.Y.Z (Datum): Text“ aus dem README-Änderungsverlauf, max. 500 Zeichen (Play-Grenze)
+          mkdir -p whatsnew
+          TEXT=$(grep -m1 -F -- "- ${{ steps.v.outputs.tag }} (" README.md | sed -E 's/^- v[0-9.]+ \([^)]*\): //')
+          [ -n "$TEXT" ] || TEXT="Verbesserungen und Fehlerbehebungen."
+          printf '%s' "$TEXT" | python3 -c 'import sys; sys.stdout.write(sys.stdin.read()[:500])' > whatsnew/whatsnew-de-DE
+          cat whatsnew/whatsnew-de-DE
+
       - name: In Play-Testspur hochladen
         if: env.PLAY_JSON != ''
         uses: r0adkll/upload-google-play@v1
@@ -87,6 +97,7 @@ jobs:
           packageName: de.kirakodo.weathernow
           releaseFiles: WeatherNow-play.aab
           releaseName: ${{ steps.v.outputs.name }}
+          whatsNewDirectory: whatsnew
           # Spur über Repo-Variable PLAY_TRACK änderbar (Standard: alpha = geschlossener Test)
           track: ${{ vars.PLAY_TRACK || 'alpha' }}
           status: completed
