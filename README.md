@@ -42,6 +42,7 @@ Steht dort „App nicht verfügbar“ oder ein Fehler: 5 Minuten warten und Schr
 <a href="https://play.google.com/store/apps/details?id=de.kirakodo.weathernow"><img src="https://img.shields.io/badge/Schritt%203-Im%20Play%20Store%20installieren-34A853?style=for-the-badge&logo=googleplay&logoColor=white" alt="Schritt 3: Im Play Store installieren"></a>
 
 Knopf **auf dem Android-Handy** antippen → im Play Store **„Installieren“**.
+Der Link funktioniert erst nach Schritt 1 und 2. Vorher zeigt Google „nicht gefunden“, das ist normal.
 Danach die App öffnen und **Standort** und **Benachrichtigungen** erlauben.
 
 > [!NOTE]
