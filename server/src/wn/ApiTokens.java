@@ -66,7 +66,7 @@ final class ApiTokens {
         try {
             if (!Files.exists(file)) return;
             Json.obj(Json.parse(Files.readString(file))).forEach((k, v) -> byName.put(k, new LinkedHashMap<>(Json.obj(v))));
-        } catch (Exception e) { log.info("api-tokens.json nicht lesbar: " + e.getMessage()); }
+        } catch (Exception e) { log.info("[Fehler] api-tokens.json nicht lesbar: " + e.getMessage()); }
     }
 
     synchronized void save() {
@@ -75,6 +75,6 @@ final class ApiTokens {
             Files.writeString(tmp, Json.write(byName));
             try { Files.setPosixFilePermissions(tmp, PosixFilePermissions.fromString("rw-------")); } catch (Exception ignored) { }
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception e) { log.info("api-tokens.json nicht speicherbar: " + e.getMessage()); }
+        } catch (Exception e) { log.limited("api-tokens", "[Fehler] api-tokens.json nicht speicherbar: " + e.getMessage()); }
     }
 }

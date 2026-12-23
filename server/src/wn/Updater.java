@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Selbst-Update im Hintergrund (AMP-Einstellung "Automatisch aktualisieren", Standard an):
  * schaut alle 30 Min bei GitHub, ob sich am Server etwas geaendert hat. Wenn ja und gerade keine
- * Anfrage laeuft: neue Dateien laden, mit install.sh uebersetzen, dann neu starten (start.sh startet
+ * Anfrage laeuft (hoechstens 2 Std. warten): neue Dateien laden, mit install.sh uebersetzen, dann neu starten (start.sh startet
  * den Server sofort wieder). Klappt etwas nicht, bleibt die alte Version.
  */
 final class Updater {
@@ -26,6 +26,7 @@ final class Updater {
     final boolean enabled;
     volatile long lastRequest = 0;
     private volatile boolean running;
+    private long waitingSince = 0;
 
     Updater(Log log, Path root, String branch, boolean enabled) {
         this.log = log; this.root = root; this.branch = branch; this.enabled = enabled;
@@ -52,20 +53,26 @@ final class Updater {
         running = true;
         try {
             String want = latest();
-            if (want.isEmpty()) return false;
+            if (want.isEmpty()) throw new IllegalStateException("GitHub-Antwort ohne Stand");
             String have = installed();
-            if (want.equals(have)) { if (force) log.info("[Update] Server ist aktuell (" + want.substring(0, 7) + ")."); return false; }
-            if (!force && System.currentTimeMillis() - lastRequest < 3 * 60_000) {
-                log.debug("[Update] neue Version da, warte bis keine Anfragen mehr laufen");
+            if (want.equals(have)) {
+                log.ok("Auto-Update");
+                if (force) log.info("[Update] Server ist aktuell (Stand " + want.substring(0, 7) + ").");
                 return false;
             }
-            log.info("[Update] Neue Version gefunden: " + want.substring(0, 7) + (have.isEmpty() ? "" : " (bisher " + have.substring(0, Math.min(7, have.length())) + ")") + ", installiere ...");
+            long now = System.currentTimeMillis();
+            if (waitingSince == 0) waitingSince = now;
+            if (!force && now - lastRequest < 3 * 60_000 && now - waitingSince < 2 * 3_600_000L) {
+                log.debug("Neue Version da, warte bis keine Anfragen mehr laufen");
+                return false;
+            }
+            log.info("[Update] Neuer Stand " + want.substring(0, 7) + (have.isEmpty() ? "" : " (bisher " + have.substring(0, Math.min(7, have.length())) + ")") + " wird installiert, danach startet der Server kurz neu.");
             install(want);
             Files.writeString(root.resolve("build/server-version.txt"), want);
-            log.info("[Update] Fertig. Starte neu ...");
             return true;
         } catch (Exception e) {
-            log.info("[Update] fehlgeschlagen, alte Version bleibt: " + e.getMessage());
+            if (force) log.info("[Update] Hat nicht geklappt, der bisherige Stand läuft weiter: " + Log.reason(e));
+            else log.problem("Auto-Update", Log.reason(e));
             return false;
         } finally { running = false; }
     }

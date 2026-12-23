@@ -30,12 +30,10 @@ Was der Server rechnet:
 
 ### 4. Installieren und starten
 1. Oben **Update** klicken (lädt Server und ggf. Java 17, dauert 1–2 Minuten).
-2. **Start** klicken. In der Konsole steht (wie bei Jarvis):
+2. **Start** klicken. In der Konsole steht:
+   - ein Statusblock (Zustand, Handys, API-Zugänge, Auto-Update)
    - `WeatherNow-Server bereit: https://…:8780`
-   - **Erreichbar unter:** alle Adressen mit Port (eigene Adresse, öffentliche IPv4/IPv6 mit DNS-Name, Heimnetz)
-   - **Zertifikat-Fingerabdruck SHA-256**
-   - **So verbindest du die App:** Schritt für Schritt, mit der passenden Adresse
-   - Konsolenbefehl `adressen` zeigt das jederzeit erneut.
+   - solange noch kein Handy angemeldet ist: Block **App verbinden** mit allen Adressen, Zertifikat und den Schritten. Der Befehl `adressen` zeigt ihn jederzeit erneut.
 
 ### 5. In der App verbinden
 1. WeatherNow → **5x schnell auf das Zahnrad tippen** → Experten-Menü → **AMP-Server (optional)**.
@@ -46,11 +44,15 @@ Was der Server rechnet:
 Das Zertifikat ist selbst erstellt. Die App merkt es sich beim Verbinden und vertraut danach nur genau diesem Zertifikat.
 
 ## Später
-- **Automatisch aktualisieren** (Standard an, Configuration → WeatherNow → System): Der Server sieht alle 30 Min bei GitHub nach, installiert Updates im Hintergrund (nur wenn gerade keine Anfrage läuft) und startet kurz neu. Konsole: `[Update] …`. Befehl `update` prüft sofort. Einmalig nötig: nach diesem Update in AMP **Fetch** (Configuration → Instance Deployment), dann **Update** und **Start**, damit der Schalter erscheint und der Neustart nach Updates klappt.
+- **Automatisch aktualisieren** (Standard an, Configuration → WeatherNow → System): Der Server sieht alle 30 Min bei GitHub nach, installiert Updates im Hintergrund (wartet auf eine ruhige Minute, höchstens 2 Std.) und startet kurz neu. Konsole: `[Update] …`. Befehl `update` prüft sofort. Einmalig nötig: nach diesem Update in AMP **Fetch** (Configuration → Instance Deployment), dann **Update** und **Start**, damit der Schalter erscheint und der Neustart nach Updates klappt.
 - **Neue Version**: in AMP nur **Update**, dann **Start**. Kein erneutes Fetch, Instanz nie neu anlegen. Zertifikat, Anmeldungen und Gelerntes bleiben.
 - **Spieler**-Liste in AMP: zeigt verbundene Handys (Name = Handymodell). Rechts auf einen Eintrag → **Kick** (muss sich neu verbinden) oder **Ban** (gesperrt bis `entbannen NAME`).
-- **Konsole**: jede Anfrage erscheint als `Anfrage von NAME: Vorhersage lat,lon`. Alle 10 Min. eine Statuszeile.
-  Befehle: `status`, `adressen`, `update`, `geraete`, `kick NAME`, `ban NAME`, `entbannen NAME`, `hilfe`, `stop`.
+- **Konsole**: zeigt nur Neues.
+  - `[Störung] …` erscheint einmal, wenn eine Quelle länger als 5 Min. ausfällt, und einmal, wenn sie wieder geht. Kürzere Aussetzer werden nur gezählt.
+  - `[Letzte Stunde] …` fasst einmal pro Stunde zusammen (nur wenn etwas los war).
+  - Gleiche Fehler kommen höchstens einmal pro Stunde.
+  - Jede einzelne Anfrage sehen: Configuration → WeatherNow → System → **Konsolen-Ausgabe: Fehlersuche**.
+  - Befehle: `status`, `adressen`, `update`, `geräte`, `kick NAME`, `ban NAME`, `entbannen NAME`, `apitokens`, `hilfe`, `stop`.
 - Falscher Schlüssel: nach 10 Fehlversuchen wird die Adresse 15 Min. gesperrt (einstellbar).
 - Neues Zertifikat erzwingen: Ordner `weathernow/data/tls` löschen, **Update**, **Start**, in der App **Trennen** und neu **Verbinden**.
 
@@ -73,7 +75,7 @@ apitokens                 (alle anzeigen)
 apitoken loeschen jarvis
 ```
 
-Tokens liegen in `data/api-tokens.json`, bleiben bei Update und Neustart erhalten und werden beim Start in der Konsole angezeigt.
+Tokens liegen in `data/api-tokens.json`, bleiben bei Update und Neustart erhalten. Anzeigen: `apitokens` (beim Start stehen aus Sicherheitsgründen nur die Namen in der Konsole).
 
 **Abruf:**
 

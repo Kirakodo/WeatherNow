@@ -51,13 +51,7 @@ public final class Nowcast {
         requests++;
         String key = String.format(java.util.Locale.ROOT, "%.2f_%.2f", lat, lon);
         Radar r = cache.get(key);
-        if (r == null || System.currentTimeMillis() - r.loaded > 4 * 60_000) {
-            long t0 = System.currentTimeMillis();
-            r = load(lat, lon);
-            cache.put(key, r);
-            radarLoads++;
-            log.debug("Radar geladen fuer " + key + " (" + r.frames.size() + " Bilder, " + (System.currentTimeMillis() - t0) + " ms)");
-        }
+        if (r == null || System.currentTimeMillis() - r.loaded > 4 * 60_000) r = fetch(key, lat, lon);
         Instant now = Instant.now();
         String cell = cellOf(lat, lon);
         learnFrom(r, cell, now);
@@ -71,11 +65,7 @@ public final class Nowcast {
     public Map<String, Object> radarFrames(double lat, double lon) throws Exception {
         String key = String.format(java.util.Locale.ROOT, "%.2f_%.2f", lat, lon);
         Radar r = cache.get(key);
-        if (r == null || System.currentTimeMillis() - r.loaded > 4 * 60_000) {
-            r = load(lat, lon);
-            cache.put(key, r);
-            radarLoads++;
-        }
+        if (r == null || System.currentTimeMillis() - r.loaded > 4 * 60_000) r = fetch(key, lat, lon);
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         int h = r.frames.isEmpty() ? 0 : r.frames.get(0).g.length, w = h == 0 ? 0 : r.frames.get(0).g[0].length;
         out.put("breite", w); out.put("hoehe", h); out.put("km_je_feld", 1);
@@ -108,6 +98,26 @@ public final class Nowcast {
     public int cacheSize() { return cache.size(); }
 
     // ------------------------------------------------------------------------------------------
+    /** Radar nicht ladbar; ist schon als Störung gemeldet. */
+    static final class RadarException extends Exception {
+        RadarException(Exception cause) { super(cause.getMessage(), cause); }
+    }
+
+    private Radar fetch(String key, double lat, double lon) throws RadarException {
+        long t0 = System.currentTimeMillis();
+        try {
+            Radar r = load(lat, lon);
+            cache.put(key, r);
+            radarLoads++;
+            log.ok("Regenradar");
+            log.debug("Radar geladen für " + key + " (" + r.frames.size() + " Bilder, " + (System.currentTimeMillis() - t0) + " ms)");
+            return r;
+        } catch (Exception e) {
+            log.sourceError("Regenradar", e);
+            throw new RadarException(e);
+        }
+    }
+
     private Radar load(double lat, double lon) throws Exception {
         Instant now = Instant.now();
         String start = now.minus(35, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES).toString();

@@ -24,9 +24,10 @@ final class WeatherApi {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("Europe/Berlin"));
     private final Nowcast nowcast;
+    private final Log log;
     private final Map<String, Object[]> cache = new ConcurrentHashMap<>(); // key -> [time, value]
 
-    WeatherApi(Nowcast nowcast) { this.nowcast = nowcast; }
+    WeatherApi(Nowcast nowcast, Log log) { this.nowcast = nowcast; this.log = log; }
 
     private static String get(String url) throws Exception {
         HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15))
@@ -70,6 +71,7 @@ final class WeatherApi {
         try {
             Map<String, Object> cw = cached("cw_" + k, 5 * 60_000L, () -> Json.obj(Json.parse(get(String.format(Locale.ROOT,
                 "https://api.brightsky.dev/current_weather?lat=%.4f&lon=%.4f&tz=Europe/Berlin", lat, lon)))));
+            log.ok("Messwerte");
             Map<String, Object> w = Json.obj(cw.get("weather"));
             putNum(aktuell, "temp", w.get("temperature"));
             putNum(aktuell, "feuchte", w.get("relative_humidity"));
@@ -89,7 +91,7 @@ final class WeatherApi {
                 putNum(aktuell, "station_entfernung_km", Json.num(s.get("distance"), Double.NaN) / 1000.0);
             }
             aktuell.put("gemessen", Json.str(w.get("timestamp"), ""));
-        } catch (Exception e) { aktuell.put("fehler", e.getMessage()); }
+        } catch (Exception e) { log.sourceError("Messwerte", e); aktuell.put("fehler", e.getMessage()); }
         out.put("aktuell", aktuell);
 
         // 2) Tageswerte + gefühlte Temperatur (Open-Meteo, Modell)
@@ -98,6 +100,7 @@ final class WeatherApi {
             Map<String, Object> om = cached("om_" + k, 15 * 60_000L, () -> Json.obj(Json.parse(get(String.format(Locale.ROOT,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&timezone=Europe%%2FBerlin&forecast_days=1"
                     + "&current=apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset", lat, lon)))));
+            log.ok("Tageswerte");
             Map<String, Object> cur = Json.obj(om.get("current"));
             putNum(aktuell, "gefuehlt", cur.get("apparent_temperature"));
             Map<String, Object> d = Json.obj(om.get("daily"));
@@ -108,7 +111,7 @@ final class WeatherApi {
             Object sr = first(d.get("sunrise")), ss = first(d.get("sunset"));
             if (sr != null) heute.put("sonnenaufgang", String.valueOf(sr).replaceAll(".*T", ""));
             if (ss != null) heute.put("sonnenuntergang", String.valueOf(ss).replaceAll(".*T", ""));
-        } catch (Exception e) { heute.put("fehler", e.getMessage()); }
+        } catch (Exception e) { log.sourceError("Tageswerte", e); heute.put("fehler", e.getMessage()); }
         out.put("heute", heute);
 
         // 3) Minutengenaue Regen-Vorhersage (DWD-Radar, eigene KI)
