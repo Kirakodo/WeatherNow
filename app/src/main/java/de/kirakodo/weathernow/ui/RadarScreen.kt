@@ -309,6 +309,19 @@ fun RadarScreen(state: UiState) {
             }
         }
 
+        // Österreich/Schweiz: das Kartenbild ist nur das DWD-Radar und reicht nicht überall hin
+        val noRadar = state.selected?.let { p ->
+            de.kirakodo.weathernow.data.Region.of(p.lat, p.lon) != null && de.kirakodo.weathernow.data.AlpineSources.dwdCover(p.lat, p.lon) < 0.3f
+        } == true
+        if (noRadar) {
+            Text(
+                "Das Kartenbild (DWD) reicht nicht bis hierher. „Jetzt“, Zeitstrahl und Push nutzen das Wetter vor Ort und stimmen trotzdem.",
+                color = wn.ink, fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.TopCenter).padding(start = 56.dp, end = 12.dp, top = 64.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(wn.bg.copy(alpha = .92f)).padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+
         // Kartenstil umschalten
         Row(
             Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(22.dp)).background(wn.bg.copy(alpha = .92f)).padding(4.dp),

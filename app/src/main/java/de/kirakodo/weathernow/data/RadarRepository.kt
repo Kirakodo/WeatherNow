@@ -5,8 +5,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -15,24 +13,28 @@ import java.time.temporal.ChronoUnit
 /** Ein Radarbild: Niederschlag in mm/h pro 1-km-Pixel. */
 class RadarFrame(val time: Instant, val grid: Array<FloatArray>)
 
-class RadarData(val frames: List<RadarFrame>, val cy: Int, val cx: Int)
+/** motion = Zugbahn (Zeilen, Spalten pro 5 Min), falls schon bekannt; sonst schätzt sie der Refiner. */
+class RadarData(val frames: List<RadarFrame>, val cy: Int, val cx: Int, val motion: Pair<Float, Float>? = null)
 
 private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
 /**
  * Holt die DWD-Radardaten (Produkt RV, 5-Minuten-Schritte, 2 Std. Vorhersage, 1 km Raster)
  * über die freie Bright-Sky-API und berechnet daraus die Minuten-Vorhersage.
+ * In Österreich und der Schweiz führen die dortigen amtlichen Quellen (siehe AlpineSources).
  */
 object RadarRepository {
     private const val BASE = "https://api.brightsky.dev"
 
     suspend fun forecast(place: Place, prefs: Prefs): Forecast = withContext(Dispatchers.IO) {
         val now = Instant.now()
+        val region = Region.of(place.lat, place.lon)
         var sunData: ExtraSources.Sun? = null
         // Alle Quellen gleichzeitig abfragen, damit die Ansage trotz mehr Quellen schnell bleibt
         val (radar, current, models, extra) = coroutineScope {
-            val r = async { loadRadar(place.lat, place.lon, now) }
-            val c = async { runCatching { loadCurrent(place.lat, place.lon) }.getOrNull() }
+            val r = async { if (region == null) Base(loadRadar(place.lat, place.lon, now)) else loadAlpine(region, place, now) }
+            // Bright Sky kennt nur Stationen bis 50 km Umkreis: in AT/CH wäre das eine deutsche Station hinter der Grenze
+            val c = async { if (region != null) null else runCatching { loadCurrent(place.lat, place.lon) }.getOrNull() }
             val m = async { WeatherModels.load(place.lat, place.lon, now) }
             val w = async { ExtraSources.dwdWarning(place.lat, place.lon, now) }
             val e = async { ExtraSources.rainChance(place.lat, place.lon, now) }
@@ -41,23 +43,44 @@ object RadarRepository {
             Quad(r.await(), c.await(), m.await(), Triple(w.await(), e.await(), n.await())).also { sunData = s.await() }
         }
         val (warning, chance, metNow) = extra
-        val temp = current?.optDouble("temperature")?.takeIf { !it.isNaN() } ?: models?.temperature
+        val geo = radar.geosphere
+        // Ohne Radar und ohne Modelle gibt es nichts anzusagen -> wie "kein Internet" behandeln
+        // Beide amtlichen Quellen weg, aber noch eine frische gespeicherte Ansage da: die ist besser als nur Modelle
+        if (radar.data == null && geo == null) {
+            val saved = prefs.loadForecast(place.id)
+            if (models == null || saved != null && now.toEpochMilli() - saved.dataAtMillis < 30 * 60_000L) error("Keine Wetterdaten")
+        }
+        val temp = current?.optDouble("temperature")?.takeIf { !it.isNaN() } ?: geo?.temperature ?: models?.temperature
         val cond = current?.optString("condition") ?: ""
         // Schnee: Station meldet Schnee, sonst sagen die Modelle, ob es als Schnee fällt; erst zuletzt die Temperatur
         val snow = cond == "snow" || cond == "sleet" ||
-            (models?.snowShare?.let { it >= 0.5f } ?: (cond != "rain" && temp != null && temp <= 0.5)) ||
+            (geo?.snow ?: models?.snowShare?.let { it >= 0.5f } ?: (cond != "rain" && temp != null && temp <= 0.5)) ||
             (warning?.kind == "snow" && cond != "rain" && (temp == null || temp <= 2.0))
 
         val baseThr = if (prefs.ignoreDrizzle) RemoteConfig.drizzleThreshold else RemoteConfig.rainThreshold
-        val result = if (prefs.aiRefine) {
-            Refiner.refine(radar, now, baseThr * prefs.thresholdBias(place.id), prefs.hitRate(place.id))
+        val result = if (radar.data == null) {
+            // Kein Radar für diesen Ort: GeoSphere (Österreich), sonst nur die Modelle
+            FloatArray(Refiner.MINUTES) { m -> geo?.minutes?.get(m)?.takeIf { !it.isNaN() } ?: models?.consensus()?.get(m) ?: 0f } to
+                if (geo != null) 82 else 50
+        } else if (prefs.aiRefine) {
+            Refiner.refine(radar.data, now, baseThr * prefs.thresholdBias(place.id), prefs.hitRate(place.id))
         } else {
-            Refiner.plain(radar, now) to 75
+            Refiner.plain(radar.data, now) to 75
         }
         val thr = if (prefs.aiRefine) baseThr * prefs.thresholdBias(place.id) else baseThr
         val minutes = result.first
         var conf = result.second
-        val sources = mutableListOf("DWD-Radar")
+        val sources = mutableListOf<String>()
+        if (radar.data != null) sources += radar.name
+        if (region != null && geo != null) {
+            if (radar.data != null) for (i in minutes.indices) {
+                val v = geo.minutes[i]
+                if (v.isNaN()) continue
+                val w = AlpineSources.geosphereWeight(region, radar.cover, i)
+                minutes[i] = (1 - w) * minutes[i] + w * v
+            }
+            sources += "GeoSphere Austria"
+        }
         // Zweite Radar-Hochrechnung (MET Norway, nur wo verfügbar): in der ersten Stunde dazumischen
         if (metNow != null && prefs.aiRefine) {
             for (i in minutes.indices) {
@@ -69,7 +92,7 @@ object RadarRepository {
             sources += "MET-Nowcast"
         }
         // Optional: stärkere KI-Vorhersage vom eigenen AMP-Server dazumischen (die App braucht ihn nicht).
-        val server = if (prefs.aiRefine) AmpClient.forecast(prefs, place.lat, place.lon) else null
+        val server = if (prefs.aiRefine && radar.dwd) AmpClient.forecast(prefs, place.lat, place.lon) else null
         if (server != null) {
             val w = (0.35f + 0.4f * (server.confidence / 100f)).coerceIn(0.35f, 0.75f)
             for (i in minutes.indices) if (i < server.minutes.size) minutes[i] = (1 - w) * minutes[i] + w * server.minutes[i]
@@ -77,7 +100,7 @@ object RadarRepository {
             sources += "AMP-Server"
         }
         // Zweite Meinung: Wettermodelle. Nahe Minuten zählt das Radar, weiter weg die Modelle mehr.
-        if (models != null && prefs.aiRefine) {
+        if (models != null && prefs.aiRefine && (radar.data != null || geo != null)) {
             val cons = models.consensus()
             val radarWetHour = (0..60).any { minutes[it] >= thr }
             val modelsWet = models.wetCount(thr)
@@ -87,7 +110,7 @@ object RadarRepository {
                 conf = (conf - 8).coerceAtLeast(35)
             }
             for (i in minutes.indices) {
-                val w = RemoteConfig.modelWeightStart + (RemoteConfig.modelWeightEnd - RemoteConfig.modelWeightStart) * (i / 120f)
+                val w = RemoteConfig.modelWeightStart + (RemoteConfig.modelWeightEnd + radar.extraModelWeight - RemoteConfig.modelWeightStart) * (i / 120f)
                 minutes[i] = (1 - w) * minutes[i] + w * cons[i]
             }
             val agree = radarWetHour == (modelsWet * 2 >= models.perModel.size)
@@ -103,6 +126,13 @@ object RadarRepository {
             conf = (conf - 10).coerceAtLeast(40)
         }
         if (current != null) sources += "Wetterstation"
+        if (radar.stationWet != null) {
+            if (radar.stationWet == false && minutes[0] >= thr && minutes[0] < 1.5f) {
+                for (i in 0 until 10) if (minutes[i] < 1.5f) minutes[i] = 0f
+                conf = (conf - 10).coerceAtLeast(40)
+            }
+            sources += "MeteoSchweiz-Station"
+        }
         // Ensemble (20 ICON-D2-Läufe) und DWD-Warnungen prüfen, ob die Ansage plausibel ist
         val wetSoon = (0..120).any { minutes[it] >= thr }
         if (chance != null) {
@@ -138,6 +168,37 @@ object RadarRepository {
         )
         prefs.saveForecast(f)
         f
+    }
+
+    /** Grundlage der Ansage: ein Radar (DWD oder MeteoSchweiz) und in AT/CH zusätzlich der GeoSphere-Nowcast. */
+    private class Base(
+        val data: RadarData?,
+        val name: String = "DWD-Radar",
+        val dwd: Boolean = true,
+        /** Wie gut das Radar den Ort sieht (0..1) */
+        val cover: Float = 1f,
+        val geosphere: AlpineSources.Nowcast? = null,
+        val stationWet: Boolean? = null,
+        /** Eigene Hochrechnung statt amtlicher Radar-Vorhersage: weiter hinten zählen die Modelle mehr */
+        val extraModelWeight: Float = 0f,
+    )
+
+    private suspend fun loadAlpine(region: Region, place: Place, now: Instant): Base = coroutineScope {
+        val lat = place.lat; val lon = place.lon
+        val dwdCover = AlpineSources.dwdCover(lat, lon)
+        val swissCover = AlpineSources.swissCover(lat, lon)
+        // Schweiz: immer das Schweizer Radar. Österreich: das nähere Radar, im Osten keins (nur GeoSphere).
+        val useSwiss = region == Region.CH || swissCover > dwdCover
+        val geo = async { AlpineSources.geosphere(lat, lon, now) }
+        val station = async { if (region == Region.CH) AlpineSources.swissStationWet(lat, lon, now) else null }
+        val swiss = async { if (useSwiss) AlpineSources.swissRadar(lat, lon, now) else null }
+        val s = swiss.await()
+        if (s != null) return@coroutineScope Base(
+            s, "MeteoSchweiz-Radar", false, swissCover, geo.await(), station.await(), extraModelWeight = 0.15f,
+        )
+        // Ersatz: DWD-Radar, aber nur wo es wirklich hinreicht (sonst meldet es fälschlich "trocken")
+        val d = if (dwdCover >= 0.3f) runCatching { loadRadar(lat, lon, now) }.getOrNull()?.takeIf { it.frames.isNotEmpty() } else null
+        Base(d, dwd = d != null, cover = dwdCover, geosphere = geo.await(), stationWet = station.await())
     }
 
     private fun removeBlips(m: FloatArray, thr: Float, minLen: Int) {
@@ -191,31 +252,6 @@ object RadarRepository {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-    private class Cached(val at: Long, val text: String)
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, Cached>()
-
-    /** Wie get(), aber die Antwort wird ttlMs lang im Speicher gehalten. */
-    fun cachedGet(url: String, ttlMs: Long): String {
-        val now = System.currentTimeMillis()
-        cache[url]?.let { if (now - it.at < ttlMs) return it.text }
-        val text = get(url)
-        if (cache.size > 60) cache.entries.removeIf { now - it.value.at > 30 * 60_000L }
-        cache[url] = Cached(now, text)
-        return text
-    }
-
-    fun get(url: String): String {
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 15000
-        c.readTimeout = 30000
-        // MET Norway verlangt eine Kennung mit Kontaktweg im User-Agent
-        c.setRequestProperty("User-Agent", "WeatherNow-Android github.com/Kirakodo/WeatherNow")
-        c.setRequestProperty("Accept", "application/json")
-        try {
-            if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
-            return c.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            c.disconnect()
-        }
-    }
+    fun cachedGet(url: String, ttlMs: Long): String = Http.cachedText(url, ttlMs)
+    fun get(url: String): String = Http.text(url)
 }

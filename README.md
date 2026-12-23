@@ -66,6 +66,7 @@ Danach die App öffnen und **Standort** und **Benachrichtigungen** erlauben.
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten und Liste aller Wechsel (trocken, leicht, mäßig, stark)
 - **Radar:** eigenes Radarbild aus DWD-Daten, Play-Animation, weiche Regenflächen, Karte Dunkel / Satellit / Hell, Zoom bis auf Ortsebene
 - **Sonne (optional):** „Sonne kommt gegen 13:15 Uhr raus“, ca. ±15 Min genau
+- **Deutschland, Österreich, Schweiz:** in jedem Land mit den amtlichen Daten vor Ort
 - **KI auf dem Handy:** Zugbahn-Hochrechnung der Regenzellen, Abgleich mehrerer Wetterdienste, lernt über „Regnet es gerade?“
 
 **Orte**
@@ -102,6 +103,9 @@ Sechs Homescreen-Widgets, jedes einzeln einstellbar (Ort, Design, Deckkraft, Far
 - Deutscher Wetterdienst: Radar RV (1 km, alle 5 Min) und Wetterstationen, über die [Bright-Sky-API](https://brightsky.dev)
 - DWD-Warnungen (Gewitter, Starkregen, Schnee), über Bright Sky
 - Wettermodelle ICON-D2 (DWD), HARMONIE-AROME (KNMI, DMI), AROME (Météo-France), ICON-CH1 (MeteoSwiss), UKV (UK Met Office), MET Nordic, über [Open-Meteo](https://open-meteo.com)
+- **Schweiz und Liechtenstein:** Regenradar (1 km, alle 5 Min) und Messstationen von [MeteoSchweiz](https://www.meteoschweiz.admin.ch) (Quelle: MeteoSchweiz, CC BY 4.0), Hochrechnung bis 2 Std. auf dem Handy
+- **Österreich:** Nowcast von [GeoSphere Austria](https://data.hub.geosphere.at/dataset/nowcast-v1-15min-1km) (1 km, 15-Minuten-Schritte, CC BY 4.0), in Radar-Reichweite dazu DWD- oder MeteoSchweiz-Radar. Im Osten (z. B. Wien, Graz) gibt es kein freies 5-Minuten-Radar, dort sind Beginn und Ende etwas gröber.
+- Das Bild auf der Radar-Seite kommt nur vom DWD und deckt die Süd- und Westschweiz sowie den Osten und Süden Österreichs nicht ab.
 - Regenrisiko aus dem ICON-D2-Ensemble (20 Läufe), über Open-Meteo
 - Radar-Nowcast von [MET Norway](https://api.met.no) (nur Skandinavien und Umgebung)
 - Karte: Esri

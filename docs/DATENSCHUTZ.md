@@ -1,6 +1,6 @@
 # Datenschutzerklärung – WeatherNow
 
-Stand: 12.12.2026
+Stand: 23.12.2026
 
 WeatherNow zeigt minutengenau, wann Regen oder Schnee beginnt und endet. Die App hat **kein Konto, keine Werbung, kein Tracking und keine Analyse-Dienste**.
 
@@ -25,6 +25,8 @@ Für Wetter, Radar und Karte ruft die App diese Dienste ab. Dabei werden Koordin
 - Bright Sky (Daten des Deutschen Wetterdienstes) – api.brightsky.dev
 - Open-Meteo – open-meteo.com
 - MET Norway – api.met.no
+- GeoSphere Austria (nur für Orte in Österreich und der Schweiz) – dataset.api.hub.geosphere.at
+- MeteoSchweiz (nur für Orte in der Schweiz, Liechtenstein und im Westen Österreichs; ohne Koordinaten, die App lädt das ganze Radarbild und bei Bedarf die Werte der nächsten Messstation) – data.geo.admin.ch
 - Esri (Kartenkacheln) – arcgisonline.com
 - Photon / komoot (Ortssuche) – photon.komoot.io
 - GitHub (Hinweise und App-Einstellungen) – github.com

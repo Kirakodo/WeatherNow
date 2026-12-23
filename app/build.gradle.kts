@@ -117,6 +117,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
 
 // Galaxy-Schlüssel (falls vorhanden) für die Galaxy-Variante setzen; der Build-Typ würde den Flavor sonst überstimmen

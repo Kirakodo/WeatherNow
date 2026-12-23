@@ -26,7 +26,7 @@ object Refiner {
 
     fun refine(d: RadarData, now: Instant, threshold: Float, hitRate: Float): Pair<FloatArray, Int> {
         val observed = d.frames.filter { !it.time.isAfter(now) }
-        val motion = if (observed.size >= 2) estimateMotion(observed[observed.size - 2].grid, observed.last().grid) else null
+        val motion = d.motion ?: if (observed.size >= 2) estimateMotion(observed[observed.size - 2].grid, observed.last().grid) else null
         val last = observed.lastOrNull()
 
         var disagreement = 0f
