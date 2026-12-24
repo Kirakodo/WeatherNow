@@ -111,7 +111,7 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                         if (!bgOk) de.kirakodo.weathernow.Background.ask(ctx) else de.kirakodo.weathernow.Background.openAppSettings(ctx)
                     }
                     if (!de.kirakodo.weathernow.Store.APP_STORE && !de.kirakodo.weathernow.Background.backgroundLocation(ctx)) {
-                        LinkRow("Standort auch bei geschlossener App") { de.kirakodo.weathernow.Background.openAppSettings(ctx) }
+                        LinkRow("Standort auch bei geschlossener App") { de.kirakodo.weathernow.Background.askBackgroundLocation(ctx) }
                     }
                     LinkRow("Ton & Vibration") {
                         ctx.startActivity(

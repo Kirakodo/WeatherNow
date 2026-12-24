@@ -253,12 +253,14 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
                 "wn_periodic", ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<CheckWorker>(15, TimeUnit.MINUTES).setConstraints(net).build(),
             )
-            scheduleNext(c)
-            }
+            // KEEP: Android startet die beendete App oft gerade für diese Prüfung. REPLACE würde sie hier
+            // löschen und um weitere 5 Minuten verschieben, bei beendeter App also nie laufen lassen.
+            scheduleNext(c, ExistingWorkPolicy.KEEP)
+        }
 
-        fun scheduleNext(c: Context) {
+        fun scheduleNext(c: Context, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
             WorkManager.getInstance(c).enqueueUniqueWork(
-                "wn_next", ExistingWorkPolicy.REPLACE,
+                "wn_next", policy,
                 OneTimeWorkRequestBuilder<CheckWorker>().setInitialDelay(5, TimeUnit.MINUTES).setConstraints(net).build(),
             )
         }

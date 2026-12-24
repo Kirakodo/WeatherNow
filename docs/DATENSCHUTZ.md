@@ -33,7 +33,7 @@ Für Wetter, Radar und Karte ruft die App diese Dienste ab. Dabei werden Koordin
 - Optional: ein eigener Vorhersage-Server, nur wenn du ihn selbst einträgst.
 
 ## Berechtigungen
-- **Standort:** Vorhersage für deinen aktuellen Ort.
+- **Standort:** Vorhersage für deinen aktuellen Ort. Nur in der GitHub-Version und nur, wenn du „Immer zulassen“ wählst, auch bei geschlossener App (für Widget und Regen-Warnungen).
 - **Benachrichtigungen:** Regen-Warnungen.
 - **Internet:** Wetterdaten laden.
 - **Nach Neustart starten:** Warnungen laufen nach dem Einschalten weiter.

@@ -118,6 +118,7 @@ fun NowScreen(vm: AppViewModel, state: UiState, onPlaces: () -> Unit, onShare: (
         UpdateBanner(state)
         NoticeBanner()
         OfflineBanner(state)
+        BackgroundLocationBanner(vm)
 
         RainRing(f, Modifier.padding(top = 8.dp).size(290.dp).align(Alignment.CenterHorizontally)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(56.dp)) {
@@ -290,6 +291,35 @@ fun OfflineBanner(state: UiState) {
             Text(title, color = wn.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Text(sub, color = wn.muted, fontSize = 12.sp)
         }
+    }
+}
+
+/** Standort nur bei offener App erlaubt: Widget und Push bleiben sonst unterwegs am alten Ort stehen. */
+@Composable
+fun BackgroundLocationBanner(vm: AppViewModel) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var show by remember { mutableStateOf(false) }
+    // bei jeder Rückkehr in die App neu prüfen (z. B. aus den Android-Einstellungen)
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        show = !vm.prefs.bgLocationHintOff && de.kirakodo.weathernow.Background.locationOnlyWhileOpen(ctx)
+        onPauseOrDispose { }
+    }
+    if (!show) return
+    val wn = LocalWn.current
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(wn.surface)
+            .clickable { de.kirakodo.weathernow.Background.askBackgroundLocation(ctx) }
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Standort nur bei offener App", color = wn.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("Für Widget und Warnungen unterwegs: hier tippen, Standort → „Immer zulassen“.", color = wn.muted, fontSize = 13.sp)
+        }
+        Text(
+            "✕", color = wn.muted, fontSize = 16.sp,
+            modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { vm.prefs.bgLocationHintOff = true; show = false }.padding(12.dp),
+        )
     }
 }
 

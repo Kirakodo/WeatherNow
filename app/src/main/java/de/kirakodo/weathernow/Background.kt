@@ -26,7 +26,21 @@ object Background {
         }
     }
 
-    fun backgroundLocation(c: Context): Boolean =
+    /** Standort nur bei offener App erlaubt, obwohl diese Ausgabe ihn auch im Hintergrund nutzen könnte. */
+    fun locationOnlyWhileOpen(c: Context): Boolean =
+        !Store.APP_STORE && android.os.Build.VERSION.SDK_INT >= 29 &&
+            de.kirakodo.weathernow.data.LocationHelper.hasPermission(c) && !backgroundLocation(c)
+
+    /** Öffnet Androids Auswahl „Immer zulassen“; wurde schon gefragt, die App-Einstellungen. */
+    fun askBackgroundLocation(c: Context) {
+        val prefs = de.kirakodo.weathernow.data.Prefs(c)
+        val a = c as? android.app.Activity
+        if (a == null || prefs.askedBgLocation || !de.kirakodo.weathernow.data.LocationHelper.hasPermission(c)) { openAppSettings(c); return }
+        prefs.askedBgLocation = true
+        androidx.core.app.ActivityCompat.requestPermissions(a, arrayOf(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION), 29)
+    }
+
+    fun backgroundLocation(c: Context): Boolean = android.os.Build.VERSION.SDK_INT < 29 ||
         androidx.core.content.ContextCompat.checkSelfPermission(c, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
 

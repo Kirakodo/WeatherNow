@@ -52,10 +52,16 @@ object LocationHelper {
         val loc = current(c) ?: return null
         val name = withContext(Dispatchers.IO) { reverse(c, loc.latitude, loc.longitude) }
         val gps = prefs.places.first { it.isGps }
-        val updated = gps.copy(lat = loc.latitude, lon = loc.longitude, subtitle = name ?: gps.subtitle)
+        // Adresse nicht ermittelbar: die alte nur behalten, wenn wir noch (fast) dort sind
+        val updated = gps.copy(lat = loc.latitude, lon = loc.longitude, subtitle = addressAfterMove(gps, loc.latitude, loc.longitude, name))
         prefs.updatePlace(updated)
         return updated
     }
+
+    /** Neue Adresse, sonst die alte bei weniger als ca. 300 m Abstand, sonst leer (Anzeige „Mein Standort“). */
+    internal fun addressAfterMove(old: Place, lat: Double, lon: Double, name: String?): String =
+        name?.takeIf { it.isNotBlank() }
+            ?: old.subtitle.takeIf { Math.abs(old.lat - lat) < 0.003 && Math.abs(old.lon - lon) < 0.004 }.orEmpty()
 
     @Suppress("DEPRECATION")
     private fun reverse(c: Context, lat: Double, lon: Double): String? = runCatching {

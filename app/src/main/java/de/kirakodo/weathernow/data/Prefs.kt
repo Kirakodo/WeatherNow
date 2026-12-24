@@ -87,6 +87,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("askedBattery", false)
         set(v) = sp.edit().putBoolean("askedBattery", v).apply()
 
+    /** Android wurde schon nach „Immer zulassen“ gefragt (danach geht es nur noch über die App-Einstellungen). */
+    var askedBgLocation: Boolean
+        get() = sp.getBoolean("askedBgLoc", false)
+        set(v) = sp.edit().putBoolean("askedBgLoc", v).apply()
+    var bgLocationHintOff: Boolean
+        get() = sp.getBoolean("bgLocHintOff", false)
+        set(v) = sp.edit().putBoolean("bgLocHintOff", v).apply()
+
     var pushUpdate: Boolean
         get() = sp.getBoolean("pushUpdate", true)
         set(v) = sp.edit().putBoolean("pushUpdate", v).apply()
