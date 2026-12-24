@@ -4,4 +4,9 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/wn_bg</item>
     </style>
+    <!-- Kleine Meldung über dem Startbildschirm (WidgetRefreshActivity) -->
+    <style name="Theme.WeatherNow.Refresh" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@android:style/Animation.Toast</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

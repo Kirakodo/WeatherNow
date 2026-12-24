@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.currentState
 import androidx.glance.GlanceModifier
@@ -50,6 +51,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import de.kirakodo.weathernow.MainActivity
+import de.kirakodo.weathernow.R
 import de.kirakodo.weathernow.data.Forecast
 import de.kirakodo.weathernow.data.Place
 import de.kirakodo.weathernow.data.Prefs
@@ -186,7 +188,20 @@ private fun Header(look: Look, cfg: WidgetConfig, place: Place, f: Forecast?) {
             if (cfg.showTemp) f?.temperature?.let { String.format(java.util.Locale.GERMANY, "%.0f°", it) } else null,
             if (cfg.showTime) f?.let { HM.format(Instant.ofEpochMilli(it.dataAtMillis)) } else null,
         )
-        if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = TextStyle(color = look.muted, fontSize = look.sp(12)))
+        RefreshButton(look, parts.joinToString(" · "))
+    }
+}
+
+/** Temperatur/Uhrzeit und ↻ zusammen als eine Tippfläche: Standort und Vorhersage neu holen. */
+@Composable
+private fun RefreshButton(look: Look, text: String) {
+    Row(GlanceModifier.clickable(actionStartActivity<WidgetRefreshActivity>()), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(GlanceModifier.width(10.dp))
+        if (text.isNotEmpty()) {
+            Text(text, maxLines = 1, style = TextStyle(color = look.muted, fontSize = look.sp(12)))
+            Spacer(GlanceModifier.width(6.dp))
+        }
+        Image(ImageProvider(R.drawable.ic_refresh), "Aktualisieren", GlanceModifier.size((14 * look.scale).toInt().dp), colorFilter = ColorFilter.tint(look.accent))
     }
 }
 
@@ -364,7 +379,10 @@ private fun PlacesW(look: Look, cfg: WidgetConfig, all: List<Pair<Place, Forecas
     val fit = ((sp.h - if (showTitle) look.line(12) + 4 else 0) / rowH).coerceIn(1, 5)
     Column(GlanceModifier.fillMaxSize(), verticalAlignment = if (showTitle) Alignment.Top else Alignment.CenterVertically) {
         if (showTitle) {
-            Text("Meine Orte", style = TextStyle(color = look.accent, fontSize = look.sp(12)))
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Meine Orte", maxLines = 1, style = TextStyle(color = look.accent, fontSize = look.sp(12)), modifier = GlanceModifier.defaultWeight())
+                RefreshButton(look, "")
+            }
             Spacer(GlanceModifier.height(4.dp))
         }
         all.take(fit).forEach { (p, f) ->
