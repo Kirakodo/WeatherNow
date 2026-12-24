@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.32** – Testversion.
+> **Stand: v0.3.33** – Testversion.
 
 ## 📲 Testversion holen (Google Play)
 
@@ -121,14 +121,15 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.33 (2026-12-24): Regen-Prüfung im Hintergrund läuft jetzt zuverlässiger, auch wenn Android die App beendet hat. Nach einem Ortswechsel zeigt das Widget keine alte Adresse mehr an, wenn die neue nicht ermittelt werden kann. Nur GitHub-Version: Hinweis auf der Startseite, wenn der Standort nur bei offener App erlaubt ist. Mit „Immer zulassen“ wandert „Mein Standort“ in Widget und Warnungen auch bei geschlossener App mit.
 - v0.3.32 (2026-12-24): Neu: Genaue Regenmeldungen für die Schweiz und Österreich. Schweiz mit dem Regenradar von MeteoSchweiz (alle 5 Min) und Messstationen, Österreich mit der Kurzfrist-Vorhersage von GeoSphere Austria. Bisher blieben Meldungen z. B. in Wien, Graz, Genf oder Lugano oft aus. Das Bild auf der Radar-Seite und die Unwetterwarnungen kommen weiter vom DWD.
 - v0.3.31 (2026-12-20): Play-Store-Version wird jetzt automatisch in den geschlossenen Test hochgeladen. App unverändert zu v0.3.30.
 - v0.3.30 (2026-12-16): Neue Start-Animation (Radar-Tropfen, Tippen überspringt). Offline-Modus: ohne Internet öffnet die App mit den zuletzt geladenen Daten und zählt weiter (Ring, Zeitstrahl, Orte, Widgets), Hinweis „Offline“, lädt sofort neu, wenn Internet zurück ist; Radar zeigt das letzte Bild. Dazu: Ring „ab HH:MM Uhr“, „120+ Min“ ohne Umbruch, Widgets passen sich ihrer Größe an.
-- v0.3.29 (2026-12-12): Play-Store-Version: kleineres App-Bundle (R8) mit Mapping-Datei und Debug-Symbolen, damit Absturzberichte in der Play Console lesbar sind. Die APK hier ist unverändert.
 
 <details>
 <summary>Ältere Versionen</summary>
 
+- v0.3.29 (2026-12-12): Play-Store-Version: kleineres App-Bundle (R8) mit Mapping-Datei und Debug-Symbolen, damit Absturzberichte in der Play Console lesbar sind. Die APK hier ist unverändert.
 - v0.3.28 (2026-12-12): Neu: Sonnen-Vorhersage (Einstellungen → Sonne, Standard aus). Zeigt, wann die Sonne rauskommt, und meldet es per Push, etwa 15 Min vorher (Wolken-Vorhersage, ca. ±15 Min genau).
 - v0.3.27 (2026-12-12): Vorbereitung für Google Play: eigene Play-Version (App-Bundle, ohne eigenen Updater), Datenschutzerklärung, Link „Datenschutz“ in den Einstellungen. Die APK hier bleibt wie bisher.
 - v0.3.26 (2026-12-12): Neuerungen aus v0.3.22 wieder drin (ohne Wecker): Push „Regen jetzt“, Ortsname im Push (Antippen öffnet den Ort), alle Orte mit Glocke parallel geprüft, letzte Hintergrund-Prüfung in den Einstellungen, Zuhause nur noch unter Orte, Karte mit Reißzwecken und Haus.
