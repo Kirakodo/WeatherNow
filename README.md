@@ -65,6 +65,7 @@ Danach die App öffnen und **Standort** und **Benachrichtigungen** erlauben.
 - **Jetzt:** 2-Stunden-Ring: „Regen beginnt in 18 Min“, dazu Beginn, Stärkste und Ende
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten und Liste aller Wechsel (trocken, leicht, mäßig, stark)
 - **Radar:** eigenes Radarbild aus DWD-Daten, Play-Animation, weiche Regenflächen, Karte Dunkel / Satellit / Hell, Zoom bis auf Ortsebene
+- **Gewitter-Karte (optional, ab v0.3.36):** Gewitter mit Stärke, Zugrichtung und Tempo, Blitze der letzten 15 Min und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn (Deutschland und Umgebung)
 - **Sonne (optional):** „Sonne kommt gegen 13:15 Uhr raus“, ca. ±15 Min genau
 - **Deutschland, Österreich, Schweiz:** in jedem Land mit den amtlichen Daten vor Ort
 - **KI auf dem Handy:** Zugbahn-Hochrechnung der Regenzellen, Abgleich mehrerer Wetterdienste, lernt über „Regnet es gerade?“
@@ -79,6 +80,7 @@ Danach die App öffnen und **Standort** und **Benachrichtigungen** erlauben.
 
 - „Regen in X Min“ mit Countdown (Vorwarnzeit 5 / 10 / 15 / 30 Min)
 - „Regen endet“, Starkregen-Warnung, Regenpause
+- Gewitter im Umkreis von 25 / 50 / 100 / 200 km (optional, Standard aus, ab v0.3.36)
 - „Sonne kommt raus“ (optional, Standard aus)
 - Tages-Info am Morgen, Ruhezeit, Niesel ignorieren
 - Live-Status-Icon in der Statusleiste (Zahl im Ring)
@@ -102,6 +104,7 @@ Sechs Homescreen-Widgets, jedes einzeln einstellbar (Ort, Design, Deckkraft, Far
 
 - Deutscher Wetterdienst: Radar RV (1 km, alle 5 Min) und Wetterstationen, über die [Bright-Sky-API](https://brightsky.dev)
 - DWD-Warnungen (Gewitter, Starkregen, Schnee), über Bright Sky
+- Gewitter, Blitzdichte und Unwetterflächen: [DWD-Geowebdienst](https://maps.dwd.de) (NowCastMIX, alle 5 Min)
 - Wettermodelle ICON-D2 (DWD), HARMONIE-AROME (KNMI, DMI), AROME (Météo-France), ICON-CH1 (MeteoSwiss), UKV (UK Met Office), MET Nordic, über [Open-Meteo](https://open-meteo.com)
 - **Schweiz und Liechtenstein:** Regenradar (1 km, alle 5 Min) und Messstationen von [MeteoSchweiz](https://www.meteoschweiz.admin.ch) (Quelle: MeteoSchweiz, CC BY 4.0), Hochrechnung bis 2 Std. auf dem Handy
 - **Österreich:** Nowcast von [GeoSphere Austria](https://data.hub.geosphere.at/dataset/nowcast-v1-15min-1km) (1 km, 15-Minuten-Schritte, CC BY 4.0), in Radar-Reichweite dazu DWD- oder MeteoSchweiz-Radar. Im Osten (z. B. Wien, Graz) gibt es kein freies 5-Minuten-Radar, dort sind Beginn und Ende etwas gröber.
@@ -121,6 +124,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.36 (in Vorbereitung): Neu: Gewitter-Karte. Unter Radar auf „Gewitter“ tippen: Gewitter mit Stärke, Zugrichtung und Tempo, Blitze und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn. Dazu Gewitter-Meldungen für Orte mit Glocke, Umkreis 25 bis 200 km (Einstellungen → Gewitter, Standard aus). Nur Deutschland und Umgebung.
 - v0.3.35 (2026-12-28): Neu: Impressum, Datenschutz und Nutzungsbedingungen stehen direkt in der App (Einstellungen → Rechtliches), ohne Browser und ohne Internet.
 - v0.3.34 (2026-12-24): Neu: Knopf ↻ im Widget (oben rechts, neben Temperatur und Uhrzeit). Ein Tipp holt Standort und Vorhersage neu, ohne die App zu öffnen. Im Mini-Widget und in sehr klein gezogenen Widgets fehlt der Knopf aus Platzgründen.
 - v0.3.33 (2026-12-24): Regen-Prüfung im Hintergrund läuft jetzt zuverlässiger, auch wenn Android die App beendet hat. Nach einem Ortswechsel zeigt das Widget keine alte Adresse mehr an, wenn die neue nicht ermittelt werden kann. Nur GitHub-Version: Hinweis auf der Startseite, wenn der Standort nur bei offener App erlaubt ist. Mit „Immer zulassen“ wandert „Mein Standort“ in Widget und Warnungen auch bei geschlossener App mit.
