@@ -30,7 +30,8 @@ for theme in ("DARK","LIGHT"):
     start(theme); t=theme.lower()
     if theme=="DARK":
         time.sleep(25); adb("shell","cmd","statusbar","expand-notifications"); time.sleep(3); shot("push"); adb("shell","cmd","statusbar","collapse"); time.sleep(2)
-    tap("Radar", last=True); time.sleep(8); shot(t+"-radar-aus")
+    shot(t+"-jetzt")
+    tap("Radar", last=True); time.sleep(1); shot(t+"-radar-0"); time.sleep(8); shot(t+"-radar-aus")
     if theme=="LIGHT": tap("Hell")
     tap("Gewitter"); time.sleep(20); shot(t+"-karte")
     tap("Jetzt", last=True)
