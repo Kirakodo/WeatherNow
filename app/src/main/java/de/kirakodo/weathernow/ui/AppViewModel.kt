@@ -35,6 +35,8 @@ data class UiState(
     val updateVersion: String? = null,
     /** Kein Internet: es werden die zuletzt geladenen Daten weitergezählt. */
     val offline: Boolean = false,
+    /** Aus einer Gewitter-Meldung geöffnet: Gewitter-Karte zeigen. */
+    val openStorm: Boolean = false,
 )
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -126,6 +128,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(updateVersion = u?.version) }
         }
     }
+
+    fun openStorm(v: Boolean) = _state.update { it.copy(openStorm = v) }
 
     fun select(p: Place) {
         prefs.selectedPlaceId = p.id

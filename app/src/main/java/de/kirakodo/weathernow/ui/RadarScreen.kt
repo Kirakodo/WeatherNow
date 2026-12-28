@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -54,6 +55,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import de.kirakodo.weathernow.data.Prefs
 import de.kirakodo.weathernow.data.RadarArea
 import de.kirakodo.weathernow.data.RadarMapRepository
+import de.kirakodo.weathernow.data.Storms
 import kotlinx.coroutines.delay
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.XYTileSource
@@ -190,7 +192,7 @@ private fun houseDrawable(ctx: android.content.Context, selected: Boolean): Bitm
 }
 
 @Composable
-fun RadarScreen(state: UiState) {
+fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     val wn = LocalWn.current
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
@@ -216,6 +218,16 @@ fun RadarScreen(state: UiState) {
         }
     }
     var showInfo by remember { mutableStateOf(false) }
+
+    // Gewitter-Ebene (Knopf „Gewitter“)
+    var stormOn by remember { mutableStateOf(prefs.stormMap) }
+    var storms by remember { mutableStateOf<Storms.MapData?>(null) }
+    var stormError by remember { mutableStateOf<String?>(null) }
+    var stormId by remember { mutableStateOf<String?>(null) }
+    var stormFit by remember { mutableStateOf(false) } // nach dem Einschalten einmal passend zoomen
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    val stormArea = remember { StormAreaOverlay().apply { isEnabled = false } }
+    val stormCells = remember { StormCellOverlay { stormId = it.id }.apply { isEnabled = false } }
     val map = remember {
         MapView(ctx).apply {
             setMultiTouchControls(true)
@@ -225,7 +237,9 @@ fun RadarScreen(state: UiState) {
             controller.setZoom(8.0)
             overlays.add(roads)
             overlays.add(radar)
+            overlays.add(stormArea)
             overlays.add(labels)
+            overlays.add(stormCells)
         }
     }
 
@@ -277,6 +291,65 @@ fun RadarScreen(state: UiState) {
         radar.bitmap = area?.frames?.getOrNull(idx)?.bitmap
         map.invalidate()
     }
+    val here = state.selected
+    val near = remember(storms, nowMs, here?.id, here?.lat, here?.lon) {
+        val d = storms?.storms
+        if (d == null || here == null) emptyList() else Storms.around(d, here.lat, here.lon, nowMs)
+    }
+    val storm = near.firstOrNull { it.cell.id == stormId } ?: near.firstOrNull()
+    // Los geht die Fahrt dort, wo man gerade ist, nicht beim angesehenen Ort
+    val target = remember(storm, state.places) {
+        val from = state.places.firstOrNull { it.isGps && de.kirakodo.weathernow.data.LocationHelper.hasPermission(ctx) } ?: here
+        if (storm == null || from == null) null else Storms.target(storm.cell, from.lat, from.lon, nowMs)
+    }
+    fun showStorm(a: de.kirakodo.weathernow.data.StormApproach) {
+        val p = here ?: return
+        val (la, lo) = a.cell.at(System.currentTimeMillis())
+        val box = org.osmdroid.util.BoundingBox.fromGeoPoints(listOf(GeoPoint(p.lat, p.lon), GeoPoint(la, lo)))
+        map.post { runCatching { map.zoomToBoundingBox(box.increaseByScale(2.2f), true, 0, 10.0, null) } }
+    }
+    LaunchedEffect(state.openStorm) {
+        if (state.openStorm) { stormId = null; stormOn = true; stormFit = true; onStormShown() }
+    }
+    LaunchedEffect(stormOn, state.offline) {
+        prefs.stormMap = stormOn
+        stormArea.isEnabled = stormOn; stormCells.isEnabled = stormOn
+        map.invalidate()
+        while (stormOn) {
+            try {
+                val d = Storms.loadMap()
+                val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    d.lightning?.let { runCatching { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
+                }
+                storms = d; stormError = null
+                stormArea.warnings = d.warnings.orEmpty(); stormArea.lightning = bmp
+                stormCells.cells = d.storms.cells
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                stormError = if (de.kirakodo.weathernow.data.Net.online(ctx)) "Gewitterdaten gerade nicht verfügbar" else "Offline – keine Gewitterdaten"
+                // Alte Gewitter nicht als aktuell stehen lassen
+                if ((storms?.storms?.timeMillis ?: 0L) < System.currentTimeMillis() - 30 * 60_000L) {
+                    storms = null; stormCells.cells = emptyList(); stormArea.warnings = emptyList(); stormArea.lightning = null
+                }
+            }
+            nowMs = System.currentTimeMillis()
+            map.invalidate()
+            delay(60_000)
+        }
+    }
+    LaunchedEffect(storm?.cell?.id, stormFit, storms) {
+        stormCells.selectedId = storm?.cell?.id
+        if (stormFit && storms != null) { stormFit = false; storm?.let { showStorm(it) } }
+        map.invalidate()
+    }
+    LaunchedEffect(idx, area, storms) {
+        // Gewitter zum gezeigten Radarbild verschieben (höchstens 1 Std. voraus)
+        val now = System.currentTimeMillis()
+        stormCells.showAt = area?.takeIf { !it.cached }?.frames?.getOrNull(idx)?.time?.toEpochMilli()
+            ?.takeIf { abs(it - now) > 4 * 60_000L }?.coerceAtMost(now + 3_600_000L)
+        map.invalidate()
+    }
     LaunchedEffect(playing) {
         while (playing) {
             delay(700)
@@ -300,11 +373,11 @@ fun RadarScreen(state: UiState) {
         ) { Text("i", color = wn.accent, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) }
         if (showInfo) {
             Column(
-                Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 66.dp)
+                Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 110.dp)
                     .clip(RoundedCornerShape(10.dp)).background(wn.bg.copy(alpha = .92f))
                     .clickable { showInfo = false }.padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
-                Text("Radar © DWD", color = wn.muted, fontSize = 10.sp)
+                Text("Radar, Gewitter, Warnungen © DWD", color = wn.muted, fontSize = 10.sp)
                 Text("Karte © Esri, HERE, Garmin, OSM", color = wn.muted, fontSize = 10.sp)
             }
         }
@@ -317,9 +390,23 @@ fun RadarScreen(state: UiState) {
             Text(
                 "Das Kartenbild (DWD) reicht nicht bis hierher. „Jetzt“, Zeitstrahl und Push nutzen das Wetter vor Ort und stimmen trotzdem.",
                 color = wn.ink, fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.TopCenter).padding(start = 56.dp, end = 12.dp, top = 64.dp)
+                modifier = Modifier.align(Alignment.TopCenter).padding(start = 12.dp, end = 12.dp, top = 110.dp)
                     .clip(RoundedCornerShape(10.dp)).background(wn.bg.copy(alpha = .92f)).padding(horizontal = 10.dp, vertical = 6.dp),
             )
+        }
+
+        // Gewitter ein-/ausblenden
+        Row(
+            Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 60.dp).height(44.dp).clip(RoundedCornerShape(22.dp))
+                .background(if (stormOn) wn.accent else wn.bg.copy(alpha = .92f))
+                .toggleable(value = stormOn, role = androidx.compose.ui.semantics.Role.Switch) { stormOn = it; stormFit = it; stormId = null }
+                .padding(start = 12.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val tint = if (stormOn) wn.onAccent else wn.ink
+            Icon(androidx.compose.ui.res.painterResource(de.kirakodo.weathernow.R.drawable.ic_storm), null, tint = tint, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Gewitter", color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
 
         // Kartenstil umschalten
@@ -336,8 +423,17 @@ fun RadarScreen(state: UiState) {
             }
         }
 
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        if (stormOn) {
+            StormCard(
+                storm, target, near.size, storms?.storms?.timeMillis, stormError,
+                incomplete = storms?.let { it.warnings == null || it.lightning == null } == true,
+                placeName = here?.name ?: "hier", onShow = { storm?.let { showStorm(it) } },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = wn.radius + 8.dp, topEnd = wn.radius + 8.dp))
                 .background(wn.bg).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
         ) {
@@ -397,6 +493,7 @@ fun RadarScreen(state: UiState) {
                 ),
             )
 
+        }
         }
     }
 }

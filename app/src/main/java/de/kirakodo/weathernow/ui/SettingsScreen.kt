@@ -89,6 +89,15 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                     )
                 }
 
+                Group("Gewitter") {
+                    SwitchRow("Gewitter-Meldungen", "für Orte mit Glocke, auch wenn es dort nicht regnet", p.pushStorm) { p.pushStorm = it; changed() }
+                    if (p.pushStorm) {
+                        Text("Umkreis", color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+                        Segmented(listOf(25 to "25", 50 to "50", 100 to "100", 200 to "200 km"), p.stormRadius) { p.stormRadius = it; changed() }
+                    }
+                    Text("Nur Deutschland und Umgebung. Die Karte schaltest du unter Radar mit „Gewitter“ ein.", color = wn.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+                }
+
                 Group("Sonne") {
                     SwitchRow("Sonnen-Vorhersage", "Anzeige + Push, wann die Sonne rauskommt (ca. 15 Min genau)", p.sunForecast) { p.sunForecast = it; changed(true) }
                 }

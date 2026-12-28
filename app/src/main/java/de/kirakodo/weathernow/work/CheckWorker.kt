@@ -16,9 +16,12 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.withPermit
 import de.kirakodo.weathernow.Notifications
 import de.kirakodo.weathernow.data.Forecast
+import de.kirakodo.weathernow.data.Geo
 import de.kirakodo.weathernow.data.LocationHelper
 import de.kirakodo.weathernow.data.Prefs
 import de.kirakodo.weathernow.data.RadarRepository
+import de.kirakodo.weathernow.data.StormApproach
+import de.kirakodo.weathernow.data.Storms
 import de.kirakodo.weathernow.data.intensityLabel
 import de.kirakodo.weathernow.ui.timeAt
 import java.time.Instant
@@ -151,6 +154,38 @@ fun notifySun(c: Context, prefs: Prefs, name: String, f: Forecast) {
     )
 }
 
+/** Neue Meldung nötig? Nur wenn es schlimmer wird: in der Nähe -> trifft den Ort, normal -> schweres Gewitter. */
+internal fun stormStage(a: StormApproach): Int = (if (a.hits) 2 else 1) + (if (a.cell.level >= 3) 2 else 0)
+
+/**
+ * Gewitter im Umkreis: eine Meldung pro Gewitterlage und Ort, eine weitere nur bei höherer Stufe.
+ * Zurückgesetzt wird, wenn 45 Min lang keines mehr im Umkreis war.
+ */
+fun notifyStorm(c: Context, prefs: Prefs, placeId: String, name: String, around: List<StormApproach>) {
+    val now = System.currentTimeMillis()
+    val a = around.filter { it.km <= prefs.stormRadius }.maxWithOrNull(compareBy({ stormStage(it) }, { -it.km }))
+    val old = prefs.stormStage(placeId).takeIf { now - prefs.stormSeenAt(placeId) < 45 * 60_000L } ?: 0
+    if (a == null) return
+    val stage = stormStage(a)
+    prefs.setStorm(placeId, maxOf(stage, old), now)
+    if (stage <= old) return
+    val km = a.km.toInt()
+    val over = a.km <= Storms.HIT_KM
+    val inMin = a.inMin.takeIf { a.hits && !over && it > 0 }
+    val eventAt = inMin?.let { now + it * 60_000L }
+    Notifications.push(
+        c, "storm_$placeId".hashCode(), Notifications.Kind.STORM,
+        title = when { over -> "$name: ${a.cell.label} ganz nah"; inMin != null -> "$name: ${a.cell.label} in ca. $inMin Min"; else -> "$name: ${a.cell.label}, $km km" },
+        shortText = "$km km ${Geo.where(a.dir)}" + if (a.cell.speedKmh >= 5) " · zieht nach ${Geo.towards(a.cell.heading)}" else "",
+        longText = "${a.cell.label} $km km ${Geo.where(a.dir)} von $name" +
+            (if (a.cell.speedKmh >= 5) ", zieht mit ${a.cell.speedKmh.toInt()} km/h nach ${Geo.towards(a.cell.heading)}" else ", zieht kaum") + "." +
+            (eventAt?.let { " Kommt gegen ${HM.format(Instant.ofEpochMilli(it))} Uhr an." } ?: "") + " Antippen zeigt die Karte.",
+        ringText = inMin?.toString() ?: "⚡", ringProgress = if (inMin != null) 1f - inMin / 60f else 1f,
+        ringColor = de.kirakodo.weathernow.ui.stormColor(a.cell.level),
+        eventAtMillis = eventAt, expireAtMillis = (eventAt ?: now) + 45 * 60_000L, placeId = placeId,
+    )
+}
+
 /** Einmal am Tag zur eingestellten Stunde: wie wird es die nächsten 2 Stunden? */
 fun dailyInfo(c: Context, prefs: Prefs, name: String, f: Forecast) {
     val now = java.time.LocalDateTime.now()
@@ -214,6 +249,13 @@ class CheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         prefs.lastCheckInfo = "${results.count { it.second != null }}/${results.size} Orte" +
             (if (!prefs.pushEnabled) ", Push aus" else if (quiet) ", Ruhezeit" else "") +
             (if (!Notifications.allowed(c)) ", Mitteilungen nicht erlaubt" else "")
+        // Gewitter: eine Abfrage für alle Orte, unabhängig davon, ob die Regen-Vorhersage geladen werden konnte
+        if (prefs.pushStorm && !quiet) runCatching {
+            val d = Storms.load()
+            for (p in places.filter { it.notify }) {
+                notifyStorm(c, prefs, p.id, p.name, Storms.around(d, p.lat, p.lon, System.currentTimeMillis()))
+            }
+        }
         for ((p, f) in results) {
             if (f == null) continue
             prefs.saveForecast(f)

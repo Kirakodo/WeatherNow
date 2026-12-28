@@ -26,6 +26,7 @@ Standort und Orte werden nicht an den Entwickler übertragen und nicht verkauft 
 Für Wetter, Radar und Karte ruft die App diese Dienste ab. Dabei werden Koordinaten und technisch nötige Daten (z. B. IP-Adresse) übertragen:
 
 - Bright Sky (Daten des Deutschen Wetterdienstes) – api.brightsky.dev
+- Deutscher Wetterdienst (nur mit Gewitter-Karte oder Gewitter-Meldungen; ohne Koordinaten, die App lädt alle Gewitter und Warnungen) – maps.dwd.de
 - Open-Meteo – open-meteo.com
 - MET Norway – api.met.no
 - GeoSphere Austria (nur für Orte in Österreich und der Schweiz) – dataset.api.hub.geosphere.at
@@ -33,12 +34,13 @@ Für Wetter, Radar und Karte ruft die App diese Dienste ab. Dabei werden Koordin
 - Esri (Kartenkacheln) – arcgisonline.com
 - Photon / komoot (Ortssuche) – photon.komoot.io
 - GitHub (Hinweise, App-Einstellungen und bei der GitHub-Version Updates) – github.com
+- Google Maps (nur wenn du „Hinfahren“ antippst; übergeben wird das Ziel) – google.com/maps
 - Optional: ein eigener Vorhersage-Server, nur wenn du ihn selbst einträgst.
 
 ## Berechtigungen
 
 - **Standort:** Vorhersage für deinen aktuellen Ort. Nur in der GitHub-Version und nur, wenn du „Immer zulassen“ wählst, auch bei geschlossener App (für Widget und Regen-Warnungen).
-- **Benachrichtigungen:** Regen-Warnungen.
+- **Benachrichtigungen:** Regen- und Gewitter-Warnungen.
 - **Internet:** Wetterdaten laden.
 - **Nach Neustart starten:** Warnungen laufen nach dem Einschalten weiter.
 

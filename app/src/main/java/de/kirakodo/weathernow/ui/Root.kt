@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,10 @@ fun WeatherNowRoot(vm: AppViewModel, state: UiState) {
         }
     }
 
+    LaunchedEffect(state.openStorm) {
+        if (state.openStorm) { hidden = false; settings = false; legal = null; tab = Tab.RADAR }
+    }
+
     BackHandler(enabled = hidden || settings || tab != Tab.NOW) {
         if (hidden) hidden = false else if (settings && legal != null) legal = null else if (settings) settings = false else tab = Tab.NOW
     }
@@ -72,7 +77,7 @@ fun WeatherNowRoot(vm: AppViewModel, state: UiState) {
                     when (tab) {
                         Tab.NOW -> NowScreen(vm, state, onPlaces = { tab = Tab.PLACES }, onShare = share, onSettings = gear)
                         Tab.TIMELINE -> TimelineScreen(vm, state, onPlaces = { tab = Tab.PLACES }, onShare = share, onSettings = gear)
-                        Tab.RADAR -> RadarScreen(state)
+                        Tab.RADAR -> RadarScreen(state, onStormShown = { vm.openStorm(false) })
                         Tab.PLACES -> PlacesScreen(vm, state, onOpen = { tab = Tab.NOW }, onSettings = gear)
                     }
                 }

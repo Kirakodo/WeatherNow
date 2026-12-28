@@ -25,6 +25,7 @@ object Notifications {
     const val CH_PAUSE = "warn_pause"   // Regenpause
     const val CH_DAILY = "daily"        // Tages-Info
     const val CH_SUN = "sun"            // Sonne kommt raus
+    const val CH_STORM = "storm"        // Gewitter in der Nähe
     const val CH_UPDATE = "update"
     const val CH_LIVE = "live"
     private const val LIVE_ID = 1
@@ -32,7 +33,7 @@ object Notifications {
     private const val ACCENT = 0xFF35C8F5.toInt()
 
     /** Arten von Meldungen (je eigener Android-Kanal: Ton/Vibration einzeln einstellbar). */
-    enum class Kind(val channel: String) { START(CH_WARN), END(CH_END), HEAVY(CH_HEAVY), PAUSE(CH_PAUSE), DAILY(CH_DAILY), SUN(CH_SUN) }
+    enum class Kind(val channel: String) { START(CH_WARN), END(CH_END), HEAVY(CH_HEAVY), PAUSE(CH_PAUSE), DAILY(CH_DAILY), SUN(CH_SUN), STORM(CH_STORM) }
 
     fun createChannels(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -41,6 +42,7 @@ object Notifications {
         nm.createNotificationChannel(NotificationChannel(CH_HEAVY, "Starkregen-Warnung", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_PAUSE, "Regenpause", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_SUN, "Sonne kommt raus", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CH_STORM, "Gewitter in der Nähe", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_DAILY, "Tages-Info am Morgen", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_UPDATE, "App-Update", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_LIVE, "Live-Status", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
@@ -56,23 +58,24 @@ object Notifications {
         placeId: String? = null,
     ) {
         if (!allowed(c)) return
+        val storm = kind == Kind.STORM
         val b = NotificationCompat.Builder(c, kind.channel)
-            .setSmallIcon(R.drawable.ic_stat_rain)
+            .setSmallIcon(if (storm) R.drawable.ic_storm else R.drawable.ic_stat_rain)
             .setLargeIcon(ringBitmap(ringText, ringProgress, ringColor))
             .setColor(ACCENT)
             .setContentTitle(title)
             .setContentText(shortText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(longText))
-            .setContentIntent(openApp(c, placeId))
+            .setContentIntent(openApp(c, placeId, storm))
             .setAutoCancel(true)
             .setGroup(GROUP)
             .setCategory(if (kind == Kind.DAILY) NotificationCompat.CATEGORY_STATUS else NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(if (kind == Kind.START || kind == Kind.HEAVY) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(if (kind == Kind.START || kind == Kind.HEAVY || storm) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .extend(
                 NotificationCompat.WearableExtender()
                     .setHintContentIntentLaunchesActivity(true)
-                    .addAction(NotificationCompat.Action.Builder(R.drawable.ic_stat_rain, "Öffnen", openApp(c, placeId)).build()),
+                    .addAction(NotificationCompat.Action.Builder(R.drawable.ic_stat_rain, "Öffnen", openApp(c, placeId, storm)).build()),
             )
         if (eventAtMillis != null && eventAtMillis > System.currentTimeMillis()) {
             b.setWhen(eventAtMillis).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
@@ -143,10 +146,10 @@ object Notifications {
         ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED ||
             android.os.Build.VERSION.SDK_INT < 33
 
-    /** Öffnet die App; mit placeId gleich auf dem Ort, um den es in der Meldung geht. */
-    private fun openApp(c: Context, placeId: String? = null): PendingIntent = PendingIntent.getActivity(
-        c, placeId?.hashCode() ?: 0,
-        Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { if (placeId != null) putExtra(MainActivity.EXTRA_PLACE, placeId) },
+    /** Öffnet die App; mit placeId gleich auf dem Ort, um den es in der Meldung geht, mit storm auf der Gewitter-Karte. */
+    private fun openApp(c: Context, placeId: String? = null, storm: Boolean = false): PendingIntent = PendingIntent.getActivity(
+        c, if (storm) "storm_$placeId".hashCode() else placeId?.hashCode() ?: 0,
+        Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { if (placeId != null) putExtra(MainActivity.EXTRA_PLACE, placeId); if (storm) putExtra(MainActivity.EXTRA_STORM, true) },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

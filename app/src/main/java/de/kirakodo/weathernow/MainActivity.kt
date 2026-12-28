@@ -89,6 +89,10 @@ class MainActivity : ComponentActivity() {
             i.removeExtra(EXTRA_PLACE)
             vm.prefs.places.firstOrNull { it.id == id }?.let { vm.select(it) }
         }
+        if (i?.getBooleanExtra(EXTRA_STORM, false) == true) {
+            i.removeExtra(EXTRA_STORM)
+            vm.openStorm(true)
+        }
         if (i?.getBooleanExtra(EXTRA_UPDATE, false) == true) {
             i.removeExtra(EXTRA_UPDATE)
             AppUpdater.start(this)
@@ -98,5 +102,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_UPDATE = "wn_update"
         const val EXTRA_PLACE = "wn_place"
+        const val EXTRA_STORM = "wn_storm"
     }
 }

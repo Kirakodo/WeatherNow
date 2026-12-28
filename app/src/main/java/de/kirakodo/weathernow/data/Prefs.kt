@@ -65,6 +65,27 @@ class Prefs(context: Context) {
     fun sunAlerted(placeId: String) = sp.getBoolean("sunAlerted_$placeId", false)
     fun setSunAlerted(placeId: String, v: Boolean) = sp.edit().putBoolean("sunAlerted_$placeId", v).apply()
 
+    /** Gewitter-Meldungen für Orte mit Glocke, Standard aus */
+    var pushStorm: Boolean
+        get() = sp.getBoolean("pushStorm", false)
+        set(v) = sp.edit().putBoolean("pushStorm", v).apply()
+
+    /** Umkreis in km, in dem Gewitter gemeldet werden */
+    var stormRadius: Int
+        get() = sp.getInt("stormRadius", 50)
+        set(v) = sp.edit().putInt("stormRadius", v).apply()
+
+    /** Gewitter auf der Radar-Karte zeigen */
+    var stormMap: Boolean
+        get() = sp.getBoolean("stormMap", false)
+        set(v) = sp.edit().putBoolean("stormMap", v).apply()
+
+    /** Höchste schon gemeldete Stufe der laufenden Gewitterlage (0 = keine) und wann zuletzt eines in der Nähe war. */
+    fun stormStage(placeId: String) = sp.getInt("stormStage_$placeId", 0)
+    fun stormSeenAt(placeId: String) = sp.getLong("stormSeen_$placeId", 0L)
+    fun setStorm(placeId: String, stage: Int, seenAt: Long) =
+        sp.edit().putInt("stormStage_$placeId", stage).putLong("stormSeen_$placeId", seenAt).apply()
+
     var dailySummary: Boolean
         get() = sp.getBoolean("daily", false)
         set(v) = sp.edit().putBoolean("daily", v).apply()
