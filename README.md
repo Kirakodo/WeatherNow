@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.35** – Testversion.
+> **Stand: v0.3.36** – Testversion.
 
 ## 📲 Testversion holen (Google Play)
 
@@ -65,7 +65,7 @@ Danach die App öffnen und **Standort** und **Benachrichtigungen** erlauben.
 - **Jetzt:** 2-Stunden-Ring: „Regen beginnt in 18 Min“, dazu Beginn, Stärkste und Ende
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten und Liste aller Wechsel (trocken, leicht, mäßig, stark)
 - **Radar:** eigenes Radarbild aus DWD-Daten, Play-Animation, weiche Regenflächen, Karte Dunkel / Satellit / Hell, Zoom bis auf Ortsebene
-- **Gewitter-Karte (optional, ab v0.3.36):** Gewitter mit Stärke, Zugrichtung und Tempo, Blitze der letzten 15 Min und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn (Deutschland und Umgebung)
+- **Gewitter-Karte (optional):** Gewitter mit Stärke, Zugrichtung und Tempo, Blitze der letzten 15 Min und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn (Deutschland und Umgebung)
 - **Sonne (optional):** „Sonne kommt gegen 13:15 Uhr raus“, ca. ±15 Min genau
 - **Deutschland, Österreich, Schweiz:** in jedem Land mit den amtlichen Daten vor Ort
 - **KI auf dem Handy:** Zugbahn-Hochrechnung der Regenzellen, Abgleich mehrerer Wetterdienste, lernt über „Regnet es gerade?“
@@ -80,7 +80,7 @@ Danach die App öffnen und **Standort** und **Benachrichtigungen** erlauben.
 
 - „Regen in X Min“ mit Countdown (Vorwarnzeit 5 / 10 / 15 / 30 Min)
 - „Regen endet“, Starkregen-Warnung, Regenpause
-- Gewitter im Umkreis von 25 / 50 / 100 / 200 km (optional, Standard aus, ab v0.3.36)
+- Gewitter im Umkreis von 25 / 50 / 100 / 200 km (optional, Standard aus)
 - „Sonne kommt raus“ (optional, Standard aus)
 - Tages-Info am Morgen, Ruhezeit, Niesel ignorieren
 - Live-Status-Icon in der Statusleiste (Zahl im Ring)
@@ -124,7 +124,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
-- v0.3.36 (in Vorbereitung): Neu: Gewitter-Karte. Unter Radar auf „Gewitter“ tippen: Gewitter mit Stärke, Zugrichtung und Tempo, Blitze und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn. Dazu Gewitter-Meldungen für Orte mit Glocke, Umkreis 25 bis 200 km (Einstellungen → Gewitter, Standard aus). Nur Deutschland und Umgebung.
+- v0.3.36 (2026-12-28): Neu: Gewitter-Karte. Unter Radar auf „Gewitter“ tippen: Gewitter mit Stärke, Zugrichtung und Tempo, Blitze und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn. Alles lässt sich wieder ausblenden. Dazu Gewitter-Meldungen für Orte mit Glocke, Umkreis 25 bis 200 km (Einstellungen → Gewitter, Standard aus). Nur Deutschland und Umgebung.
 - v0.3.35 (2026-12-28): Neu: Impressum, Datenschutz und Nutzungsbedingungen stehen direkt in der App (Einstellungen → Rechtliches), ohne Browser und ohne Internet.
 - v0.3.34 (2026-12-24): Neu: Knopf ↻ im Widget (oben rechts, neben Temperatur und Uhrzeit). Ein Tipp holt Standort und Vorhersage neu, ohne die App zu öffnen. Im Mini-Widget und in sehr klein gezogenen Widgets fehlt der Knopf aus Platzgründen.
 - v0.3.33 (2026-12-24): Regen-Prüfung im Hintergrund läuft jetzt zuverlässiger, auch wenn Android die App beendet hat. Nach einem Ortswechsel zeigt das Widget keine alte Adresse mehr an, wenn die neue nicht ermittelt werden kann. Nur GitHub-Version: Hinweis auf der Startseite, wenn der Standort nur bei offener App erlaubt ist. Mit „Immer zulassen“ wandert „Mein Standort“ in Widget und Warnungen auch bei geschlossener App mit.
