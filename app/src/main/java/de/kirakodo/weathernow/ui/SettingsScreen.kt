@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear: () -> Unit = {}) {
+fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear: () -> Unit = {}, onLegal: (String) -> Unit = {}) {
     val wn = LocalWn.current
     val p = vm.prefs
     var tick by remember { mutableIntStateOf(0) } // erzwingt Neuzeichnen nach Änderungen
@@ -137,7 +137,10 @@ fun SettingsScreen(vm: AppViewModel, state: UiState, onBack: () -> Unit, onGear:
                     }
                     LinkRow("Neuigkeiten") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/releases"))) }
                     LinkRow("Hilfe & Kontakt") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/issues"))) }
-                    LinkRow("Datenschutz") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Kirakodo/WeatherNow/blob/main/docs/DATENSCHUTZ.md"))) }
+                }
+
+                Group("Rechtliches") {
+                    de.kirakodo.weathernow.data.Legal.PAGES.forEach { (slug, title) -> LinkRow(title) { onLegal(slug) } }
                 }
                 Text("WeatherNow ${BuildConfigInfo.versionName(ctx)} · Daten: Deutscher Wetterdienst", color = wn.muted, fontSize = 12.sp,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
