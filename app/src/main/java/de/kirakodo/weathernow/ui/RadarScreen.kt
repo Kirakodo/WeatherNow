@@ -225,11 +225,12 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     var storms by remember { mutableStateOf<Storms.MapData?>(null) }
     var stormError by remember { mutableStateOf<String?>(null) }
     var stormId by remember { mutableStateOf<String?>(null) }
+    var stormCard by remember { mutableStateOf(true) } // Info mit dem X ausgeblendet? Antippen eines Gewitters holt sie zurück
     var panelPx by remember { mutableIntStateOf(0) } // Höhe von Info und Regler unten
     var stormFit by remember { mutableStateOf(false) } // nach dem Einschalten einmal passend zoomen
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     val stormArea = remember { StormAreaOverlay().apply { isEnabled = false } }
-    val stormCells = remember { StormCellOverlay { stormId = it.id }.apply { isEnabled = false } }
+    val stormCells = remember { StormCellOverlay { stormId = it.id; stormCard = true }.apply { isEnabled = false } }
     val map = remember {
         MapView(ctx).apply {
             setMultiTouchControls(true)
@@ -317,7 +318,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         map.controller.animateTo(GeoPoint(lat, lon), zoom, 600L)
     }
     LaunchedEffect(state.openStorm) {
-        if (state.openStorm) { stormId = null; stormOn = true; stormFit = true; onStormShown() }
+        if (state.openStorm) { stormId = null; stormOn = true; stormCard = true; stormFit = true; onStormShown() }
     }
     LaunchedEffect(stormOn, state.offline) {
         prefs.stormMap = stormOn
@@ -411,7 +412,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         Row(
             Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 60.dp).height(44.dp).clip(RoundedCornerShape(22.dp))
                 .background(if (stormOn) wn.accent else wn.bg.copy(alpha = .92f))
-                .toggleable(value = stormOn, role = androidx.compose.ui.semantics.Role.Switch) { stormOn = it; stormFit = it; stormId = null }
+                .toggleable(value = stormOn, role = androidx.compose.ui.semantics.Role.Switch) { stormOn = it; stormCard = true; stormFit = it; stormId = null }
                 .padding(start = 12.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -436,11 +437,11 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { panelPx = it.height }) {
-        if (stormOn) {
+        if (stormOn && stormCard) {
             StormCard(
                 storm, target, near.size, storms?.storms?.timeMillis, stormError,
                 incomplete = storms?.let { it.warnings == null || it.lightning == null } == true,
-                placeName = here?.name ?: "hier", onShow = { storm?.let { showStorm(it) } },
+                placeName = here?.name ?: "hier", onShow = { storm?.let { showStorm(it) } }, onHide = { stormCard = false },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }

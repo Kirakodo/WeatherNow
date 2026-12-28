@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -175,19 +176,24 @@ private fun openRoute(ctx: Context, t: StormTarget) {
 @Composable
 internal fun StormCard(
     a: StormApproach?, target: StormTarget?, count: Int, stand: Long?, error: String?, incomplete: Boolean,
-    placeName: String, onShow: () -> Unit, modifier: Modifier = Modifier,
+    placeName: String, onShow: () -> Unit, onHide: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val wn = LocalWn.current
     val ctx = LocalContext.current
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(wn.bg.copy(alpha = .95f)).padding(horizontal = 14.dp, vertical = 10.dp)) {
         val standText = stand?.let { "Stand ${HHMM.format(Instant.ofEpochMilli(it))} Uhr" }
         if (a == null) {
-            Text(
-                when { error != null -> error; stand == null -> "Gewitter werden geladen …"; else -> "Gerade keine Gewitter" },
-                color = wn.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-            )
-            if (error == null && standText != null) Text("in Deutschland und Umgebung · $standText", color = wn.muted, fontSize = 12.sp)
-            if (incomplete) Text("Blitze oder Warnungen gerade nicht verfügbar", color = wn.muted, fontSize = 12.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        when { error != null -> error; stand == null -> "Gewitter werden geladen …"; else -> "Gerade keine Gewitter" },
+                        color = wn.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    )
+                    if (error == null && standText != null) Text("in Deutschland und Umgebung · $standText", color = wn.muted, fontSize = 12.sp)
+                    if (incomplete) Text("Blitze oder Warnungen gerade nicht verfügbar", color = wn.muted, fontSize = 12.sp)
+                }
+                HideButton(onHide)
+            }
             return@Column
         }
         Row(Modifier.fillMaxWidth().clickable { onShow() }, verticalAlignment = Alignment.CenterVertically) {
@@ -203,6 +209,7 @@ internal fun StormCard(
                 if (error != null) Text(error, color = wn.muted, fontSize = 12.sp)
                 if (incomplete) Text("Blitze oder Warnungen gerade nicht verfügbar", color = wn.muted, fontSize = 12.sp)
             }
+            HideButton(onHide)
         }
         Spacer(Modifier.height(8.dp))
         if (target != null) {
@@ -217,6 +224,13 @@ internal fun StormCard(
         } else {
             Text("Zu weit weg, um es in 90 Min einzuholen", color = wn.muted, fontSize = 12.sp)
         }
+    }
+}
+
+@Composable
+private fun HideButton(onHide: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onHide, modifier = Modifier.size(44.dp)) {
+        Icon(androidx.compose.material.icons.Icons.Filled.Close, "Info ausblenden", tint = LocalWn.current.muted, modifier = Modifier.size(20.dp))
     }
 }
 
