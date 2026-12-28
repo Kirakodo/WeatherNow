@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.34** – Testversion.
+> **Stand: v0.3.35** – Testversion.
 
 ## 📲 Testversion holen (Google Play)
 
@@ -121,6 +121,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.35 (2026-12-28): Neu: Impressum, Datenschutz und Nutzungsbedingungen stehen direkt in der App (Einstellungen → Rechtliches), ohne Browser und ohne Internet.
 - v0.3.34 (2026-12-24): Neu: Knopf ↻ im Widget (oben rechts, neben Temperatur und Uhrzeit). Ein Tipp holt Standort und Vorhersage neu, ohne die App zu öffnen. Im Mini-Widget und in sehr klein gezogenen Widgets fehlt der Knopf aus Platzgründen.
 - v0.3.33 (2026-12-24): Regen-Prüfung im Hintergrund läuft jetzt zuverlässiger, auch wenn Android die App beendet hat. Nach einem Ortswechsel zeigt das Widget keine alte Adresse mehr an, wenn die neue nicht ermittelt werden kann. Nur GitHub-Version: Hinweis auf der Startseite, wenn der Standort nur bei offener App erlaubt ist. Mit „Immer zulassen“ wandert „Mein Standort“ in Widget und Warnungen auch bei geschlossener App mit.
 - v0.3.32 (2026-12-24): Neu: Genaue Regenmeldungen für die Schweiz und Österreich. Schweiz mit dem Regenradar von MeteoSchweiz (alle 5 Min) und Messstationen, Österreich mit der Kurzfrist-Vorhersage von GeoSphere Austria. Bisher blieben Meldungen z. B. in Wien, Graz, Genf oder Lugano oft aus. Das Bild auf der Radar-Seite und die Unwetterwarnungen kommen weiter vom DWD.
