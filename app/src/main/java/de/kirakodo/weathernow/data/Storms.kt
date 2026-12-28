@@ -104,13 +104,13 @@ object Storms {
         // auf 5 Min gerundet, damit der Zwischenspeicher greift
         val since = Instant.ofEpochSecond(now.epochSecond / 300 * 300).minus(35, ChronoUnit.MINUTES)
         val url = "$WFS&typeNames=dwd:Gewittercluster&CQL_FILTER=" + URLEncoder.encode("ONSET AFTER $since", "UTF-8")
-        parse(Http.cachedText(url, 90_000L), now)
+        parse(Demo.cells(now), now)
     }
 
     suspend fun warnings(): List<StormWarning> = withContext(Dispatchers.IO) {
         val url = "$WFS&typeNames=dwd:Warnungen_Gemeinden_vereinigt&propertyName=EVENT,SEVERITY,ONSET,EXPIRES,THE_GEOM&CQL_FILTER=" +
             URLEncoder.encode("EVENT LIKE '%GEWITTER%' OR SEVERITY IN ('Severe','Extreme')", "UTF-8")
-        parseWarnings(Http.cachedText(url, 4 * 60_000L), Instant.now())
+        parseWarnings(Demo.warnings(Instant.now()), Instant.now())
     }
 
     private fun time(s: String?): Instant? = runCatching { OffsetDateTime.parse(s).toInstant() }.getOrNull()
@@ -204,7 +204,7 @@ object Storms {
 
     suspend fun loadMap(): MapData = coroutineScope {
         val w = async { runCatching { warnings() }.getOrNull() }
-        val l = async(Dispatchers.IO) { runCatching { Http.bytes(LIGHTNING_URL, "image/png") }.getOrNull() }
+        val l = async(Dispatchers.IO) { runCatching { Demo.lightning() }.getOrNull() }
         MapData(load(), w.await(), l.await())
     }
 }
