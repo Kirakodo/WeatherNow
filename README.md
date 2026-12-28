@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.36** – Testversion.
+> **Stand: v0.3.37** – Testversion.
 
 ## 📲 Testversion holen (Google Play)
 
@@ -124,6 +124,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.37 (2026-12-28): Regen-Fehler behoben: Die Radar-Karte zeigte den Regen rund 12 km zu weit südlich, er liegt jetzt an der richtigen Stelle. Leichter Regen wird nicht mehr als „trocken“ gemeldet, nur weil eine weit entfernte Wetterstation nichts misst. Schnell ziehende Schauer werden genauer vorausberechnet.
 - v0.3.36 (2026-12-28): Neu: Gewitter-Karte. Unter Radar auf „Gewitter“ tippen: Gewitter mit Stärke, Zugrichtung und Tempo, Blitze und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn. Alles lässt sich wieder ausblenden. Dazu Gewitter-Meldungen für Orte mit Glocke, Umkreis 25 bis 200 km (Einstellungen → Gewitter, Standard aus). Nur Deutschland und Umgebung.
 - v0.3.35 (2026-12-28): Neu: Impressum, Datenschutz und Nutzungsbedingungen stehen direkt in der App (Einstellungen → Rechtliches), ohne Browser und ohne Internet.
 - v0.3.34 (2026-12-24): Neu: Knopf ↻ im Widget (oben rechts, neben Temperatur und Uhrzeit). Ein Tipp holt Standort und Vorhersage neu, ohne die App zu öffnen. Im Mini-Widget und in sehr klein gezogenen Widgets fehlt der Knopf aus Platzgründen.
