@@ -84,4 +84,15 @@ class StormsTest {
         val (lat, lon) = Storms.lightningCorners[2]
         assertEquals(17.0, lon, 0.01); assertEquals(45.5, lat, 0.3)
     }
+
+    @Test fun kartenausschnitt() {
+        val pts = listOf(52.52 to 13.405, 52.35 to 12.8, 52.44 to 13.13)
+        val (z, lat, lon) = de.kirakodo.weathernow.ui.fitMap(pts, 1080f, 2000f, 300f, 1000f)!!
+        fun y(la: Double) = Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) / (2 * Math.PI)
+        val world = 256 * Math.pow(2.0, z)
+        pts.forEach { (la, lo) ->
+            assertTrue("$la", 1000 - (y(la) - y(lat)) * world in 300.0..1000.0)
+            assertTrue("$lo", 540 + (lo - lon) / 360 * world in 0.0..1080.0)
+        }
+    }
 }
