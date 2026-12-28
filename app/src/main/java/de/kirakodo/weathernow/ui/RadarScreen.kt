@@ -273,10 +273,12 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         }
         map.invalidate()
     }
+    // Nur beim Ortswechsel zentrieren: Eine später eintreffende Vorhersage darf den Kartenausschnitt nicht verschieben
+    LaunchedEffect(state.selected?.id) {
+        state.selected?.let { map.controller.setCenter(GeoPoint(it.lat, it.lon)) }
+    }
     LaunchedEffect(state.selected?.id, state.forecast?.isSnow, state.offline) {
         val p = state.selected ?: return@LaunchedEffect
-        val gp = GeoPoint(p.lat, p.lon)
-        map.controller.setCenter(gp)
         loadError = null
         runCatching { RadarMapRepository.load(p.lat, p.lon, state.forecast?.isSnow == true) }
             .onSuccess { a ->
@@ -344,10 +346,10 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             delay(60_000)
         }
     }
-    LaunchedEffect(storm?.cell?.id, stormFit, storms) {
+    LaunchedEffect(storm?.cell?.id, stormFit, storms, here?.id) {
         stormCells.selectedId = storm?.cell?.id
         map.invalidate()
-        if (stormFit && storms != null) {
+        if (stormFit && storms != null && here != null) {
             delay(300) // erst muss die Info-Karte ihre Höhe haben
             storm?.let { showStorm(it) }
             stormFit = false
