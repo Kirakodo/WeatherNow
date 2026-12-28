@@ -34,6 +34,8 @@ for theme in ("DARK","LIGHT"):
     tap("Radar", last=True); time.sleep(1); shot(t+"-radar-0"); time.sleep(8); shot(t+"-radar-aus")
     if theme=="LIGHT": tap("Hell")
     tap("Gewitter"); time.sleep(20); shot(t+"-karte")
+    tap("Info ausblenden"); time.sleep(3); shot(t+"-karte-ohne-info")
+    tap("Gewitter"); time.sleep(3); shot(t+"-gewitter-aus")
     tap("Jetzt", last=True)
     adb("shell","input","tap","1010","200"); time.sleep(3); shot(t+"-oben")
     for _ in range(3):
