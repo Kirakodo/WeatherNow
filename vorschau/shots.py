@@ -4,7 +4,9 @@ def adb(*a, out=False):
     r=subprocess.run(["adb",*a],capture_output=True)
     return r.stdout if out else r.stdout.decode(errors="replace")
 def shot(n):
-    open(f"vorschau/{n}.png","wb").write(adb("exec-out","screencap","-p",out=True)); print("shot",n,flush=True)
+    b=adb("exec-out","screencap","-p",out=True)
+    if not b: sys.exit("Emulator weg bei "+n)
+    open(f"vorschau/{n}.png","wb").write(b); print("shot",n,flush=True)
 def dump():
     adb("shell","uiautomator","dump","/sdcard/u.xml"); return adb("shell","cat","/sdcard/u.xml")
 def tap(t, last=False, tries=5):

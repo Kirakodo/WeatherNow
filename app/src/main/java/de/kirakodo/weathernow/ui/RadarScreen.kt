@@ -230,6 +230,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     val stormCells = remember { StormCellOverlay { stormId = it.id }.apply { isEnabled = false } }
     val map = remember {
         MapView(ctx).apply {
+            setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null) // nur Vorschau: Emulator-Grafik stürzt sonst ab
             setMultiTouchControls(true)
             zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 5.0
