@@ -37,7 +37,7 @@ for theme in ("DARK","LIGHT"):
     tap("Jetzt", last=True)
     adb("shell","input","tap","1010","200"); time.sleep(3); shot(t+"-oben")
     for _ in range(3):
-        if 'text="Gewitter-Meldungen"' in dump(): break
-        adb("shell","input","swipe","540","1800","540","1000","600"); time.sleep(2)
+        if 'schaltest' in dump(): break
+        adb("shell","input","swipe","540","1800","540","1200","600"); time.sleep(2)
     shot(t+"-einstellungen")
 print(adb("logcat","-d","-s","AndroidRuntime:E")[-4000:])
