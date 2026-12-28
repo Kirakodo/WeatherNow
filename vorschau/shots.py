@@ -41,3 +41,4 @@ for theme in ("DARK","LIGHT"):
         adb("shell","input","swipe","540","1800","540","1200","600"); time.sleep(2)
     shot(t+"-einstellungen")
 print(adb("logcat","-d","-s","AndroidRuntime:E")[-4000:])
+print(adb("logcat","-d","-v","time","-s","WNVorschau:I")[-4000:])

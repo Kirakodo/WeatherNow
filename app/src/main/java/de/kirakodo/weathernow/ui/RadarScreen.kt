@@ -281,6 +281,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     LaunchedEffect(state.selected?.id, state.forecast?.isSnow, state.offline) {
         val p = state.selected ?: return@LaunchedEffect
         loadError = null
+        android.util.Log.i("WNVorschau", "laden: ${p.id} schnee=${state.forecast?.isSnow} offline=${state.offline}")
         runCatching { RadarMapRepository.load(p.lat, p.lon, state.forecast?.isSnow == true) }
             .onSuccess { a ->
                 area = a
@@ -316,6 +317,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             listOf(p.lat to p.lon, a.cell.at(now), a.cell.at(now + 1_800_000L)), map.width.toFloat(), map.height.toFloat(), top, panelPx.toFloat(),
         ) ?: return
         map.controller.animateTo(GeoPoint(lat, lon), zoom, 600L)
+        android.util.Log.i("WNVorschau", "zeigen: $lat $lon $zoom")
     }
     LaunchedEffect(state.openStorm) {
         if (state.openStorm) { stormId = null; stormOn = true; stormFit = true; onStormShown() }
