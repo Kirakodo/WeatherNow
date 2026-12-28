@@ -31,6 +31,7 @@ fun WeatherNowRoot(vm: AppViewModel, state: UiState) {
     var tab by rememberSaveable { mutableStateOf(Tab.NOW) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var hidden by rememberSaveable { mutableStateOf(false) }
+    var legal by rememberSaveable { mutableStateOf<String?>(null) } // offener Rechtstext (aus den Einstellungen)
     val ctx = LocalContext.current
     // Verstecktes Menü: 5x schnell auf das Zahnrad tippen (auch das Zahnrad oben in den Einstellungen zählt)
     val gearTaps = remember { ArrayDeque<Long>() }
@@ -55,14 +56,16 @@ fun WeatherNowRoot(vm: AppViewModel, state: UiState) {
     }
 
     BackHandler(enabled = hidden || settings || tab != Tab.NOW) {
-        if (hidden) hidden = false else if (settings) settings = false else tab = Tab.NOW
+        if (hidden) hidden = false else if (settings && legal != null) legal = null else if (settings) settings = false else tab = Tab.NOW
     }
 
     Box(Modifier.fillMaxSize().background(wn.bg).statusBarsPadding().navigationBarsPadding()) {
         if (hidden) {
             HiddenSettingsScreen(vm, onBack = { hidden = false })
         } else if (settings) {
-            SettingsScreen(vm, state, onBack = { settings = false }, onGear = gear)
+            val page = legal
+            if (page != null) LegalScreen(page, onOpen = { legal = it }, onBack = { legal = null })
+            else SettingsScreen(vm, state, onBack = { settings = false }, onGear = gear, onLegal = { legal = it })
         } else {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) {
