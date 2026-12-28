@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Point
 import android.graphics.drawable.BitmapDrawable
@@ -113,24 +112,21 @@ private val LABEL_BRIGHT = ColorMatrixColorFilter(
 
 private class RadarBitmapOverlay : Overlay() {
     var bitmap: Bitmap? = null
-    var corners: List<GeoPoint> = emptyList()
+    var mesh: List<GeoPoint> = emptyList()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val matrix = Matrix()
     private val p = Point()
 
     override fun draw(c: Canvas, map: MapView, shadow: Boolean) {
         if (shadow) return
         val b = bitmap ?: return
-        if (corners.size != 4) return
-        val dst = FloatArray(8)
-        corners.forEachIndexed { i, g ->
+        val n = RadarMapRepository.MESH
+        if (mesh.size != (n + 1) * (n + 1)) return
+        val dst = FloatArray(mesh.size * 2)
+        mesh.forEachIndexed { i, g ->
             map.projection.toPixels(g, p)
             dst[i * 2] = p.x.toFloat(); dst[i * 2 + 1] = p.y.toFloat()
         }
-        val w = b.width.toFloat(); val h = b.height.toFloat()
-        val src = floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h)
-        matrix.setPolyToPoly(src, 0, dst, 0, 4)
-        c.drawBitmap(b, matrix, paint)
+        c.drawBitmapMesh(b, n, n, dst, 0, null, 0, paint)
     }
 }
 
@@ -284,7 +280,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         runCatching { RadarMapRepository.load(p.lat, p.lon, state.forecast?.isSnow == true) }
             .onSuccess { a ->
                 area = a
-                radar.corners = a.corners.map { GeoPoint(it.first, it.second) }
+                radar.mesh = a.mesh.map { GeoPoint(it.first, it.second) }
                 val now = Instant.now().epochSecond
                 idx = a.frames.indices.minByOrNull { abs(a.frames[it].time.epochSecond - now) } ?: 0
                 radar.bitmap = a.frames.getOrNull(idx)?.bitmap

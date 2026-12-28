@@ -19,6 +19,7 @@ import kotlin.math.roundToInt
  */
 object Refiner {
     const val MINUTES = 121
+    private const val MAX_SHIFT = 8
 
     /** Einfache Variante: nur der Standort-Pixel, linear auf Minuten interpoliert. */
     fun plain(d: RadarData, now: Instant): FloatArray =
@@ -38,6 +39,8 @@ object Refiner {
             // Zugbahn: Pixel pro 5 Minuten -> zurückverfolgen, wo der Regen jetzt herkommt
             val sy = d.cy - motion.first * ageMin / 5f
             val sx = d.cx - motion.second * ageMin / 5f
+            // Kommt der Regen von außerhalb des Ausschnitts, weiß die eigene Hochrechnung nichts -> nur DWD
+            if (sy < 0 || sx < 0 || sy > last.grid.size - 1 || sx > last.grid[0].size - 1) return@FloatArray dwd
             val own = at(last.grid, sy, sx)
             val w = 0.6f * exp(-ageMin / 25f)
             val v = w * own + (1 - w) * dwd
@@ -94,13 +97,14 @@ object Refiner {
     }
 
     /** Block-Matching: welche Verschiebung (dy, dx) macht a am ähnlichsten zu b? */
-    private fun estimateMotion(a: Array<FloatArray>, b: Array<FloatArray>): Pair<Float, Float>? {
+    internal fun estimateMotion(a: Array<FloatArray>, b: Array<FloatArray>): Pair<Float, Float>? {
         val h = min(a.size, b.size); if (h < 7) return null
         val w = min(a[0].size, b[0].size); if (w < 7) return null
         var total = 0f
         for (y in 0 until h) for (x in 0 until w) total += b[y][x]
         if (total < 0.5f) return null // kaum Regen im Ausschnitt -> keine verlässliche Bewegung
-        val r = 3
+        // Bis 8 km in 5 Min (rund 100 km/h je Richtung), Winterschauer ziehen oft mit über 60 km/h
+        val r = min(MAX_SHIFT, (min(h, w) - 1) / 4)
         var best = Float.MAX_VALUE; var by = 0; var bx = 0
         for (dy in -r..r) for (dx in -r..r) {
             var sse = 0f; var n = 0

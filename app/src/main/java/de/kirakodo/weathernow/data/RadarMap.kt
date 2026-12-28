@@ -54,15 +54,25 @@ object RadolanGrid {
         val lat = (PI / 2 - 2 * atan(rho / (R * (1 + S60)))) * 180 / PI
         return lat to lon
     }
+
+    /**
+     * Stützpunkte (lat/lon) eines Ausschnitts, zeilenweise (n+1) x (n+1). Das Raster ist gegenüber der Karte
+     * gekrümmt: nur an den 4 Ecken aufgespannt läge der Regen in der Mitte gut 12 km zu weit südlich.
+     */
+    fun mesh(top: Int, left: Int, bottom: Int, right: Int, n: Int): List<Pair<Double, Double>> =
+        (0..n).flatMap { r ->
+            (0..n).map { c -> toLatLon(top + (bottom + 1.0 - top) * r / n, left + (right + 1.0 - left) * c / n) }
+        }
 }
 
 class MapFrame(val time: Instant, val bitmap: Bitmap)
 
-/** Ausschnitt: Bilder + die 4 Ecken (lat/lon) oben-links, oben-rechts, unten-rechts, unten-links. */
-class RadarArea(val frames: List<MapFrame>, val corners: List<Pair<Double, Double>>, val cached: Boolean = false)
+/** Ausschnitt: Bilder + Stützpunkte (lat/lon) für die Lage auf der Karte, siehe RadolanGrid.mesh. */
+class RadarArea(val frames: List<MapFrame>, val mesh: List<Pair<Double, Double>>, val cached: Boolean = false)
 
 object RadarMapRepository {
     private const val HALF = 230 // Pixel = km in jede Richtung
+    const val MESH = 16 // Felder je Richtung, in denen das Bild auf die Karte gelegt wird
 
     /** Ordner für das zuletzt geladene Radar (offline zeigen), setzt WeatherNowApp. */
     @Volatile var cacheDir: java.io.File? = null
@@ -103,13 +113,7 @@ object RadarMapRepository {
             val t = OffsetDateTime.parse(o.getString("timestamp")).toInstant()
             MapFrame(t, toBitmap(decode(o.getString("precipitation_5")), w, h, snow))
         }.sortedBy { it.time }
-        val corners = listOf(
-            RadolanGrid.toLatLon(top.toDouble(), left.toDouble()),
-            RadolanGrid.toLatLon(top.toDouble(), right + 1.0),
-            RadolanGrid.toLatLon(bottom + 1.0, right + 1.0),
-            RadolanGrid.toLatLon(bottom + 1.0, left.toDouble()),
-        )
-        RadarArea(frames, corners, cached)
+        RadarArea(frames, RadolanGrid.mesh(top, left, bottom, right, MESH), cached)
     }
 
     private fun decode(b64: String): ShortArray {

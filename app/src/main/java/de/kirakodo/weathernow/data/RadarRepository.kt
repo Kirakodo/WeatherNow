@@ -121,7 +121,8 @@ object RadarRepository {
         // oft nur in der Höhe (kommt nicht am Boden an) -> die nächsten Minuten als trocken werten.
         val stationPrecip = current?.optDouble("precipitation_10")?.takeIf { !it.isNaN() }
         val stationWet = cond in setOf("rain", "snow", "sleet", "hail") || (stationPrecip ?: 0.0) > 0.0
-        if (current != null && !stationWet && minutes[0] >= thr && minutes[0] < 1.5f) {
+        // Nur wenn sie nah und aktuell ist: Schauer sind oft nur wenige km groß und ziehen schnell weiter.
+        if (current != null && !stationWet && stationCounts(current, now) && minutes[0] >= thr && minutes[0] < 1.5f) {
             for (i in 0 until 10) if (minutes[i] < 1.5f) minutes[i] = 0f
             conf = (conf - 10).coerceAtLeast(40)
         }
@@ -216,7 +217,7 @@ object RadarRepository {
     private fun loadRadar(lat: Double, lon: Double, now: Instant): RadarData {
         val start = now.minus(35, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES)
         val end = now.plus(125, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES)
-        val url = "$BASE/radar?lat=$lat&lon=$lon&distance=12000&format=plain" +
+        val url = "$BASE/radar?lat=$lat&lon=$lon&distance=30000&format=plain" +
             "&date=${enc(start.toString())}&last_date=${enc(end.toString())}"
         val json = JSONObject(get(url))
         val arr = json.getJSONArray("radar")
@@ -248,7 +249,29 @@ object RadarRepository {
     }
 
     private fun loadCurrent(lat: Double, lon: Double): JSONObject =
-        JSONObject(get("$BASE/current_weather?lat=$lat&lon=$lon")).getJSONObject("weather")
+        parseCurrent(get("$BASE/current_weather?lat=$lat&lon=$lon"))
+
+    /** Messwerte plus "rain_distance": Entfernung (m) der Station, die den Niederschlag misst. */
+    internal fun parseCurrent(text: String): JSONObject {
+        val j = JSONObject(text)
+        val w = j.getJSONObject("weather")
+        // Fehlt der Station ein Wert, nimmt Bright Sky ihn von einer weiter entfernten (fallback_source_ids)
+        val main = w.optInt("source_id", -1)
+        val id = w.optJSONObject("fallback_source_ids")?.optInt("precipitation_10", main) ?: main
+        val src = j.optJSONArray("sources")
+        for (i in 0 until (src?.length() ?: 0)) {
+            val s = src!!.getJSONObject(i)
+            if (s.optInt("id", -2) == id && !s.isNull("distance")) w.put("rain_distance", s.getDouble("distance"))
+        }
+        return w
+    }
+
+    /** Darf die Station schwachen Radar-Regen auf "trocken" setzen? Höchstens 5 km entfernt und 20 Min alt. */
+    internal fun stationCounts(w: JSONObject, now: Instant): Boolean {
+        if (w.isNull("precipitation_10")) return false
+        val at = runCatching { OffsetDateTime.parse(w.getString("timestamp")).toInstant() }.getOrNull() ?: return false
+        return w.optDouble("rain_distance", Double.MAX_VALUE) <= 5000.0 && !at.isBefore(now.minusSeconds(20 * 60L))
+    }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
