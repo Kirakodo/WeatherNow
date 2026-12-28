@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -224,6 +225,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     var storms by remember { mutableStateOf<Storms.MapData?>(null) }
     var stormError by remember { mutableStateOf<String?>(null) }
     var stormId by remember { mutableStateOf<String?>(null) }
+    var panelPx by remember { mutableIntStateOf(0) } // Höhe von Info und Regler unten
     var stormFit by remember { mutableStateOf(false) } // nach dem Einschalten einmal passend zoomen
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     val stormArea = remember { StormAreaOverlay().apply { isEnabled = false } }
@@ -304,9 +306,13 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     }
     fun showStorm(a: de.kirakodo.weathernow.data.StormApproach) {
         val p = here ?: return
-        val (la, lo) = a.cell.at(System.currentTimeMillis())
-        val box = org.osmdroid.util.BoundingBox.fromGeoPoints(listOf(GeoPoint(p.lat, p.lon), GeoPoint(la, lo)))
-        map.post { runCatching { map.zoomToBoundingBox(box.increaseByScale(2.2f), true, 0, 10.0, null) } }
+        val now = System.currentTimeMillis()
+        // Ort, Gewitter und seine nächste halbe Stunde in den freien Teil der Karte (unter den Knöpfen, über der Info) legen
+        val top = 110 * ctx.resources.displayMetrics.density
+        val (zoom, lat, lon) = fitMap(
+            listOf(p.lat to p.lon, a.cell.at(now), a.cell.at(now + 1_800_000L)), map.width.toFloat(), map.height.toFloat(), top, panelPx.toFloat(),
+        ) ?: return
+        map.controller.animateTo(GeoPoint(lat, lon), zoom, 600L)
     }
     LaunchedEffect(state.openStorm) {
         if (state.openStorm) { stormId = null; stormOn = true; stormFit = true; onStormShown() }
@@ -340,8 +346,12 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     }
     LaunchedEffect(storm?.cell?.id, stormFit, storms) {
         stormCells.selectedId = storm?.cell?.id
-        if (stormFit && storms != null) { stormFit = false; storm?.let { showStorm(it) } }
         map.invalidate()
+        if (stormFit && storms != null) {
+            delay(300) // erst muss die Info-Karte ihre Höhe haben
+            storm?.let { showStorm(it) }
+            stormFit = false
+        }
     }
     LaunchedEffect(idx, area, storms) {
         // Gewitter zum gezeigten Radarbild verschieben (höchstens 1 Std. voraus)
@@ -423,7 +433,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             }
         }
 
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { panelPx = it.height }) {
         if (stormOn) {
             StormCard(
                 storm, target, near.size, storms?.storms?.timeMillis, stormError,
@@ -480,12 +490,13 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
                     Text(HHMM.format(ft), color = wn.muted, fontSize = 11.sp)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            if (!stormOn) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Leicht", color = wn.muted, fontSize = 11.sp)
                 Text("Mittel", color = wn.muted, fontSize = 11.sp)
                 Text("Stark", color = wn.muted, fontSize = 11.sp)
             }
-            Box(
+            // Regen-Legende macht bei eingeschalteten Gewittern Platz für die Karte
+            if (!stormOn) Box(
                 Modifier.padding(top = 4.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(
                         listOf(Color(0xFF8CCBFF), Color(0xFF5FBEFF), Color(0xFF2F8CFF), Color(0xFF1E41CD), Color(0xFF2D1978), Color(0xFF5F0A37)),

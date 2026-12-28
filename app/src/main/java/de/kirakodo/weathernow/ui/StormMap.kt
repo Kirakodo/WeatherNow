@@ -195,10 +195,10 @@ internal fun StormCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("${a.cell.label} · ${a.km.roundToInt()} km ${Geo.where(a.dir)}", color = wn.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(stormLine(a), color = wn.ink, fontSize = 13.sp)
+                Text(stormLine(a), color = wn.ink, fontSize = 13.sp, lineHeight = 17.sp)
                 Text(
-                    listOfNotNull("von $placeName", if (count > 1) "$count Gewitter auf der Karte" else null, standText).joinToString(" · "),
-                    color = wn.muted, fontSize = 12.sp,
+                    listOfNotNull("von $placeName", if (count > 1) "$count Gewitter" else null, standText).joinToString(" · "),
+                    color = wn.muted, fontSize = 12.sp, lineHeight = 16.sp,
                 )
                 if (error != null) Text(error, color = wn.muted, fontSize = 12.sp)
                 if (incomplete) Text("Blitze oder Warnungen gerade nicht verfügbar", color = wn.muted, fontSize = 12.sp)
@@ -211,8 +211,8 @@ internal fun StormCard(
                 modifier = Modifier.fillMaxWidth().height(44.dp),
             ) { Text("Hinfahren · ca. ${target.driveMin} Min", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
             Text(
-                "Ziel liegt rund ${Storms.SAFE_KM.roundToInt()} km neben der erwarteten Zugbahn. Gewitter können abdrehen: Abstand halten, im Auto bleiben.",
-                color = wn.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp),
+                "Ziel ${Storms.SAFE_KM.roundToInt()} km neben der Zugbahn. Abstand halten!",
+                color = wn.muted, fontSize = 11.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp),
             )
         } else {
             Text("Zu weit weg, um es in 90 Min einzuholen", color = wn.muted, fontSize = 12.sp)
@@ -220,13 +220,28 @@ internal fun StormCard(
     }
 }
 
-/** „zieht nach Osten, 55 km/h · am nächsten in 25 Min (8 km)“ */
+/** „zieht nach Osten, 55 km/h · in 25 Min hier“ */
 internal fun stormLine(a: StormApproach): String {
     val move = if (a.cell.speedKmh < 5) "zieht kaum" else "zieht nach ${Geo.towards(a.cell.heading)}, ${a.cell.speedKmh.roundToInt()} km/h"
     val near = when {
         a.inMin < 3 -> if (a.cell.speedKmh < 5) "" else " · entfernt sich"
+        a.closestKm < 3 && a.inMin < 90 -> " · in ${a.inMin} Min hier"
         a.inMin >= 90 -> " · kommt näher"
-        else -> " · am nächsten in ${a.inMin} Min (${a.closestKm.roundToInt()} km)"
+        else -> " · in ${a.inMin} Min ${a.closestKm.roundToInt()} km nah"
     }
     return move + near
+}
+
+/** Zoom und Kartenmitte (lat, lon), sodass alle Punkte zwischen [top] und [bottom] Pixeln Rand sichtbar sind. */
+internal fun fitMap(points: List<Pair<Double, Double>>, w: Float, h: Float, top: Float, bottom: Float): Triple<Double, Double, Double>? {
+    if (w <= 0 || h <= 0) return null
+    val free = (h - top - bottom).coerceAtLeast(h * .15f)
+    val us = points.map { (it.second + 180) / 360 }
+    val vs = points.map { p -> val s = kotlin.math.sin(p.first * Math.PI / 180); 0.5 - kotlin.math.ln((1 + s) / (1 - s)) / (4 * Math.PI) }
+    val du = (us.max() - us.min()).coerceAtLeast(1e-6); val dv = (vs.max() - vs.min()).coerceAtLeast(1e-6)
+    val zoom = kotlin.math.log2(minOf(w * .75 / (256 * du), free * .7 / (256 * dv))).coerceIn(5.0, 10.0)
+    val world = 256 * Math.pow(2.0, zoom)
+    val v = (vs.max() + vs.min()) / 2 + (h / 2 - (top + free / 2)) / world
+    val lat = Math.toDegrees(2 * kotlin.math.atan(kotlin.math.exp(Math.PI * (1 - 2 * v))) - Math.PI / 2)
+    return Triple(zoom, lat, (us.max() + us.min()) / 2 * 360 - 180)
 }
