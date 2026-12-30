@@ -30,18 +30,12 @@ def start(theme):
     adb("shell","am","start","-n",P+"/.MainActivity"); time.sleep(12)
 for theme in ("DARK","LIGHT"):
     start(theme); t=theme.lower()
-    tap("Radar", last=True); time.sleep(14); shot(t+"-1-jetzt")
+    tap("Radar", last=True); time.sleep(25); shot(t+"-1-jetzt")
     b=box("Zeit auf der Karte")
     if b:
         y=(b[1]+b[3])//2; w=b[2]-b[0]
         for k,f in enumerate((.55,.57,.59,.61)):
             adb("shell","input","tap",str(int(b[0]+w*f)),str(y)); time.sleep(2.5); shot(f"{t}-2-zeit{k}")
         adb("shell","input","swipe",str(int(b[0]+w*.6)),str(y),str(int(b[0]+w*.95)),str(y),"1500"); time.sleep(2); shot(t+"-3-gezogen")
-    tap("Abspielen"); time.sleep(3); shot(t+"-4-laeuft"); tap("Anhalten")
-    tap("Karte und Farben"); shot(t+"-5-menue")
-    tap("Klassisch"); time.sleep(3); shot(t+"-6-klassisch")
-    tap("Hell" if theme=="LIGHT" else "Satellit"); time.sleep(8); shot(t+"-7-stil")
-    adb("shell","input","tap","300","1100"); time.sleep(1)
-    tap("Jetzt", last=False); time.sleep(2)
-    tap("Gewitter"); time.sleep(15); shot(t+"-8-gewitter")
+    tap("Jetzt"); time.sleep(4); shot(t+"-9-meldung")
 print(adb("logcat","-d","-s","AndroidRuntime:E")[-4000:])

@@ -64,7 +64,7 @@ Danach die App öffnen und **Standort** und **Benachrichtigungen** erlauben.
 **Vorhersage**
 - **Jetzt:** 2-Stunden-Ring: „Regen beginnt in 18 Min“, dazu Beginn, Stärkste und Ende
 - **Zeitstrahl:** Balken in 5-Minuten-Schritten und Liste aller Wechsel (trocken, leicht, mäßig, stark)
-- **Radar:** eigenes Radarbild aus DWD-Daten. Zeit stufenlos ziehen oder abspielen: der Regen gleitet entlang seiner Zugbahn, statt alle 5 Min zu springen. Zeitleiste zeigt den Regen am Ort, Karte Dunkel / Satellit / Hell, Regenfarben Blau oder Klassisch, Zoom bis auf Ortsebene
+- **Radar:** eigenes Radarbild aus DWD-Daten. Zeit stufenlos ziehen oder abspielen: der Regen gleitet entlang seiner Zugbahn, statt alle 5 Min zu springen. Zeitleiste zeigt die Meldung für den Ort, die messende Wetterstation steht auf der Karte, Karte Dunkel / Satellit / Hell, Regenfarben Blau oder Klassisch, Zoom bis auf Ortsebene
 - **Gewitter-Karte (optional):** Gewitter mit Stärke, Zugrichtung und Tempo, Blitze der letzten 15 Min und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn (Deutschland und Umgebung)
 - **Sonne (optional):** „Sonne kommt gegen 13:15 Uhr raus“, ca. ±15 Min genau
 - **Deutschland, Österreich, Schweiz:** in jedem Land mit den amtlichen Daten vor Ort
@@ -124,7 +124,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
-- v0.3.38 (2026-12-30): Leichter Regen und Niesel werden jetzt erkannt: Misst eine Wetterstation in der Umgebung Regen und zeigt das Radar dort ein schwaches Echo, meldet die App Regen. Bisher stand in solchen Fällen oft „Kein Regen“, obwohl es regnete. Radar-Karte neu gestaltet: Beim Ziehen der Zeit gleitet der Regen jetzt, statt zu springen. Neue Zeitleiste mit dem Regen am Ort, größere Ortsnamen, Regenfarben Blau oder Klassisch (Knopf oben rechts).
+- v0.3.38 (2026-12-30): Leichter Regen und Niesel werden jetzt erkannt: Misst eine Wetterstation in der Nähe Regen und zeigt das Radar ein schwaches Echo, meldet die App Regen statt „Kein Regen“. Radar-Karte neu gestaltet: Beim Ziehen der Zeit gleitet der Regen, statt zu springen. Die Karte zeigt, was gemeldet wird: Niesel am Ort, die Wetterstation und die Meldung in der neuen Zeitleiste. Größere Ortsnamen, Regenfarben Blau oder Klassisch (Knopf oben rechts).
 - v0.3.37 (2026-12-28): Regen-Fehler behoben: Die Radar-Karte zeigte den Regen rund 12 km zu weit südlich, er liegt jetzt an der richtigen Stelle. Leichter Regen wird nicht mehr als „trocken“ gemeldet, nur weil eine weit entfernte Wetterstation nichts misst. Schnell ziehende Schauer werden genauer vorausberechnet.
 - v0.3.36 (2026-12-28): Neu: Gewitter-Karte. Unter Radar auf „Gewitter“ tippen: Gewitter mit Stärke, Zugrichtung und Tempo, Blitze und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn. Alles lässt sich wieder ausblenden. Dazu Gewitter-Meldungen für Orte mit Glocke, Umkreis 25 bis 200 km (Einstellungen → Gewitter, Standard aus). Nur Deutschland und Umgebung.
 - v0.3.35 (2026-12-28): Neu: Impressum, Datenschutz und Nutzungsbedingungen stehen direkt in der App (Einstellungen → Rechtliches), ohne Browser und ohne Internet.

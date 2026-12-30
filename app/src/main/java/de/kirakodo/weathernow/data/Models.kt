@@ -43,6 +43,15 @@ data class Place(
     }
 }
 
+/** Wetterstation, deren Regenmessung in die Meldung einfließt. confirms = sie bestätigt gerade schwachen Radar-Regen. */
+data class Station(val name: String, val lat: Double, val lon: Double, val mm10: Float, val atMillis: Long, val confirms: Boolean) {
+    fun toJson(): JSONObject = JSONObject().put("name", name).put("lat", lat).put("lon", lon).put("mm", mm10.toDouble()).put("at", atMillis).put("ok", confirms)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Station(o.optString("name"), o.getDouble("lat"), o.getDouble("lon"), o.optDouble("mm", 0.0).toFloat(), o.optLong("at"), o.optBoolean("ok"))
+    }
+}
+
 /**
  * Vorhersage für einen Ort: Niederschlag pro Minute (mm/h) für die nächsten 120 Minuten.
  * Index 0 = jetzt.
@@ -66,6 +75,8 @@ data class Forecast(
     val sunAtMillis: Long = 0L,
     /** Wann die Daten wirklich geladen wurden (bei offline weitergerechneter Vorhersage älter als createdAtMillis). */
     val dataAtMillis: Long = createdAtMillis,
+    /** Nächste Wetterstation mit Regenmessung (nur Deutschland), für die Radar-Karte. */
+    val station: Station? = null,
 ) {
     /** Daten älter als 5 Minuten (z. B. offline weitergezählt). */
     val stale: Boolean get() = System.currentTimeMillis() - dataAtMillis > 5 * 60_000L
@@ -156,6 +167,7 @@ data class Forecast(
         .put("conf", confidence).put("thr", threshold.toDouble()).put("src", sources)
         .put("chance", chance).put("warn", warning)
         .put("sun", sunState).put("sunAt", sunAtMillis)
+        .put("station", station?.toJson() ?: JSONObject.NULL)
 
     companion object {
         fun fromJson(o: JSONObject): Forecast {
@@ -167,6 +179,7 @@ data class Forecast(
                 o.optInt("conf", 70), o.optDouble("thr", 0.1).toFloat(), o.optString("src"),
                 o.optInt("chance", -1), o.optString("warn"),
                 o.optInt("sun", -1), o.optLong("sunAt", 0L),
+                station = o.optJSONObject("station")?.let { runCatching { Station.fromJson(it) }.getOrNull() },
             )
         }
 

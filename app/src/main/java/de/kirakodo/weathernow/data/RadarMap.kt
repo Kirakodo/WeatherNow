@@ -212,7 +212,11 @@ object RadarMapRepository {
     @Volatile var cacheDir: java.io.File? = null
     private fun cacheFile() = cacheDir?.let { java.io.File(it, "radar_last.txt") }
 
-    suspend fun load(lat: Double, lon: Double): RadarArea = withContext(Dispatchers.IO) {
+    /**
+     * drizzle = eine Station bestätigt gerade schwachen Regen: dann zeigt die Karte im Umkreis des Ortes auch die
+     * schwachen Echos, die sonst als Störung ausgeblendet werden. So passt das Bild zur Meldung.
+     */
+    suspend fun load(lat: Double, lon: Double, drizzle: Boolean = false): RadarArea = withContext(Dispatchers.IO) {
         val (r, c) = RadolanGrid.toPixel(lat, lon)
         var top = (r.roundToInt() - HALF).coerceIn(0, RadolanGrid.ROWS - 1)
         var bottom = (r.roundToInt() + HALF).coerceIn(0, RadolanGrid.ROWS - 1)
@@ -247,11 +251,15 @@ object RadarMapRepository {
             val frames = (0 until arr.length()).map { i ->
                 async(Dispatchers.Default) {
                     val o = arr.getJSONObject(i)
+                    val time = OffsetDateTime.parse(o.getString("timestamp")).toInstant()
                     val mm = rain(decode(o.getString("precipitation_5")), w, h)
+                    // wie in der Meldung: höchstens 30 Min voraus
+                    if (drizzle && !time.isAfter(now.plus(30, ChronoUnit.MINUTES))) liftDrizzle(mm, w, h, x, y)
                     // Regen am Ort: stärkster Wert im Umkreis von 1 km, vor dem Weichzeichnen
+                    for (i in mm.indices) if (mm[i] < 0f) mm[i] = 0f
                     val here = if (y in 1 until h - 1 && x in 1 until w - 1) (-1..1).maxOf { dy -> (-1..1).maxOf { dx -> mm[(y + dy) * w + x + dx] } } else null
                     val soft = blur(blur(mm, w, h, BLUR), w, h, BLUR)
-                    MapFrame(OffsetDateTime.parse(o.getString("timestamp")).toInstant(), ByteArray(w * h) { RadarColors.level(soft[it]).toByte() }, here)
+                    MapFrame(time, ByteArray(w * h) { RadarColors.level(soft[it]).toByte() }, here)
                 }
             }.awaitAll().sortedBy { it.time }
             val flows = frames.zipWithNext().map { (a, b) -> async(Dispatchers.Default) { RadarFlow.estimate(a.level, b.level, w, h, MESH) } }.awaitAll()
@@ -298,7 +306,16 @@ object RadarMapRepository {
         return out
     }
 
-    /** Rohwerte -> mm/h */
+    /** Schwache Echos (ab 0,1 mm/h) im Umkreis von 25 km um den Ort als leichten Regen werten. */
+    internal fun liftDrizzle(mm: FloatArray, w: Int, h: Int, cx: Int, cy: Int, radius: Int = 25) {
+        for (y in maxOf(cy - radius, 0)..minOf(cy + radius, h - 1)) for (x in maxOf(cx - radius, 0)..minOf(cx + radius, w - 1)) {
+            if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > radius * radius) continue
+            val i = y * w + x
+            if (mm[i] < 0f) mm[i] = 0.2f
+        }
+    }
+
+    /** Rohwerte -> mm/h. Schwache Echos unter 0,2 mm/h werden negativ gemerkt (siehe liftDrizzle) und sonst nicht gezeigt. */
     private fun rain(v: ShortArray, w: Int, h: Int): FloatArray {
         val mm = FloatArray(w * h)
         for (i in 0 until minOf(mm.size, v.size)) {
@@ -306,7 +323,7 @@ object RadarMapRepository {
             // 2500+ = Fehlwert/kein Radar
             val v0 = if (raw >= 2500) 0f else raw * 0.12f
             // Störechos/Hauch unter 0,2 mm/h = kein Regen = keine Farbe
-            mm[i] = if (v0 < 0.2f) 0f else v0
+            mm[i] = if (v0 >= 0.2f) v0 else if (v0 >= 0.1f) -v0 else 0f
         }
         return mm
     }
