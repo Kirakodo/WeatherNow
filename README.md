@@ -14,7 +14,7 @@
   <a href="https://github.com/Kirakodo/WeatherNow/releases/latest"><img src="https://img.shields.io/github/v/release/Kirakodo/WeatherNow?style=for-the-badge&label=Version&color=4FD1FF" alt="Neueste Version"></a>
 </p>
 
-> **Stand: v0.3.38** – Testversion.
+> **Stand: v0.3.39** – Testversion.
 
 ## 📲 Testversion holen (Google Play)
 
@@ -124,6 +124,7 @@ Anleitung: [docs/AMP-SERVER.md](docs/AMP-SERVER.md) · Konzept: [docs/KONZEPT.md
 
 ## Änderungen
 
+- v0.3.39 (2026-12-31): Niesel wird jetzt auch erkannt, wenn der Regenmesser der Wetterstation noch 0 anzeigt, ihr Wettersensor aber schon Regen meldet. Sehr feiner Regen blieb sonst weiter ohne Meldung.
 - v0.3.38 (2026-12-30): Leichter Regen und Niesel werden jetzt erkannt: Misst eine Wetterstation in der Nähe Regen und zeigt das Radar ein schwaches Echo, meldet die App Regen statt „Kein Regen“. Radar-Karte neu gestaltet: Beim Ziehen der Zeit gleitet der Regen, statt zu springen. Die Karte zeigt, was gemeldet wird: Niesel am Ort, die Wetterstation und die Meldung in der neuen Zeitleiste. Größere Ortsnamen, Regenfarben Blau oder Klassisch (Knopf oben rechts).
 - v0.3.37 (2026-12-28): Regen-Fehler behoben: Die Radar-Karte zeigte den Regen rund 12 km zu weit südlich, er liegt jetzt an der richtigen Stelle. Leichter Regen wird nicht mehr als „trocken“ gemeldet, nur weil eine weit entfernte Wetterstation nichts misst. Schnell ziehende Schauer werden genauer vorausberechnet.
 - v0.3.36 (2026-12-28): Neu: Gewitter-Karte. Unter Radar auf „Gewitter“ tippen: Gewitter mit Stärke, Zugrichtung und Tempo, Blitze und DWD-Unwetterwarnungen. „Hinfahren“ öffnet die Route zu einem Punkt neben der Zugbahn. Alles lässt sich wieder ausblenden. Dazu Gewitter-Meldungen für Orte mit Glocke, Umkreis 25 bis 200 km (Einstellungen → Gewitter, Standard aus). Nur Deutschland und Umgebung.

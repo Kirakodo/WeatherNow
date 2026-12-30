@@ -262,9 +262,11 @@ object RadarRepository {
         // Fehlt der Station ein Wert, nimmt Bright Sky ihn von einer weiter entfernten (fallback_source_ids)
         val main = w.optInt("source_id", -1)
         val id = w.optJSONObject("fallback_source_ids")?.optInt("precipitation_10", main) ?: main
+        val condId = w.optJSONObject("fallback_source_ids")?.optInt("condition", main) ?: main
         val src = j.optJSONArray("sources")
         for (i in 0 until (src?.length() ?: 0)) {
             val s = src!!.getJSONObject(i)
+            if (s.optInt("id", -2) == condId && !s.isNull("distance")) w.put("cond_distance", s.getDouble("distance"))
             if (s.optInt("id", -2) != id) continue
             if (!s.isNull("distance")) w.put("rain_distance", s.getDouble("distance"))
             if (!s.isNull("lat") && !s.isNull("lon")) w.put("rain_lat", s.getDouble("lat")).put("rain_lon", s.getDouble("lon")).put("rain_station", s.optString("station_name"))
@@ -283,9 +285,14 @@ object RadarRepository {
 
     /** Bestätigt eine Station den Radar-Regen? Höchstens 20 km entfernt und 45 Min alt (Bright Sky hinkt oft 30 Min nach). */
     internal fun stationConfirmsRain(w: JSONObject, now: Instant): Boolean {
-        if (w.optDouble("precipitation_10", 0.0).let { it.isNaN() || it <= 0.0 }) return false
         val at = runCatching { OffsetDateTime.parse(w.getString("timestamp")).toInstant() }.getOrNull() ?: return false
-        return w.optDouble("rain_distance", Double.MAX_VALUE) <= 20_000.0 && !at.isBefore(now.minusSeconds(45 * 60L))
+        if (at.isBefore(now.minusSeconds(45 * 60L))) return false
+        val gauge = w.optDouble("precipitation_10", 0.0).let { !it.isNaN() && it > 0.0 } &&
+            w.optDouble("rain_distance", Double.MAX_VALUE) <= 20_000.0
+        // Der Regenmesser zählt erst ab 0,1 mm in 10 Min (0,6 mm/h): bei Niesel steht dort 0, während der
+        // Wettersensor der Station schon Regen meldet
+        val sensor = w.optString("condition") in WET && w.optDouble("cond_distance", Double.MAX_VALUE) <= 20_000.0
+        return gauge || sensor
     }
 
     /**
@@ -298,6 +305,7 @@ object RadarRepository {
         while (i < 30 && i < minutes.size && minutes[i] >= ECHO) { if (minutes[i] < thr) minutes[i] = thr; i++ }
     }
     private const val ECHO = 0.1f
+    private val WET = setOf("rain", "snow", "sleet", "hail")
 
     /** Darf die Station schwachen Radar-Regen auf "trocken" setzen? Höchstens 5 km entfernt und 20 Min alt. */
     internal fun stationCounts(w: JSONObject, now: Instant): Boolean {

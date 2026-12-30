@@ -52,9 +52,14 @@ class RadarAccuracyTest {
 
     @Test fun stationBestaetigtRegen() {
         val now = Instant.parse("2026-12-30T21:05:00Z")
-        fun st(mm: String, km: Int, time: String) = RadarRepository.parseCurrent(
-            """{"weather":{"source_id":1,"timestamp":"$time","condition":"rain","precipitation_10":$mm},"sources":[{"id":1,"distance":${km * 1000}}]}""",
+        fun st(mm: String, km: Int, time: String, cond: String = "dry", far: String = "") = RadarRepository.parseCurrent(
+            """{"weather":{"source_id":1,"timestamp":"$time","condition":"$cond","precipitation_10":$mm$far},
+            "sources":[{"id":1,"distance":${km * 1000}},{"id":2,"distance":40000}]}""",
         )
+        // 30.12. 23:00 UTC: Regenmesser 0,0, Wettersensor meldet Regen, Radar 0,12 mm/h
+        assertTrue("Sensor meldet Niesel", RadarRepository.stationConfirmsRain(st("0.0", 5, "2026-12-30T20:30:00+00:00", "rain"), now))
+        assertFalse("Sensor von ferner Station", RadarRepository.stationConfirmsRain(st("0.0", 5, "2026-12-30T20:30:00+00:00", "rain", ",\"fallback_source_ids\":{\"condition\":2}"), now))
+        assertFalse("Sensor zu alt", RadarRepository.stationConfirmsRain(st("0.0", 5, "2026-12-30T20:00:00+00:00", "rain"), now))
         assertTrue(RadarRepository.stationConfirmsRain(st("0.1", 5, "2026-12-30T20:30:00+00:00"), now))
         assertFalse("misst nichts", RadarRepository.stationConfirmsRain(st("0.0", 5, "2026-12-30T20:30:00+00:00"), now))
         assertFalse("kein Wert", RadarRepository.stationConfirmsRain(st("null", 5, "2026-12-30T20:30:00+00:00"), now))
