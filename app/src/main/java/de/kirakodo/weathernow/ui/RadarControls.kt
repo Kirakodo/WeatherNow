@@ -115,12 +115,12 @@ private fun Choice(names: List<String>, selected: Int, onSelect: (Int) -> Unit) 
 }
 
 /**
- * Zeitleiste: Balken = Regen am Ort laut Radar, gestrichelt = jetzt. Tippen oder ziehen wählt die Zeit stufenlos.
+ * Zeitleiste: Balken = Regen am Ort ([values] je Bild in mm/h, ab [thr] nass), gestrichelt = jetzt. Tippen oder ziehen wählt die Zeit stufenlos.
  * [atSec] wird nur beim Zeichnen gelesen, damit beim Ziehen nicht die ganze Seite neu aufgebaut wird.
  */
 @Composable
 internal fun RadarTimeline(
-    frames: List<MapFrame>, table: IntArray, startSec: Long, endSec: Long, nowSec: Long, atSec: () -> Double,
+    frames: List<MapFrame>, values: List<Float>, thr: Float, table: IntArray, startSec: Long, endSec: Long, nowSec: Long, atSec: () -> Double,
     onScrub: (sec: Double, first: Boolean) -> Unit, modifier: Modifier = Modifier,
 ) {
     val wn = LocalWn.current
@@ -156,15 +156,15 @@ internal fun RadarTimeline(
         fun x(sec: Double) = ((sec - startSec) / span * size.width).toFloat()
         val slot = size.width / (frames.size - 1).coerceAtLeast(1)
         val bw = (slot - 2.dp.toPx()).coerceAtLeast(2.dp.toPx())
-        for (f in frames) {
-            val mm = f.here ?: 0f
-            val wet = mm >= .2f
-            val bh = if (wet) (10 + ln(mm / .2f) * 7f).coerceAtMost(36f).dp.toPx() else 4.dp.toPx()
+        frames.forEachIndexed { k, f ->
+            val mm = values.getOrElse(k) { 0f }
+            val wet = mm >= thr
+            val bh = if (wet) (10 + ln((mm / .2f).coerceAtLeast(1f)) * 7f).coerceAtMost(36f).dp.toPx() else 4.dp.toPx()
             val s = f.time.epochSecond.toDouble()
             // Der erste und letzte Balken ragt sonst über den Rand
             val left = (x(s) - bw / 2).coerceIn(0f, size.width - bw)
             drawRoundRect(
-                if (wet) solid(table, mm) else wn.track, Offset(left, base - bh), Size(bw, bh), CornerRadius(2.dp.toPx()),
+                if (wet) solid(table, mm.coerceAtLeast(.2f)) else wn.track, Offset(left, base - bh), Size(bw, bh), CornerRadius(2.dp.toPx()),
                 alpha = if (!wet || s <= at) 1f else .6f,
             )
         }
@@ -187,4 +187,11 @@ internal fun RadarTimeline(
 internal fun relTime(atSec: Double, nowSec: Long): String {
     val m = ((atSec - nowSec) / 60).roundToInt()
     return if (m == 0) "jetzt" else if (m > 0) "in $m Min" else "vor ${-m} Min"
+}
+
+/** Regen am Ort je Radarbild: im Zeitraum der Meldung deren Zahlen (wie Startseite und Push), davor das Radar. */
+internal fun timelineValues(frames: List<MapFrame>, f: de.kirakodo.weathernow.data.Forecast?): List<Float> = frames.map { fr ->
+    val m = f?.let { ((fr.time.toEpochMilli() - it.createdAtMillis) / 60_000.0).roundToInt() }
+    if (f != null && m != null && m >= -2 && m < f.minutes.size) (maxOf(m - 2, 0)..minOf(m + 2, f.minutes.size - 1)).maxOf { f.minutes[it] }
+    else fr.here ?: 0f
 }

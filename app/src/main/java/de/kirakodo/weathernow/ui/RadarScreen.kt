@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -55,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -189,6 +191,52 @@ private class RadarBitmapOverlay : Overlay() {
     }
 }
 
+/** Zeigt, worauf die Meldung beruht: Ring um den Ort, wenn dort Regen gemeldet ist, und die messende Wetterstation. */
+private class ReportOverlay : Overlay() {
+    var place: GeoPoint? = null
+    var raining = false
+    var station: de.kirakodo.weathernow.data.Station? = null
+    var bg = 0; var ink = 0; var muted = 0; var accent = 0
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val p = Point()
+
+    override fun draw(c: Canvas, map: MapView, shadow: Boolean) {
+        if (shadow) return
+        val d = map.resources.displayMetrics.density
+        val pl = place
+        if (raining && pl != null) {
+            map.projection.toPixels(pl, p)
+            paint.style = Paint.Style.STROKE
+            paint.color = accent; paint.alpha = 60; paint.strokeWidth = 9 * d; c.drawCircle(p.x.toFloat(), p.y.toFloat(), 25 * d, paint)
+            paint.alpha = 255; paint.strokeWidth = 2.5f * d; c.drawCircle(p.x.toFloat(), p.y.toFloat(), 25 * d, paint)
+        }
+        val s = station ?: return
+        // Alte Messwerte sagen nichts mehr über jetzt
+        if (System.currentTimeMillis() - s.atMillis > 60 * 60_000L) return
+        map.projection.toPixels(GeoPoint(s.lat, s.lon), p)
+        val x = p.x.toFloat(); val y = p.y.toFloat()
+        val wet = s.mm10 > 0f
+        val l1 = if (s.name.isBlank()) "Wetterstation" else "Station ${s.name}"
+        val l2 = (if (wet) String.format(java.util.Locale.GERMANY, "%.1f mm in 10 Min", s.mm10) else "trocken") + " · " + HHMM.format(Instant.ofEpochMilli(s.atMillis))
+        paint.style = Paint.Style.FILL; paint.textSize = 11 * d
+        paint.typeface = android.graphics.Typeface.DEFAULT
+        val w = maxOf(paint.measureText(l1), paint.measureText(l2)) + 34 * d; val h = 36 * d
+        // Schild unter dem Messpunkt, am Rand in den Schirm geschoben
+        val left = (x - 15 * d).coerceIn(4 * d, (map.width - w - 4 * d).coerceAtLeast(4 * d)); val top = y + 9 * d
+        paint.color = bg; paint.alpha = 240
+        c.drawRoundRect(left, top, left + w, top + h, 12 * d, 12 * d, paint)
+        paint.color = bg; paint.alpha = 255; c.drawCircle(x, y, 7 * d, paint)
+        paint.color = if (wet) accent else muted; c.drawCircle(x, y, 4.5f * d, paint)
+        // Tropfen
+        val dx = left + 13 * d; val dy = top + h / 2
+        c.drawPath(android.graphics.Path().apply {
+            moveTo(dx, dy - 9 * d); cubicTo(dx + 9 * d, dy + 1 * d, dx + 6 * d, dy + 8 * d, dx, dy + 8 * d); cubicTo(dx - 6 * d, dy + 8 * d, dx - 9 * d, dy + 1 * d, dx, dy - 9 * d); close()
+        }, paint)
+        paint.color = ink; c.drawText(l1, left + 26 * d, top + 15 * d, paint)
+        paint.color = if (wet) accent else muted; c.drawText(l2, left + 26 * d, top + 29 * d, paint)
+    }
+}
+
 private fun dotDrawable(ctx: android.content.Context, color: Int): BitmapDrawable {
     val d = ctx.resources.displayMetrics.density
     val s = (26 * d).toInt()
@@ -272,6 +320,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     fun minuteOf(sec: Double) = ((sec.coerceIn(startSec.toDouble(), endSec.toDouble()) - openedSec) / 60).toFloat()
 
     val radar = remember { RadarBitmapOverlay() }
+    val report = remember { ReportOverlay() }
     val labelProvider = remember { org.osmdroid.tileprovider.MapTileProviderBasic(ctx, ESRI_DARK_LABELS) }
     val labels = remember {
         org.osmdroid.views.overlay.TilesOverlay(labelProvider, ctx).apply {
@@ -310,6 +359,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             overlays.add(radar)
             overlays.add(stormArea)
             overlays.add(labels)
+            overlays.add(report)
             overlays.add(stormCells)
         }
     }
@@ -351,7 +401,17 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         state.selected?.let { map.controller.setCenter(GeoPoint(it.lat, it.lon)) }
     }
     val lifecycle = LocalLifecycleOwner.current
-    LaunchedEffect(state.selected?.id, state.offline) {
+    // Was die Meldung sagt, auch auf der Karte zeigen (nur für die Vorhersage dieses Ortes)
+    val forecast = state.forecast?.takeIf { it.placeId == state.selected?.id }
+    val drizzle = forecast?.station?.confirms == true
+    LaunchedEffect(forecast, state.selected, live, wn) {
+        report.place = state.selected?.let { GeoPoint(it.lat, it.lon) }
+        report.raining = live && forecast?.raining == true
+        report.station = forecast?.station
+        report.bg = wn.bg.toArgb(); report.ink = wn.ink.toArgb(); report.muted = wn.muted.toArgb(); report.accent = wn.accent.toArgb()
+        map.invalidate()
+    }
+    LaunchedEffect(state.selected?.id, state.offline, drizzle) {
         val p = state.selected ?: return@LaunchedEffect
         loadError = null
         var fresh = false // für diesen Ort schon geladen?
@@ -359,7 +419,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 try {
-                    val a = RadarMapRepository.load(p.lat, p.lon)
+                    val a = RadarMapRepository.load(p.lat, p.lon, drizzle)
                     // Ein späterer Aussetzer soll das geladene Radar nicht durch ein altes ersetzen
                     if (!(fresh && a.cached)) area = a
                     fresh = true; loadError = null
@@ -521,6 +581,16 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
                 ) { Text("Jetzt", color = wn.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
             if (loadError != null && frames.isNotEmpty()) Text(loadError!!, color = wn.muted, fontSize = 12.sp)
+            if (forecast != null && frames.isNotEmpty()) Row(
+                Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(wn.surface2).padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val wet = forecast.startMin != null
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (wet) wn.accent else wn.dry))
+                Spacer(Modifier.width(8.dp))
+                Text("Meldung: ", color = wn.muted, fontSize = 13.sp)
+                Text(forecast.headline(), color = wn.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             if (frames.size > 1) Row(modifier = Modifier.padding(top = 8.dp)) {
                 FilledIconButton(
                     onClick = { live = false; playing = !playing },
@@ -532,7 +602,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
                 }
                 Spacer(Modifier.width(16.dp))
                 RadarTimeline(
-                    frames, table, startSec, endSec, nowSec, atSec,
+                    frames, remember(frames, forecast) { timelineValues(frames, forecast) }, forecast?.threshold ?: .2f, table, startSec, endSec, nowSec, atSec,
                     onScrub = { sec, first ->
                         playing = false; live = false
                         // Tippen gleitet zur Stelle, beim Ziehen folgt die Karte direkt dem Finger

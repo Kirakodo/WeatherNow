@@ -169,6 +169,7 @@ object RadarRepository {
             warning = warning?.title ?: "",
             sunState = sunData?.state ?: -1,
             sunAtMillis = sunData?.atMillis ?: 0L,
+            station = current?.let { station(it, confirmed && !prefs.ignoreDrizzle) },
         )
         prefs.saveForecast(f)
         f
@@ -264,9 +265,20 @@ object RadarRepository {
         val src = j.optJSONArray("sources")
         for (i in 0 until (src?.length() ?: 0)) {
             val s = src!!.getJSONObject(i)
-            if (s.optInt("id", -2) == id && !s.isNull("distance")) w.put("rain_distance", s.getDouble("distance"))
+            if (s.optInt("id", -2) != id) continue
+            if (!s.isNull("distance")) w.put("rain_distance", s.getDouble("distance"))
+            if (!s.isNull("lat") && !s.isNull("lon")) w.put("rain_lat", s.getDouble("lat")).put("rain_lon", s.getDouble("lon")).put("rain_station", s.optString("station_name"))
         }
         return w
+    }
+
+    /** Die messende Station für die Karte, wenn sie Ort, Messwert und Zeit liefert. */
+    internal fun station(w: JSONObject, confirms: Boolean): Station? {
+        val mm = w.optDouble("precipitation_10").takeIf { !it.isNaN() } ?: return null
+        val at = runCatching { OffsetDateTime.parse(w.getString("timestamp")).toInstant() }.getOrNull() ?: return null
+        if (w.isNull("rain_lat")) return null
+        val name = w.optString("rain_station").lowercase().split(' ', '-').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+        return Station(name, w.getDouble("rain_lat"), w.getDouble("rain_lon"), mm.toFloat(), at.toEpochMilli(), confirms)
     }
 
     /** Bestätigt eine Station den Radar-Regen? Höchstens 20 km entfernt und 45 Min alt (Bright Sky hinkt oft 30 Min nach). */
