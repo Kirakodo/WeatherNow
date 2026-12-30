@@ -252,7 +252,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     val wn = LocalWn.current
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
-    var style by remember { mutableIntStateOf(prefs.mapStyle) }
+    var style by remember { mutableIntStateOf(prefs.mapStyle.takeIf { it in 0..2 } ?: if (wn.dark) 0 else 2) }
     var area by remember { mutableStateOf<RadarArea?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var classic by remember { mutableStateOf(prefs.mapClassic) }
@@ -315,12 +315,16 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     }
 
     LaunchedEffect(style) {
-        prefs.mapStyle = style
         when (style) {
             1 -> { roads.isEnabled = true; map.setTileSource(ESRI_SAT); map.overlayManager.tilesOverlay.setColorFilter(null); labels.setColorFilter(null); labelProvider.tileSource = ESRI_SAT_LABELS }
             2 -> { roads.isEnabled = false; map.setTileSource(ESRI_LIGHT); map.overlayManager.tilesOverlay.setColorFilter(null); labels.setColorFilter(null); labelProvider.tileSource = ESRI_LIGHT_LABELS }
             else -> { roads.isEnabled = false; map.setTileSource(ESRI_DARK); map.overlayManager.tilesOverlay.setColorFilter(NIGHT_TINT); labels.setColorFilter(LABEL_BRIGHT); labelProvider.tileSource = ESRI_DARK_LABELS }
         }
+        // Noch nicht geladene Kacheln in der Farbe der Karte statt als graues Gitter
+        val empty = when (style) { 1 -> 0xFF26302A.toInt(); 2 -> 0xFFE9ECEF.toInt(); else -> 0xFF14213F.toInt() }
+        map.overlayManager.tilesOverlay.loadingBackgroundColor = empty
+        map.overlayManager.tilesOverlay.loadingLineColor = empty
+        map.setBackgroundColor(empty)
         map.invalidate()
     }
     // Gespeicherte Orte als Reißzwecke, Zuhause als Haus, gewählter Ort/Standort als blauer Punkt
@@ -551,7 +555,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         if (menu) {
             Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Schließen") { menu = false })
             LayerMenu(
-                style, { style = it }, classic, { classic = it; prefs.mapClassic = it },
+                style, { style = it; prefs.mapStyle = it }, classic, { classic = it; prefs.mapClassic = it },
                 Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 68.dp),
             )
         }

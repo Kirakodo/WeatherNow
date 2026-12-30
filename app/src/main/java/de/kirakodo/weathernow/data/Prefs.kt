@@ -141,9 +141,9 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("mapClassic", false)
         set(v) = sp.edit().putBoolean("mapClassic", v).apply()
 
-    /** 0 = Dunkel, 1 = Satellit, 2 = Hell */
+    /** 0 = Dunkel, 1 = Satellit, 2 = Hell, -1 = noch nicht gewählt (richtet sich nach dem Design der App) */
     var mapStyle: Int
-        get() = sp.getInt("mapStyle", 0)
+        get() = sp.getInt("mapStyle", -1)
         set(v) = sp.edit().putInt("mapStyle", v).apply()
 
     // ---------- Optionaler AMP-Server ----------
