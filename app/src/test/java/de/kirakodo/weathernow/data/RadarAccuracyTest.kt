@@ -50,6 +50,29 @@ class RadarAccuracyTest {
         "sources":[{"id":1,"distance":$distance},{"id":2,"distance":16935}]}""",
     )
 
+    @Test fun stationBestaetigtRegen() {
+        val now = Instant.parse("2026-12-30T21:05:00Z")
+        fun st(mm: String, km: Int, time: String) = RadarRepository.parseCurrent(
+            """{"weather":{"source_id":1,"timestamp":"$time","condition":"rain","precipitation_10":$mm},"sources":[{"id":1,"distance":${km * 1000}}]}""",
+        )
+        assertTrue(RadarRepository.stationConfirmsRain(st("0.1", 5, "2026-12-30T20:30:00+00:00"), now))
+        assertFalse("misst nichts", RadarRepository.stationConfirmsRain(st("0.0", 5, "2026-12-30T20:30:00+00:00"), now))
+        assertFalse("kein Wert", RadarRepository.stationConfirmsRain(st("null", 5, "2026-12-30T20:30:00+00:00"), now))
+        assertFalse("zu weit", RadarRepository.stationConfirmsRain(st("0.1", 25, "2026-12-30T20:30:00+00:00"), now))
+        assertFalse("zu alt", RadarRepository.stationConfirmsRain(st("0.1", 5, "2026-12-30T20:00:00+00:00"), now))
+    }
+
+    @Test fun nieselMitStationZaehltAlsRegen() {
+        // Werte wie am 30.12. abends: Echo knapp um die Schwelle, Schwelle durch Lernen erhöht
+        val m = FloatArray(121) { if (it < 25) 0.26f else if (it < 55) 0.12f else 0f }
+        RadarRepository.liftDrizzle(m, 0.3f)
+        assertTrue((0 until 30).all { m[it] >= 0.3f })
+        assertEquals(0.12f, m[30], 0f)
+        val dry = FloatArray(121) { if (it < 5) 0.05f else 0.4f }
+        RadarRepository.liftDrizzle(dry, 0.3f)
+        assertEquals("ohne Echo bleibt es trocken", 0.05f, dry[0], 0f)
+    }
+
     @Test fun stationNurNahUndAktuell() {
         val now = Instant.parse("2026-12-28T08:05:00Z")
         assertTrue(RadarRepository.stationCounts(current(3000, "2026-12-28T07:50:00+00:00"), now))

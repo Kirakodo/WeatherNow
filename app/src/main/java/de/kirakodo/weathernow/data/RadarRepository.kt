@@ -99,13 +99,15 @@ object RadarRepository {
             conf = ((conf + server.confidence) / 2 + 5).coerceAtMost(98)
             sources += "AMP-Server"
         }
+        val confirmed = current != null && stationConfirmsRain(current, now)
         // Zweite Meinung: Wettermodelle. Nahe Minuten zählt das Radar, weiter weg die Modelle mehr.
         if (models != null && prefs.aiRefine && (radar.data != null || geo != null)) {
             val cons = models.consensus()
             val radarWetHour = (0..60).any { minutes[it] >= thr }
             val modelsWet = models.wetCount(thr)
-            // Radar sieht nur schwachen Niederschlag, kein Modell sieht etwas -> wahrscheinlich Fehlecho/Verdunstung
-            if (modelsWet == 0 && radarWetHour && (0..60).maxOf { minutes[it] } < 1.0f) {
+            // Radar sieht nur schwachen Niederschlag, kein Modell sieht etwas -> wahrscheinlich Fehlecho/Verdunstung,
+            // außer eine Station in der Umgebung misst gerade selbst Regen
+            if (modelsWet == 0 && !confirmed && radarWetHour && (0..60).maxOf { minutes[it] } < 1.0f) {
                 for (i in 0..60) minutes[i] *= 0.5f
                 conf = (conf - 8).coerceAtLeast(35)
             }
@@ -117,6 +119,7 @@ object RadarRepository {
             conf = (conf + if (agree) 5 else -5).coerceIn(30, 97)
             sources += models.perModel.keys.joinToString(", ") { WeatherModels.MODELS[it] ?: it }
         }
+        if (confirmed && !prefs.ignoreDrizzle) liftDrizzle(minutes, thr)
         // Abgleich mit der nächsten Wetterstation: misst sie gerade nichts, ist schwacher Radar-Niederschlag
         // oft nur in der Höhe (kommt nicht am Boden an) -> die nächsten Minuten als trocken werten.
         val stationPrecip = current?.optDouble("precipitation_10")?.takeIf { !it.isNaN() }
@@ -265,6 +268,24 @@ object RadarRepository {
         }
         return w
     }
+
+    /** Bestätigt eine Station den Radar-Regen? Höchstens 20 km entfernt und 45 Min alt (Bright Sky hinkt oft 30 Min nach). */
+    internal fun stationConfirmsRain(w: JSONObject, now: Instant): Boolean {
+        if (w.optDouble("precipitation_10", 0.0).let { it.isNaN() || it <= 0.0 }) return false
+        val at = runCatching { OffsetDateTime.parse(w.getString("timestamp")).toInstant() }.getOrNull() ?: return false
+        return w.optDouble("rain_distance", Double.MAX_VALUE) <= 20_000.0 && !at.isBefore(now.minusSeconds(45 * 60L))
+    }
+
+    /**
+     * Das Radar unterschätzt Niesel: die Werte liegen dann knapp um die Schwelle (0,12 bis 0,36 mm/h), obwohl es
+     * regnet. Misst eine Station in der Umgebung Regen, zählt das zusammenhängende Radar-Echo ab jetzt als Regen
+     * (höchstens 30 Min voraus, danach gilt wieder allein die Vorhersage).
+     */
+    internal fun liftDrizzle(minutes: FloatArray, thr: Float) {
+        var i = 0
+        while (i < 30 && i < minutes.size && minutes[i] >= ECHO) { if (minutes[i] < thr) minutes[i] = thr; i++ }
+    }
+    private const val ECHO = 0.1f
 
     /** Darf die Station schwachen Radar-Regen auf "trocken" setzen? Höchstens 5 km entfernt und 20 Min alt. */
     internal fun stationCounts(w: JSONObject, now: Instant): Boolean {

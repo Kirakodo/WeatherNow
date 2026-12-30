@@ -132,9 +132,10 @@ object RadarMapRepository {
     }
 
     /** Stützpunkte mm/h -> Farbe (ARGB): weiches Hellblau, kräftiges Blau, dunkler Kern. */
-    private val STOPS = floatArrayOf(0.2f, 0.45f, 1f, 3f, 8f, 20f, 50f)
+    private val STOPS = floatArrayOf(0.1f, 0.2f, 0.45f, 1f, 3f, 8f, 20f, 50f)
     private val COLS = arrayOf(
-        intArrayOf(0, 120, 205, 255),
+        intArrayOf(0, 120, 205, 255), // nur weicher Rand, unter 0,2 mm/h zählt nicht als Regen
+        intArrayOf(95, 105, 203, 255), // leichter Regen muss auf der Karte erkennbar sein
         intArrayOf(130, 80, 200, 255),
         intArrayOf(180, 50, 165, 255),
         intArrayOf(205, 40, 125, 255),
