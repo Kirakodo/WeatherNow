@@ -3,6 +3,9 @@ package de.kirakodo.weathernow.data
 import android.graphics.Bitmap
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -15,6 +18,9 @@ import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -65,20 +71,148 @@ object RadolanGrid {
         }
 }
 
-class MapFrame(val time: Instant, val bitmap: Bitmap)
+/** Ein Radarbild: Stärke je Pixel als Stufe 0..255 (siehe RadarColors) und der Regen am Ort in mm/h (null = Ort außerhalb). */
+class MapFrame(val time: Instant, val level: ByteArray, val here: Float?)
 
-/** Ausschnitt: Bilder + Stützpunkte (lat/lon) für die Lage auf der Karte, siehe RadolanGrid.mesh. */
-class RadarArea(val frames: List<MapFrame>, val mesh: List<Pair<Double, Double>>, val cached: Boolean = false)
+/**
+ * Ausschnitt: Bilder + Stützpunkte (lat/lon) für die Lage auf der Karte, siehe RadolanGrid.mesh.
+ * flows[i] = Zugbahn von Bild i zu Bild i+1 an diesen Stützpunkten (siehe RadarFlow).
+ */
+class RadarArea(
+    val frames: List<MapFrame>, val w: Int, val h: Int, val mesh: List<Pair<Double, Double>>,
+    val flows: List<FloatArray>, val cached: Boolean = false,
+) {
+    /** Bildpaar und Anteil (0..1) für einen Zeitpunkt, damit die Karte zwischen zwei Bildern nicht springt. */
+    fun at(epochSec: Double): Pair<Int, Float> {
+        if (frames.size < 2) return 0 to 0f
+        val i = (frames.indexOfLast { it.time.epochSecond <= epochSec }).coerceIn(0, frames.size - 2)
+        val t0 = frames[i].time.epochSecond; val t1 = frames[i + 1].time.epochSecond
+        return i to ((epochSec - t0) / (t1 - t0).coerceAtLeast(1)).toFloat().coerceIn(0f, 1f)
+    }
+}
+
+/** Farben für den Regen auf der Karte. Stufe 0 = trocken, 1..255 = 0,1 bis 50 mm/h (logarithmisch). */
+object RadarColors {
+    private val STOPS = floatArrayOf(0.1f, 0.2f, 0.45f, 1f, 3f, 8f, 20f, 50f)
+    private val SPAN = ln(500f)
+    fun mmh(level: Int): Float = if (level <= 0) 0f else 0.1f * exp((level - 1) / 254f * SPAN)
+    fun level(mmh: Float): Int = if (mmh < 0.1f) 0 else (1 + ln(mmh / 0.1f) / SPAN * 254).roundToInt().coerceAtMost(255)
+
+    // Deckkraft, Rot, Grün, Blau je Stützpunkt. Unter 0,2 mm/h nur weicher Rand, leichter Regen muss erkennbar sein.
+    private fun c(a: Int, r: Int, g: Int, b: Int) = intArrayOf(a, r, g, b)
+    private val BLUE_DARK = arrayOf(c(0, 60, 140, 190), c(125, 64, 150, 205), c(168, 72, 176, 236), c(205, 96, 208, 255), c(225, 120, 240, 235), c(235, 255, 214, 92), c(240, 255, 122, 60), c(245, 236, 50, 110))
+    private val BLUE_LIGHT = arrayOf(c(0, 120, 180, 250), c(125, 120, 185, 250), c(168, 85, 160, 250), c(195, 45, 120, 245), c(215, 30, 75, 215), c(230, 95, 40, 190), c(235, 190, 30, 150), c(240, 225, 30, 70))
+    private val CLASSIC = arrayOf(c(0, 60, 170, 120), c(125, 64, 176, 120), c(168, 70, 200, 110), c(200, 130, 220, 80), c(220, 250, 220, 60), c(235, 255, 150, 40), c(240, 240, 60, 50), c(245, 200, 40, 170))
+
+    /** Farbtabelle (ARGB) für alle 256 Stufen. */
+    fun table(classic: Boolean, lightMap: Boolean): IntArray {
+        val cols = if (classic) CLASSIC else if (lightMap) BLUE_LIGHT else BLUE_DARK
+        return IntArray(256) { l ->
+            if (l == 0) 0 else {
+                val m = mmh(l)
+                var i = 0
+                while (i < STOPS.size - 2 && m > STOPS[i + 1]) i++
+                val f = (ln(m / STOPS[i]) / ln(STOPS[i + 1] / STOPS[i])).coerceIn(0f, 1f)
+                fun mix(k: Int) = (cols[i][k] + (cols[i + 1][k] - cols[i][k]) * f).roundToInt()
+                (mix(0) shl 24) or (mix(1) shl 16) or (mix(2) shl 8) or mix(3)
+            }
+        }
+    }
+
+    /** Radarbild einfärben, am Rand weich ausblenden statt hart abschneiden. */
+    fun bitmap(frame: MapFrame, w: Int, h: Int, table: IntArray): Bitmap {
+        val fade = 24
+        val px = IntArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            val i = y * w + x
+            val c = table[frame.level[i].toInt() and 0xFF]
+            if (c == 0) continue
+            val d = minOf(minOf(x, w - 1 - x), minOf(y, h - 1 - y))
+            px[i] = if (d >= fade) c else ((c ushr 24) * d / fade shl 24) or (c and 0xFFFFFF)
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+}
+
+/**
+ * Wohin zieht der Regen von einem Radarbild zum nächsten? Erst die gemeinsame Verschiebung des ganzen Bildes,
+ * dann örtlich verfeinert. Damit gleitet der Regen auf der Karte, statt alle 5 Minuten zu springen.
+ */
+object RadarFlow {
+    private const val NODES = 8
+    private const val MAX = 12 // Pixel = km je 5 Min und Richtung
+    private const val LOCAL = 3
+    private const val WIN = 32
+    private val FEATURE = FloatArray(256) { ln(1 + 5 * RadarColors.mmh(it)) }
+
+    /** (n+1) x (n+1) Stützpunkte zeilenweise, je (dx, dy) in Pixeln. n = Vielfaches von NODES. */
+    fun estimate(a: ByteArray, b: ByteArray, w: Int, h: Int, n: Int): FloatArray {
+        fun fa(y: Int, x: Int) = FEATURE[a[y * w + x].toInt() and 0xFF]
+        fun fb(y: Int, x: Int) = FEATURE[b[y * w + x].toInt() and 0xFF]
+        var gx = 0; var gy = 0; var best = Float.MAX_VALUE
+        if (w > 4 * MAX && h > 4 * MAX) for (dy in -MAX..MAX step 2) for (dx in -MAX..MAX step 2) {
+            var e = 0f
+            for (y in MAX until h - MAX step 4) for (x in MAX until w - MAX step 4) { val d = fa(y, x) - fb(y + dy, x + dx); e += d * d }
+            e *= 1 + .0005f * (dx * dx + dy * dy) // ohne klares Muster lieber stehen bleiben
+            if (e < best) { best = e; gx = dx; gy = dy }
+        }
+        val m = NODES + 1
+        val node = FloatArray(m * m * 2)
+        val side = 2 * LOCAL + 1
+        val err = FloatArray(side * side)
+        for (i in 0 until m) for (j in 0 until m) {
+            val cy = i * (h - 1) / NODES; val cx = j * (w - 1) / NODES
+            val ys = maxOf(cy - WIN, 0) until minOf(cy + WIN, h); val xs = maxOf(cx - WIN, 0) until minOf(cx + WIN, w)
+            var wet = 0; var all = 0
+            for (y in ys step 2) for (x in xs step 2) { all++; if (fa(y, x) > .7f) wet++ }
+            var fx = gx.toFloat(); var fy = gy.toFloat()
+            if (wet > all * .03f) {
+                var bi = 0
+                for (k in err.indices) {
+                    val dy = k / side - LOCAL; val dx = k % side - LOCAL
+                    var e = 0f
+                    for (y in ys step 2) { val yy = (y + gy + dy).coerceIn(0, h - 1); for (x in xs step 2) { val d = fa(y, x) - fb(yy, (x + gx + dx).coerceIn(0, w - 1)); e += d * d } }
+                    err[k] = e / all + .002f * (dx * dx + dy * dy)
+                    if (err[k] < err[bi]) bi = k
+                }
+                val dy = bi / side - LOCAL; val dx = bi % side - LOCAL
+                fx += dx; fy += dy
+                // Bruchteile eines Pixels aus den Nachbarwerten
+                fun sub(l: Float, c: Float, r: Float): Float { val z = l - 2 * c + r; return if (z > 1e-6f) (.5f * (l - r) / z).coerceIn(-.5f, .5f) else 0f }
+                if (dx > -LOCAL && dx < LOCAL) fx += sub(err[bi - 1], err[bi], err[bi + 1])
+                if (dy > -LOCAL && dy < LOCAL) fy += sub(err[bi - side], err[bi], err[bi + side])
+            }
+            node[(i * m + j) * 2] = fx; node[(i * m + j) * 2 + 1] = fy
+        }
+        // Glätten, dann auf das feinere Kartengitter bringen
+        val smooth = FloatArray(node.size)
+        for (i in 0 until m) for (j in 0 until m) for (k in 0..1) {
+            var s = 0f
+            for (di in -1..1) for (dj in -1..1) s += node[((i + di).coerceIn(0, NODES) * m + (j + dj).coerceIn(0, NODES)) * 2 + k] * (2 - kotlin.math.abs(di)) * (2 - kotlin.math.abs(dj))
+            smooth[(i * m + j) * 2 + k] = s / 16
+        }
+        val out = FloatArray((n + 1) * (n + 1) * 2)
+        for (r in 0..n) for (c in 0..n) for (k in 0..1) {
+            val y = r.toFloat() * NODES / n; val x = c.toFloat() * NODES / n
+            val i = y.toInt().coerceAtMost(NODES - 1); val j = x.toInt().coerceAtMost(NODES - 1)
+            fun at(ii: Int, jj: Int) = smooth[(ii * m + jj) * 2 + k]
+            val top = at(i, j) + (at(i, j + 1) - at(i, j)) * (x - j); val bot = at(i + 1, j) + (at(i + 1, j + 1) - at(i + 1, j)) * (x - j)
+            out[(r * (n + 1) + c) * 2 + k] = top + (bot - top) * (y - i)
+        }
+        return out
+    }
+}
 
 object RadarMapRepository {
     private const val HALF = 230 // Pixel = km in jede Richtung
+    private const val BLUR = 2 // Weichzeichner in Pixeln
     const val MESH = 16 // Felder je Richtung, in denen das Bild auf die Karte gelegt wird
 
     /** Ordner für das zuletzt geladene Radar (offline zeigen), setzt WeatherNowApp. */
     @Volatile var cacheDir: java.io.File? = null
     private fun cacheFile() = cacheDir?.let { java.io.File(it, "radar_last.txt") }
 
-    suspend fun load(lat: Double, lon: Double, snow: Boolean): RadarArea = withContext(Dispatchers.IO) {
+    suspend fun load(lat: Double, lon: Double): RadarArea = withContext(Dispatchers.IO) {
         val (r, c) = RadolanGrid.toPixel(lat, lon)
         var top = (r.roundToInt() - HALF).coerceIn(0, RadolanGrid.ROWS - 1)
         var bottom = (r.roundToInt() + HALF).coerceIn(0, RadolanGrid.ROWS - 1)
@@ -108,12 +242,21 @@ object RadarMapRepository {
         val arr = json.getJSONArray("radar")
         val h = bottom - top + 1
         val w = right - left + 1
-        val frames = (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            val t = OffsetDateTime.parse(o.getString("timestamp")).toInstant()
-            MapFrame(t, toBitmap(decode(o.getString("precipitation_5")), w, h, snow))
-        }.sortedBy { it.time }
-        RadarArea(frames, RadolanGrid.mesh(top, left, bottom, right, MESH), cached)
+        val y = floor(r).toInt() - top; val x = floor(c).toInt() - left
+        coroutineScope {
+            val frames = (0 until arr.length()).map { i ->
+                async(Dispatchers.Default) {
+                    val o = arr.getJSONObject(i)
+                    val mm = rain(decode(o.getString("precipitation_5")), w, h)
+                    // Regen am Ort: stärkster Wert im Umkreis von 1 km, vor dem Weichzeichnen
+                    val here = if (y in 1 until h - 1 && x in 1 until w - 1) (-1..1).maxOf { dy -> (-1..1).maxOf { dx -> mm[(y + dy) * w + x + dx] } } else null
+                    val soft = blur(blur(mm, w, h, BLUR), w, h, BLUR)
+                    MapFrame(OffsetDateTime.parse(o.getString("timestamp")).toInstant(), ByteArray(w * h) { RadarColors.level(soft[it]).toByte() }, here)
+                }
+            }.awaitAll().sortedBy { it.time }
+            val flows = frames.zipWithNext().map { (a, b) -> async(Dispatchers.Default) { RadarFlow.estimate(a.level, b.level, w, h, MESH) } }.awaitAll()
+            RadarArea(frames, w, h, RadolanGrid.mesh(top, left, bottom, right, MESH), flows, cached)
+        }
     }
 
     private fun decode(b64: String): ShortArray {
@@ -129,30 +272,6 @@ object RadarMapRepository {
         inf.end()
         val bytes = out.toByteArray()
         return ShortArray(bytes.size / 2) { i -> ((bytes[2 * i].toInt() and 0xFF) or ((bytes[2 * i + 1].toInt() and 0xFF) shl 8)).toShort() }
-    }
-
-    /** Stützpunkte mm/h -> Farbe (ARGB): weiches Hellblau, kräftiges Blau, dunkler Kern. */
-    private val STOPS = floatArrayOf(0.1f, 0.2f, 0.45f, 1f, 3f, 8f, 20f, 50f)
-    private val COLS = arrayOf(
-        intArrayOf(0, 120, 205, 255), // nur weicher Rand, unter 0,2 mm/h zählt nicht als Regen
-        intArrayOf(95, 105, 203, 255), // leichter Regen muss auf der Karte erkennbar sein
-        intArrayOf(130, 80, 200, 255),
-        intArrayOf(180, 50, 165, 255),
-        intArrayOf(205, 40, 125, 255),
-        intArrayOf(220, 35, 80, 225),
-        intArrayOf(230, 45, 30, 140),
-        intArrayOf(235, 95, 10, 60),
-    )
-
-    private fun color(mmh: Float, stops: FloatArray, logs: FloatArray, cols: Array<IntArray>): Int {
-        if (mmh < stops[0]) return 0
-        val l = kotlin.math.ln(mmh)
-        var i = 0
-        while (i < stops.size - 2 && l > logs[i + 1]) i++
-        val f = ((l - logs[i]) / (logs[i + 1] - logs[i])).coerceIn(0f, 1f)
-        val a = cols[i]; val b = cols[i + 1]
-        fun mix(k: Int) = (a[k] + (b[k] - a[k]) * f).roundToInt()
-        return (mix(0) shl 24) or (mix(1) shl 16) or (mix(2) shl 8) or mix(3)
     }
 
     /** Box-Weichzeichner (zeilen- und spaltenweise), zweimal angewendet = fast Gauß. */
@@ -179,8 +298,9 @@ object RadarMapRepository {
         return out
     }
 
-    private fun toBitmap(v: ShortArray, w: Int, h: Int, @Suppress("UNUSED_PARAMETER") snow: Boolean): Bitmap {
-        var mm = FloatArray(w * h)
+    /** Rohwerte -> mm/h */
+    private fun rain(v: ShortArray, w: Int, h: Int): FloatArray {
+        val mm = FloatArray(w * h)
         for (i in 0 until minOf(mm.size, v.size)) {
             val raw = v[i].toInt() and 0xFFFF
             // 2500+ = Fehlwert/kein Radar
@@ -188,21 +308,6 @@ object RadarMapRepository {
             // Störechos/Hauch unter 0,2 mm/h = kein Regen = keine Farbe
             mm[i] = if (v0 < 0.2f) 0f else v0
         }
-        val r = RemoteConfig.radarBlur
-        if (r > 0) mm = blur(blur(mm, w, h, r), w, h, r)
-        val (stops, cols) = RemoteConfig.radarColors() ?: (STOPS to COLS)
-        val logs = FloatArray(stops.size) { kotlin.math.ln(stops[it]) }
-        // Am Rand des Radarbildes weich ausblenden statt hart abschneiden
-        val fade = 24f
-        val px = IntArray(w * h) { i ->
-            val c = color(mm[i], stops, logs, cols)
-            val x = i % w; val y = i / w
-            val d = minOf(minOf(x, w - 1 - x), minOf(y, h - 1 - y)).toFloat()
-            if (c == 0 || d >= fade) c else {
-                val a = ((c ushr 24) * (d / fade)).toInt()
-                (a shl 24) or (c and 0xFFFFFF)
-            }
-        }
-        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+        return mm
     }
 }

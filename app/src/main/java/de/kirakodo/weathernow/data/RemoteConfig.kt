@@ -8,7 +8,7 @@ import org.json.JSONObject
 /**
  * Unsichtbare Updates: Einstellungen, die die App aus dem Repo (config/app.json) lädt.
  * Damit lassen sich ohne neue App-Version ändern: Hinweis-Banner, Regen-Schwellen,
- * Gewichtung der Wettermodelle, Liste der Modelle, Radarfarben.
+ * Gewichtung der Wettermodelle, Liste der Modelle.
  * Fehlt die Datei oder ist sie kaputt, gelten die eingebauten Standardwerte.
  */
 object RemoteConfig {
@@ -74,20 +74,4 @@ object RemoteConfig {
         o.keys().forEach { k -> m[k] = o.optString(k, k) }
         return m.takeIf { it.isNotEmpty() }
     }
-
-    // Radar
-    val radarBlur get() = f("radar", "blur", 2f).toInt().coerceIn(0, 6)
-
-    /** Farbstufen: mm/h -> [Deckkraft, Rot, Grün, Blau], oder null = eingebaut. */
-    fun radarColors(): Pair<FloatArray, Array<IntArray>>? = runCatching {
-        val arr = json.optJSONObject("radar")?.optJSONArray("colors") ?: return null
-        if (arr.length() < 2) return null
-        val stops = FloatArray(arr.length())
-        val cols = Array(arr.length()) { i ->
-            val e = arr.getJSONArray(i) // [mmh, a, r, g, b]
-            stops[i] = e.getDouble(0).toFloat()
-            IntArray(4) { k -> e.getInt(k + 1).coerceIn(0, 255) }
-        }
-        if ((1 until stops.size).any { stops[it] <= stops[it - 1] } || stops[0] <= 0f) null else stops to cols
-    }.getOrNull()
 }

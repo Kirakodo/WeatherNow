@@ -247,14 +247,14 @@ internal fun stormLine(a: StormApproach): String {
 }
 
 /** Zoom und Kartenmitte (lat, lon), sodass alle Punkte zwischen [top] und [bottom] Pixeln Rand sichtbar sind. */
-internal fun fitMap(points: List<Pair<Double, Double>>, w: Float, h: Float, top: Float, bottom: Float): Triple<Double, Double, Double>? {
+internal fun fitMap(points: List<Pair<Double, Double>>, w: Float, h: Float, top: Float, bottom: Float, tile: Double = 256.0): Triple<Double, Double, Double>? {
     if (w <= 0 || h <= 0) return null
     val free = (h - top - bottom).coerceAtLeast(h * .15f)
     val us = points.map { (it.second + 180) / 360 }
     val vs = points.map { p -> val s = kotlin.math.sin(p.first * Math.PI / 180); 0.5 - kotlin.math.ln((1 + s) / (1 - s)) / (4 * Math.PI) }
     val du = (us.max() - us.min()).coerceAtLeast(1e-6); val dv = (vs.max() - vs.min()).coerceAtLeast(1e-6)
-    val zoom = kotlin.math.log2(minOf(w * .75 / (256 * du), free * .7 / (256 * dv))).coerceIn(5.0, 10.0)
-    val world = 256 * Math.pow(2.0, zoom)
+    val zoom = kotlin.math.log2(minOf(w * .75 / (tile * du), free * .7 / (tile * dv))).coerceIn(5.0, 10.0)
+    val world = tile * Math.pow(2.0, zoom)
     val v = (vs.max() + vs.min()) / 2 + (h / 2 - (top + free / 2)) / world
     val lat = Math.toDegrees(2 * kotlin.math.atan(kotlin.math.exp(Math.PI * (1 - 2 * v))) - Math.PI / 2)
     return Triple(zoom, lat, (us.max() + us.min()) / 2 * 360 - 180)

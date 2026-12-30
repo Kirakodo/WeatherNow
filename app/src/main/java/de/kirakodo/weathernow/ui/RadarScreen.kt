@@ -6,9 +6,17 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Point
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.drawable.BitmapDrawable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,55 +25,68 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import de.kirakodo.weathernow.data.Prefs
 import de.kirakodo.weathernow.data.RadarArea
+import de.kirakodo.weathernow.data.RadarColors
 import de.kirakodo.weathernow.data.RadarMapRepository
 import de.kirakodo.weathernow.data.Storms
+import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
-import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Overlay
-import java.time.Instant
-import kotlin.math.abs
 
 /** Esri-Kacheln (ohne API-Schlüssel), Reihenfolge z/y/x. */
 private class EsriSource(name: String, service: String, maxZoom: Int) : OnlineTileSourceBase(
@@ -83,21 +104,22 @@ private val ESRI_SAT = EsriSource("EsriSat", "World_Imagery", 18)
 private val ESRI_SAT_LABELS = EsriSource("EsriPlaces", "Reference/World_Boundaries_and_Places", 18)
 private val ESRI_ROADS = EsriSource("EsriRoads", "Reference/World_Transportation", 18)
 
-private val STYLE_NAMES = listOf("Dunkel", "Satellit", "Hell")
-
-/** Dunkle Karte petrol/nachtblau einfärben, wie im Vorbild. */
+/** Dunkle Karte ruhig nachtblau einfärben (wie die App), damit der Regen klar heraussticht. */
 private val NIGHT_TINT = ColorMatrixColorFilter(
     ColorMatrix(
         floatArrayOf(
-            0.50f, 0f, 0f, 0f, 6f,
-            0f, 0.95f, 0f, 0f, 34f,
-            0f, 0f, 1.05f, 0f, 50f,
+            0.42f, 0f, 0f, 0f, 0f,
+            0f, 0.60f, 0f, 0f, 2f,
+            0f, 0f, 0.95f, 0f, 8f,
             0f, 0f, 0f, 1f, 0f,
         ),
     ),
 )
 
-/** Zeichnet das eigene Radarbild verzerrungsfrei zwischen seine 4 Eckpunkte. */
+/** Kacheln vergrößern: Esri liefert nur 256 Pixel, auf heutigen Handys wären die Ortsnamen sonst winzig. */
+private fun tileScale(ctx: android.content.Context) = (ctx.resources.displayMetrics.density * .6f).coerceIn(1f, 2.2f)
+private const val START_ZOOM = 8.4
+
 /** Ortsnamen auf der dunklen Karte heller machen (weiß statt grau). */
 private val LABEL_BRIGHT = ColorMatrixColorFilter(
     ColorMatrix(
@@ -110,23 +132,60 @@ private val LABEL_BRIGHT = ColorMatrixColorFilter(
     ),
 )
 
+/**
+ * Zeichnet das Radar lagerichtig auf die Karte. Zwischen zwei Bildern (alle 5 Min) wandert der Regen entlang
+ * seiner Zugbahn: das frühere Bild wird vorgeschoben, das spätere zurück, und beide gehen ineinander über.
+ */
 private class RadarBitmapOverlay : Overlay() {
-    var bitmap: Bitmap? = null
-    var mesh: List<GeoPoint> = emptyList()
+    private var area: RadarArea? = null
+    private var bitmaps: List<Bitmap> = emptyList()
+    private var mesh: List<GeoPoint> = emptyList()
+    var atSec = 0.0
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val add = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD) }
     private val p = Point()
+    private val n = RadarMapRepository.MESH
+    private val base = FloatArray((n + 1) * (n + 1) * 2)
+    private val moved = FloatArray(base.size)
+
+    fun set(a: RadarArea, b: List<Bitmap>) { area = a; bitmaps = b; mesh = a.mesh.map { GeoPoint(it.first, it.second) } }
+
+    /** Gitter um [k] mal die Zugbahn verschieben (Pixel des Radarbildes -> Pixel auf dem Schirm). */
+    private fun shift(a: RadarArea, flow: FloatArray, k: Float): FloatArray {
+        val m = n + 1
+        val cw = a.w.toFloat() / n; val ch = a.h.toFloat() / n
+        for (r in 0..n) for (c in 0..n) {
+            val i = (r * m + c) * 2
+            val fx = flow[i] * k / cw; val fy = flow[i + 1] * k / ch
+            val cx = (r * m + minOf(c, n - 1)) * 2; val cy = (minOf(r, n - 1) * m + c) * 2
+            for (d in 0..1) moved[i + d] = base[i + d] + fx * (base[cx + 2 + d] - base[cx + d]) + fy * (base[cy + 2 * m + d] - base[cy + d])
+        }
+        return moved
+    }
 
     override fun draw(c: Canvas, map: MapView, shadow: Boolean) {
         if (shadow) return
-        val b = bitmap ?: return
-        val n = RadarMapRepository.MESH
-        if (mesh.size != (n + 1) * (n + 1)) return
-        val dst = FloatArray(mesh.size * 2)
+        val a = area ?: return
+        if (bitmaps.isEmpty() || mesh.size * 2 != base.size) return
         mesh.forEachIndexed { i, g ->
             map.projection.toPixels(g, p)
-            dst[i * 2] = p.x.toFloat(); dst[i * 2 + 1] = p.y.toFloat()
+            base[i * 2] = p.x.toFloat(); base[i * 2 + 1] = p.y.toFloat()
         }
-        c.drawBitmapMesh(b, n, n, dst, 0, null, 0, paint)
+        val (i, f) = a.at(atSec)
+        val flow = a.flows.getOrNull(i)
+        if (flow == null || f < .004f || f > .996f) {
+            paint.alpha = 255
+            c.drawBitmapMesh(bitmaps[if (flow != null && f > .5f) i + 1 else i], n, n, base, 0, null, 0, paint)
+            return
+        }
+        // Eigene Ebene: nur so ergeben beide Anteile zusammen wieder die volle Farbe
+        val layer = c.saveLayer(null, null)
+        val part = (f * 255).toInt()
+        paint.alpha = 255 - part
+        c.drawBitmapMesh(bitmaps[i], n, n, shift(a, flow, f), 0, null, 0, paint)
+        add.alpha = part
+        c.drawBitmapMesh(bitmaps[i + 1], n, n, shift(a, flow, f - 1), 0, null, 0, add)
+        c.restoreToCount(layer)
     }
 }
 
@@ -196,8 +255,21 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     var style by remember { mutableIntStateOf(prefs.mapStyle) }
     var area by remember { mutableStateOf<RadarArea?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
-    var idx by remember { mutableIntStateOf(0) }
+    var classic by remember { mutableStateOf(prefs.mapClassic) }
+    val table = remember(classic, style) { RadarColors.table(classic, lightMap = style == 2) }
     var playing by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+
+    // Gezeigter Zeitpunkt, stufenlos: Minuten ab dem Öffnen der Seite. live = läuft mit der Uhr mit
+    val openedSec = remember { Instant.now().epochSecond }
+    val minute = remember { Animatable(0f) }
+    val atSec = { openedSec + minute.value * 60.0 }
+    var live by remember { mutableStateOf(true) }
+    var nowSec by remember { mutableLongStateOf(openedSec) }
+    val scope = rememberCoroutineScope()
+    val startSec = area?.frames?.firstOrNull()?.time?.epochSecond ?: openedSec
+    val endSec = area?.frames?.lastOrNull()?.time?.epochSecond ?: openedSec
+    fun minuteOf(sec: Double) = ((sec.coerceIn(startSec.toDouble(), endSec.toDouble()) - openedSec) / 60).toFloat()
 
     val radar = remember { RadarBitmapOverlay() }
     val labelProvider = remember { org.osmdroid.tileprovider.MapTileProviderBasic(ctx, ESRI_DARK_LABELS) }
@@ -214,7 +286,6 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             loadingLineColor = android.graphics.Color.TRANSPARENT
         }
     }
-    var showInfo by remember { mutableStateOf(false) }
 
     // Gewitter-Ebene (Knopf „Gewitter“)
     var stormOn by remember { mutableStateOf(prefs.stormMap) }
@@ -233,7 +304,8 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 5.0
             maxZoomLevel = 15.0
-            controller.setZoom(8.0)
+            tilesScaleFactor = tileScale(ctx)
+            controller.setZoom(START_ZOOM)
             overlays.add(roads)
             overlays.add(radar)
             overlays.add(stormArea)
@@ -274,24 +346,40 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     LaunchedEffect(state.selected?.id) {
         state.selected?.let { map.controller.setCenter(GeoPoint(it.lat, it.lon)) }
     }
-    LaunchedEffect(state.selected?.id, state.forecast?.isSnow, state.offline) {
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(state.selected?.id, state.offline) {
         val p = state.selected ?: return@LaunchedEffect
         loadError = null
-        runCatching { RadarMapRepository.load(p.lat, p.lon, state.forecast?.isSnow == true) }
-            .onSuccess { a ->
-                area = a
-                radar.mesh = a.mesh.map { GeoPoint(it.first, it.second) }
-                val now = Instant.now().epochSecond
-                idx = a.frames.indices.minByOrNull { abs(a.frames[it].time.epochSecond - now) } ?: 0
-                radar.bitmap = a.frames.getOrNull(idx)?.bitmap
-                map.invalidate()
+        var fresh = false // für diesen Ort schon geladen?
+        // Nur solange die Seite sichtbar ist: alle 5 Min neu laden, die gewählte Zeit bleibt dabei stehen
+        lifecycle.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                try {
+                    val a = RadarMapRepository.load(p.lat, p.lon)
+                    // Ein späterer Aussetzer soll das geladene Radar nicht durch ein altes ersetzen
+                    if (!(fresh && a.cached)) area = a
+                    fresh = true; loadError = null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (!fresh) loadError = if (de.kirakodo.weathernow.data.Net.online(ctx)) "Radar konnte nicht geladen werden" else "Offline – noch kein Radar gespeichert"
+                }
+                delay(300_000)
             }
-            .onFailure { loadError = if (de.kirakodo.weathernow.data.Net.online(ctx)) "Radar konnte nicht geladen werden" else "Offline – noch kein Radar gespeichert" }
+        }
     }
-    LaunchedEffect(idx, area) {
-        radar.bitmap = area?.frames?.getOrNull(idx)?.bitmap
+    LaunchedEffect(area, table) {
+        val a = area?.takeIf { it.frames.isNotEmpty() } ?: return@LaunchedEffect
+        val b = withContext(Dispatchers.Default) { a.frames.map { f -> async { RadarColors.bitmap(f, a.w, a.h, table) } }.awaitAll() }
+        radar.set(a, b)
         map.invalidate()
     }
+    LaunchedEffect(Unit) { while (true) { nowSec = Instant.now().epochSecond; delay(15_000) } }
+    LaunchedEffect(area, live, nowSec, playing) {
+        val target = minuteOf(if (live) nowSec.toDouble() else atSec())
+        if (!playing && target != minute.value) minute.animateTo(target, tween(350))
+    }
+
     val here = state.selected
     val near = remember(storms, nowMs, here?.id, here?.lat, here?.lon) {
         val d = storms?.storms
@@ -307,9 +395,9 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
         val p = here ?: return
         val now = System.currentTimeMillis()
         // Ort, Gewitter und seine nächste halbe Stunde in den freien Teil der Karte (unter den Knöpfen, über der Info) legen
-        val top = 110 * ctx.resources.displayMetrics.density
+        val top = 76 * ctx.resources.displayMetrics.density
         val (zoom, lat, lon) = fitMap(
-            listOf(p.lat to p.lon, a.cell.at(now), a.cell.at(now + 1_800_000L)), map.width.toFloat(), map.height.toFloat(), top, panelPx.toFloat(),
+            listOf(p.lat to p.lon, a.cell.at(now), a.cell.at(now + 1_800_000L)), map.width.toFloat(), map.height.toFloat(), top, panelPx.toFloat(), org.osmdroid.util.TileSystem.getTileSize().toDouble(),
         ) ?: return
         map.controller.animateTo(GeoPoint(lat, lon), zoom, 600L)
     }
@@ -352,18 +440,24 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             stormFit = false
         }
     }
-    LaunchedEffect(idx, area, storms) {
-        // Gewitter zum gezeigten Radarbild verschieben (höchstens 1 Std. voraus)
-        val now = System.currentTimeMillis()
-        stormCells.showAt = area?.takeIf { !it.cached }?.frames?.getOrNull(idx)?.time?.toEpochMilli()
-            ?.takeIf { abs(it - now) > 4 * 60_000L }?.coerceAtMost(now + 3_600_000L)
-        map.invalidate()
+    // Karte zur gezeigten Zeit zeichnen, Gewitter wandern mit (höchstens 1 Std. voraus)
+    LaunchedEffect(area, storms, live) {
+        snapshotFlow { minute.value }.collect {
+            val at = atSec()
+            radar.atSec = at
+            stormCells.showAt = if (live || area?.cached != false) null else (at * 1000).toLong().coerceAtMost(System.currentTimeMillis() + 3_600_000L)
+            map.invalidate()
+        }
     }
-    LaunchedEffect(playing) {
-        while (playing) {
-            delay(700)
-            val n = area?.frames?.size ?: 0
-            if (n > 0) idx = (idx + 1) % n
+    LaunchedEffect(playing, startSec, endSec) {
+        if (!playing || endSec <= startSec) return@LaunchedEffect
+        // Gleichmäßig durchlaufen (alles in 12 Sekunden), am Ende kurz stehen bleiben und von vorn
+        val last = minuteOf(endSec.toDouble()); val first = minuteOf(startSec.toDouble())
+        if (minute.value >= last - .5f) minute.snapTo(first)
+        while (true) {
+            minute.animateTo(last, tween(((last - minute.value) / (last - first) * 12_000).toInt().coerceAtLeast(1), easing = LinearEasing))
+            delay(900)
+            minute.snapTo(first)
         }
     }
     DisposableEffect(Unit) {
@@ -374,22 +468,7 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
     Box(Modifier.fillMaxSize().clipToBounds()) {
         AndroidView({ map }, Modifier.fillMaxSize().clipToBounds())
 
-        // Quellen hinter einem kleinen „i“
-        Box(
-            Modifier.align(Alignment.TopStart).padding(12.dp).size(32.dp).clip(CircleShape)
-                .background(wn.bg.copy(alpha = .92f)).clickable { showInfo = !showInfo },
-            contentAlignment = Alignment.Center,
-        ) { Text("i", color = wn.accent, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) }
-        if (showInfo) {
-            Column(
-                Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 110.dp)
-                    .clip(RoundedCornerShape(10.dp)).background(wn.bg.copy(alpha = .92f))
-                    .clickable { showInfo = false }.padding(horizontal = 10.dp, vertical = 6.dp),
-            ) {
-                Text("Radar, Gewitter, Warnungen © DWD", color = wn.muted, fontSize = 10.sp)
-                Text("Karte © Esri, HERE, Garmin, OSM", color = wn.muted, fontSize = 10.sp)
-            }
-        }
+        RainLegend(table, Modifier.align(Alignment.TopStart).padding(12.dp))
 
         // Österreich/Schweiz: das Kartenbild ist nur das DWD-Radar und reicht nicht überall hin
         val noRadar = state.selected?.let { p ->
@@ -399,37 +478,9 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             Text(
                 "Das Kartenbild (DWD) reicht nicht bis hierher. „Jetzt“, Zeitstrahl und Push nutzen das Wetter vor Ort und stimmen trotzdem.",
                 color = wn.ink, fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.TopCenter).padding(start = 12.dp, end = 12.dp, top = 110.dp)
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, end = 70.dp, top = 68.dp)
                     .clip(RoundedCornerShape(10.dp)).background(wn.bg.copy(alpha = .92f)).padding(horizontal = 10.dp, vertical = 6.dp),
             )
-        }
-
-        // Gewitter ein-/ausblenden
-        Row(
-            Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 60.dp).height(44.dp).clip(RoundedCornerShape(22.dp))
-                .background(if (stormOn) wn.accent else wn.bg.copy(alpha = .92f))
-                .toggleable(value = stormOn, role = androidx.compose.ui.semantics.Role.Switch) { stormOn = it; stormCard = true; stormFit = it; stormId = null }
-                .padding(start = 12.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val tint = if (stormOn) wn.onAccent else wn.ink
-            Icon(androidx.compose.ui.res.painterResource(de.kirakodo.weathernow.R.drawable.ic_storm), null, tint = tint, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Gewitter", color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        }
-
-        // Kartenstil umschalten
-        Row(
-            Modifier.align(Alignment.TopEnd).padding(12.dp).clip(RoundedCornerShape(22.dp)).background(wn.bg.copy(alpha = .92f)).padding(4.dp),
-        ) {
-            STYLE_NAMES.forEachIndexed { i, n ->
-                val a = i == style
-                Box(
-                    Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (a) wn.accent else Color.Transparent)
-                        .clickable { style = i }.padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(n, color = if (a) wn.onAccent else wn.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-            }
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { panelPx = it.height }) {
@@ -442,68 +493,67 @@ fun RadarScreen(state: UiState, onStormShown: () -> Unit = {}) {
             )
         }
         Column(
-            Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = wn.radius + 8.dp, topEnd = wn.radius + 8.dp))
-                .background(wn.bg).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+            Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp).fillMaxWidth().shadow(6.dp, RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(24.dp)).background(wn.bg).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp),
         ) {
             val frames = area?.frames.orEmpty()
-            val t = frames.getOrNull(idx)?.time
-            val relMin = t?.let { ((it.epochSecond - Instant.now().epochSecond) / 60.0).let { m -> Math.round(m / 5.0) * 5 } } ?: 0
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (t != null) "Radar ${HHMM.format(t)} Uhr" else "Radar", color = wn.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.LocationOn, null, tint = wn.accent, modifier = Modifier.size(13.dp))
-                        Spacer(Modifier.width(3.dp))
-                        Text(state.selected?.name ?: "", color = wn.muted, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
+                if (frames.isNotEmpty()) {
+                    val clock by remember { derivedStateOf { HHMM.format(Instant.ofEpochSecond(Math.round(atSec() / 60) * 60)) } }
+                    val rel by remember { derivedStateOf { relTime(atSec(), nowSec) } }
+                    Text(clock, color = wn.ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, style = TextStyle(fontFeatureSettings = "tnum"))
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(if (area?.cached == true) "Offline · letztes Radar" else rel, color = if (area?.cached == true) wn.muted else wn.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(state.selected?.name ?: "", color = wn.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                } else {
+                    Text(loadError ?: "Radar wird geladen …", color = wn.muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 }
-                when {
-                    loadError != null -> Text(loadError!!, color = wn.muted, fontSize = 13.sp)
-                    area == null -> CircularProgressIndicator(color = wn.accent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    area?.cached == true -> Text("Offline · letztes Radar", color = wn.muted, fontSize = 13.sp)
-                    else -> Text(if (relMin == 0L) "jetzt" else if (relMin < 0) "$relMin Min" else "+$relMin Min (Vorhersage)", color = wn.muted, fontSize = 13.sp)
-                }
+                if (area == null && loadError == null) CircularProgressIndicator(color = wn.accent, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                if (frames.isNotEmpty() && !live) Box(
+                    Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).border(1.5.dp, wn.accent, RoundedCornerShape(20.dp))
+                        .clickable { playing = false; live = true }.padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Jetzt", color = wn.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            if (loadError != null && frames.isNotEmpty()) Text(loadError!!, color = wn.muted, fontSize = 12.sp)
+            if (frames.size > 1) Row(modifier = Modifier.padding(top = 8.dp)) {
                 FilledIconButton(
-                    onClick = { playing = !playing },
+                    onClick = { live = false; playing = !playing },
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = wn.accent, contentColor = wn.onAccent),
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(46.dp),
                 ) {
-                    if (playing) Text("❚❚", color = wn.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    if (playing) Text("❚❚", color = wn.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { contentDescription = "Anhalten" })
                     else Icon(Icons.Filled.PlayArrow, "Abspielen")
                 }
-                Spacer(Modifier.width(12.dp))
-                Slider(
-                    value = idx.toFloat(), onValueChange = { playing = false; idx = it.toInt() },
-                    valueRange = 0f..(frames.size - 1).coerceAtLeast(1).toFloat(),
-                    colors = SliderDefaults.colors(thumbColor = wn.ink, activeTrackColor = wn.ink, inactiveTrackColor = wn.track),
+                Spacer(Modifier.width(16.dp))
+                RadarTimeline(
+                    frames, table, startSec, endSec, nowSec, atSec,
+                    onScrub = { sec, first ->
+                        playing = false; live = false
+                        // Tippen gleitet zur Stelle, beim Ziehen folgt die Karte direkt dem Finger
+                        scope.launch { minute.animateTo(minuteOf(sec), spring(stiffness = if (first) 600f else 6000f)) }
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(start = 56.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                val n = frames.size
-                if (n > 1) for (k in 0..4) {
-                    val ft = frames[(k * (n - 1) / 4.0).toInt()].time
-                    Text(HHMM.format(ft), color = wn.muted, fontSize = 11.sp)
-                }
-            }
-            if (!stormOn) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Leicht", color = wn.muted, fontSize = 11.sp)
-                Text("Mittel", color = wn.muted, fontSize = 11.sp)
-                Text("Stark", color = wn.muted, fontSize = 11.sp)
-            }
-            // Regen-Legende macht bei eingeschalteten Gewittern Platz für die Karte
-            if (!stormOn) Box(
-                Modifier.padding(top = 4.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(Color(0xFF8CCBFF), Color(0xFF5FBEFF), Color(0xFF2F8CFF), Color(0xFF1E41CD), Color(0xFF2D1978), Color(0xFF5F0A37)),
-                    ),
-                ),
-            )
-
         }
+        }
+
+        // Knöpfe rechts: Karte und Farben, Gewitter, zurück zum Ort
+        Column(Modifier.align(Alignment.TopEnd).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            MapButton(de.kirakodo.weathernow.R.drawable.ic_layers, "Karte und Farben", menu) { menu = !menu }
+            MapButton(de.kirakodo.weathernow.R.drawable.ic_storm, "Gewitter", stormOn) { stormOn = !stormOn; stormCard = true; stormFit = stormOn; stormId = null }
+            MapButton(de.kirakodo.weathernow.R.drawable.ic_center, "Zurück zum Ort") {
+                state.selected?.let { map.controller.animateTo(GeoPoint(it.lat, it.lon), START_ZOOM, 500L) }
+            }
+        }
+        if (menu) {
+            Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Schließen") { menu = false })
+            LayerMenu(
+                style, { style = it }, classic, { classic = it; prefs.mapClassic = it },
+                Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 68.dp),
+            )
         }
     }
 }

@@ -136,6 +136,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("live", false)
         set(v) = sp.edit().putBoolean("live", v).apply()
 
+    /** Regenfarben der Radar-Karte: false = Blau, true = Klassisch (grün, gelb, rot) */
+    var mapClassic: Boolean
+        get() = sp.getBoolean("mapClassic", false)
+        set(v) = sp.edit().putBoolean("mapClassic", v).apply()
+
     /** 0 = Dunkel, 1 = Satellit, 2 = Hell */
     var mapStyle: Int
         get() = sp.getInt("mapStyle", 0)
