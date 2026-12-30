@@ -28,6 +28,9 @@ def start(theme):
     adb("shell","am","force-stop",P)
     subprocess.run(["adb","shell",f"run-as {P} sh -c 'mkdir -p shared_prefs; cat > shared_prefs/wn.xml'"],input=(prefs%theme).encode())
     adb("shell","am","start","-n",P+"/.MainActivity"); time.sleep(12)
+    for _ in range(3):
+        if "responding" in dump(): tap("Wait"); time.sleep(3)
+        else: break
 for theme in ("DARK","LIGHT"):
     start(theme); t=theme.lower()
     tap("Radar", last=True); time.sleep(25); shot(t+"-1-jetzt")
