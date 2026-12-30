@@ -153,7 +153,7 @@ object RadarFlow {
         if (w > 4 * MAX && h > 4 * MAX) for (dy in -MAX..MAX step 2) for (dx in -MAX..MAX step 2) {
             var e = 0f
             for (y in MAX until h - MAX step 4) for (x in MAX until w - MAX step 4) { val d = fa(y, x) - fb(y + dy, x + dx); e += d * d }
-            e *= 1 + .0005f * (dx * dx + dy * dy) // ohne klares Muster lieber stehen bleiben
+            e = (e + 1e-3f) * (1 + .0005f * (dx * dx + dy * dy)) // ohne klares Muster (oder ohne Regen) stehen bleiben
             if (e < best) { best = e; gx = dx; gy = dy }
         }
         val m = NODES + 1
